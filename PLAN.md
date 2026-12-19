@@ -36,7 +36,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
   - Done when: a CLI test runs it against fixtures and checks output and exit code.
 
 ## Phase 3 — Flow runner
-- [ ] P3-T1 — Basic runner
+- [x] P3-T1 — Basic runner
   - `runner.py`: `run_flow(url, flow, variant, out_dir)` using Playwright sync API; executes the steps and returns a `Run` with step results and captured outputs. Verify every Playwright call against the installed version first.
   - Done when: browser test runs the example flow against `good` and captures a non-empty answer for each variant.
 - [ ] P3-T2 — Capture network, console, screenshots

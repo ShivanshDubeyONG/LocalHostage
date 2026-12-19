@@ -159,3 +159,12 @@ Problems: none known. scan uses cfg.live_url (PROJECT.md says scan is live bundl
 Next-risk: fixtures are served from loopback, so tests set live_is_remote: true by hand; with no setting a loopback live_url counts as not remote.
 
 GATE P2-T4: tests pass, ticked=True, denials=3, cost=0.23497260000000006
+
+## P3-T1 — Basic runner — DONE
+Changed: new src/localhostage/runner.py (Run, StepResult, run_flow), new tests/test_runner.py; ticked P3-T1 in PLAN.md.
+Tests: venv\Scripts\python -m pytest -q: 149 passed in 29.15s
+Verified by: signatures of launch, goto, fill, click, wait_for_selector, inner_text, set_default_timeout read with inspect on installed Playwright 1.66.1. Browser test runs flows/example.flow.yaml on the good fixture: variant a captures "You asked: What is the capital of France?", b captures "You asked: How do magnets work?". Relative goto "/" joined with urljoin against the app url, confirmed by that run.
+Problems: none. A failing step (Playwright error, 10s timeout) becomes a StepResult with ok=False and the first line of the error, and the run stops there; later steps are not listed. out_dir is only created, nothing is written to it yet. No network, console or screenshots, no run_pair (later tasks).
+Next-risk: P3-T2 needs the page events hooked up before the first goto, and run_flow launches a new browser per call; Run lives in runner.py, so run.json serialisation will need to import it from there.
+
+GATE P3-T1: tests pass, ticked=True, denials=1, cost=0.2072778
