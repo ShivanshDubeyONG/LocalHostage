@@ -11,7 +11,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
   - Done when: the browser test passes. If Chromium cannot be installed here, mark BLOCKED and say exactly why.
 
 ## Phase 1 — Models, config, flow
-- [ ] P1-T1 — Models
+- [x] P1-T1 — Models
   - `models.py`: `Severity`, `Confidence` (str enums), `Evidence`, `Finding` dataclasses with `to_dict()` and a severity sort key. Fields as in PROJECT.md.
   - Done when: tests cover construction, `to_dict`, and sorting high before low.
 - [ ] P1-T2 — Config loader

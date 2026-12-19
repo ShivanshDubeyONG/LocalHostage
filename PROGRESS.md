@@ -96,3 +96,12 @@ Problems: none. I did not run the install myself; it was already present.
 Next-risk: the Chromium revision is tied to the Playwright version, so upgrading Playwright needs the install command run again.
 
 GATE P0-T2: tests pass, ticked=True, denials=3, cost=0.1318512
+
+## P1-T1 — Models — DONE
+Changed: added src/localhostage/models.py and tests/test_models.py; ticked P1-T1 in PLAN.md.
+Tests: venv\Scripts\python -m pytest -q: 14 passed in 1.63s
+Verified by: ran a snippet on Python 3.11.9. dataclasses.asdict recurses into nested dataclasses but keeps str enum members as enums (json.dumps works only because they subclass str). So to_dict() is hand-written and uses .value. A test checks type(...) is str and a json round trip.
+Problems: none. Beyond the plan I added sort_findings() and severity_rank(); ties sort by check_id.
+Next-risk: Evidence.kind and side are plain str, not enums, so nothing validates them.
+
+GATE P1-T1: tests pass, ticked=True, denials=1, cost=0.1641317
