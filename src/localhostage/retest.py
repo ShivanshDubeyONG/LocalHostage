@@ -8,6 +8,7 @@ from localhostage.check_cmd import CheckError, run_pipeline
 from localhostage.config import ConfigError, config_from_dict
 from localhostage.flow import FlowError
 from localhostage.report import has_serious
+from localhostage.report_html import HTML_FILE, write_html_report
 from localhostage.runs import RunsError, list_run_dirs, load_report
 from localhostage.scanner import ScanError
 
@@ -56,10 +57,14 @@ def run_retest(run_dir: str | None, out_dir: str | None) -> int:
         out = out_dir or str(Path(run_dir).resolve().parent)
         cfg = config_from_dict(before["config"])
         findings, report, report_path = run_pipeline(cfg, out)
+        diff = diff_findings(before["findings"], report["findings"])
+        # the diff is not stored in report.json; it is recomputed here and baked into the html
+        write_html_report(report, report_path.parent, diff, Path(run_dir).name)
     except (RunsError, ConfigError, FlowError, ScanError, CheckError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     print(f"Retesting against {run_dir}\n")
-    print(format_diff(diff_findings(before["findings"], report["findings"])))
+    print(format_diff(diff))
     print(f"\nReport written to {report_path}")
+    print(f"HTML report: {report_path.with_name(HTML_FILE)}")
     return 1 if has_serious(findings) else 0

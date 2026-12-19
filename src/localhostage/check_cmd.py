@@ -13,6 +13,7 @@ from localhostage.format_text import format_findings
 from localhostage.models import Finding
 from localhostage.pair import DEFAULT_OUT_DIR, RunPair, run_pair
 from localhostage.report import build_report, has_serious, new_run_dir, write_report
+from localhostage.report_html import HTML_FILE, write_html_report
 from localhostage.scanner import ScanError, scan
 
 
@@ -58,10 +59,12 @@ def run_pipeline(cfg: Config, out_dir: str, config_path: str = "") -> tuple[list
 def run_check(config_path: str, out_dir: str = DEFAULT_OUT_DIR) -> int:
     try:
         cfg = load_config(config_path)
-        findings, _, report_path = run_pipeline(cfg, out_dir, config_path)
+        findings, report, report_path = run_pipeline(cfg, out_dir, config_path)
+        write_html_report(report, report_path.parent)
     except (ConfigError, FlowError, ScanError, CheckError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     print(format_findings(findings))
     print(f"\nReport written to {report_path}")
+    print(f"HTML report: {report_path.with_name(HTML_FILE)}")
     return 1 if has_serious(findings) else 0

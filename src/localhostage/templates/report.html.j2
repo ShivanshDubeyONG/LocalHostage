@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocalHostage report {{ report.created }}</title>
+<style>
+{{ css|safe }}
+</style>
+</head>
+<body>
+<header class="page-header">
+  <h1>LocalHostage report</h1>
+  <p class="verdict verdict-{{ report.verdict }}">Verdict: {{ report.verdict }}</p>
+  <dl class="meta">
+    <dt>Local</dt><dd>{{ report.config.local_url }}</dd>
+    <dt>Live</dt><dd>{{ report.config.live_url }}</dd>
+    <dt>Flow</dt><dd>{{ report.config.flow }}</dd>
+    <dt>Run at</dt><dd>{{ report.created }}</dd>
+  </dl>
+</header>
+
+<main>
+{% if diff is not none %}
+<section class="diff" id="retest">
+  <h2>Retest{% if compared_to %} against {{ compared_to }}{% endif %}</h2>
+  {% for group, items in diff.items() %}
+  <h3>{{ group|capitalize }} ({{ items|length }})</h3>
+  {% if items %}
+  <ul class="diff-list diff-{{ group|replace(' ', '-') }}">
+    {% for f in items %}
+    <li><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> <code>{{ f.check_id }}</code> {{ f.title }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="findings" id="findings">
+  <h2>Findings ({{ findings|length }})</h2>
+  {% if not findings %}<p class="empty">No findings.</p>{% endif %}
+  {% for f in findings %}
+  <article class="finding">
+    <h3>
+      <span class="badge sev-{{ f.severity }}">{{ f.severity }}</span>
+      {{ f.title }}
+      <span class="check-id">{{ f.check_id }}</span>
+    </h3>
+    <p class="confidence">Confidence: {{ f.confidence }}</p>
+    <p class="summary">{{ f.summary }}</p>
+    {% if f.suggested_fix %}<p class="fix"><strong>Suggested fix:</strong> {{ f.suggested_fix }}</p>{% endif %}
+    {% if f.evidence %}
+    <details class="evidence">
+      <summary>Evidence ({{ f.evidence|length }})</summary>
+      <ul>
+        {% for e in f.evidence %}
+        <li><span class="side side-{{ e.side }}">{{ e.side }}</span> <em>{{ e.kind }}</em>: <span class="detail">{{ e.detail }}</span>{% if e.ref %} <code class="ref">{{ e.ref }}</code>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+
+{% for v in variants %}
+<section class="variant" id="variant-{{ v.name }}">
+  <h2>Variant: {{ v.name }}</h2>
+  <table class="run-summary">
+    <thead><tr><th></th><th>Local</th><th>Live</th></tr></thead>
+    <tbody>
+      <tr><th>Flow finished</th>{% for side in ["local", "live"] %}<td>{{ "yes" if v.summary[side].ok else "no: " ~ v.summary[side].failed_step }}</td>{% endfor %}</tr>
+      <tr><th>Requests</th>{% for side in ["local", "live"] %}<td>{{ v.summary[side].requests }}</td>{% endfor %}</tr>
+      <tr><th>Captured</th>{% for side in ["local", "live"] %}<td>{% for k, val in v.summary[side].captures.items() %}<div><strong>{{ k }}:</strong> {{ val }}</div>{% else %}none{% endfor %}</td>{% endfor %}</tr>
+    </tbody>
+  </table>
+
+  <h3>Requests, local vs live</h3>
+  {% if not v.have_runs %}
+  <p class="empty">run.json is missing for this variant, so the request table cannot be shown.</p>
+  {% else %}
+  <table class="requests">
+    <thead><tr><th>Method</th><th>Local URL</th><th>Local</th><th>Live URL</th><th>Live</th></tr></thead>
+    <tbody>
+      {% for row in v.rows %}
+      <tr>
+        {% set first = row.local or row.live %}
+        <td>{{ first.method }}</td>
+        {% for r in [row.local, row.live] %}
+        {% if r %}
+        <td class="url">{{ r.url }}</td>
+        <td class="status {{ 'bad' if (r.failure or (r.status and r.status >= 400)) else 'ok' }}">{{ r.failure or r.status }}{% if r.duration_ms is not none %} <span class="ms">{{ r.duration_ms|round|int }} ms</span>{% endif %}</td>
+        {% else %}
+        <td class="url missing">not requested</td><td></td>
+        {% endif %}
+        {% endfor %}
+      </tr>
+      {% else %}
+      <tr><td colspan="5">No requests recorded.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% for side in ["local", "live"] %}
+  {% if v.problems[side] %}
+  <details class="problems">
+    <summary>Console errors and page errors, {{ side }} ({{ v.problems[side]|length }})</summary>
+    <ul>{% for p in v.problems[side] %}<li><code>{{ p }}</code></li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  {% endfor %}
+
+  <h3>Screenshots</h3>
+  <div class="shots">
+    {% for side in ["local", "live"] %}
+    {% for s in v.shots[side] %}
+    <figure>
+      <img src="{{ s.src }}" alt="{{ side }} {{ s.name }} screenshot, variant {{ v.name }}">
+      <figcaption>{{ side }}: {{ s.name }}</figcaption>
+    </figure>
+    {% endfor %}
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+</main>
+</body>
+</html>

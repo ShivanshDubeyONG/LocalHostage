@@ -1,0 +1,85 @@
+/*
+LocalHostage report styles. This file is inlined into report.html, so the report is one file.
+
+Custom properties (set on :root, change these first)
+  --bg            page background
+  --fg            main text colour
+  --muted         secondary text (confidence, durations, captions)
+  --border        table and card borders
+  --card          background of findings and tables
+  --mono          monospace font stack (URLs, check ids, console text)
+  --sans          body font stack
+  --sev-high, --sev-medium, --sev-low, --sev-info   badge colours by severity
+  --pass, --fail  verdict colours
+  --good, --bad   request status colours
+
+Class names used by the template
+  .page-header            top block: title, verdict, meta
+  .verdict                verdict line; also .verdict-pass / .verdict-fail
+  .meta                   dl with URLs and time
+  section.diff            retest section; ul.diff-list with .diff-fixed, .diff-still-present, .diff-new
+  section.findings        all findings
+  article.finding         one finding; contains .badge, .check-id, .confidence, .summary, .fix
+  .badge                  severity pill; also .sev-high / .sev-medium / .sev-low / .sev-info
+  details.evidence        collapsible evidence; items use .side (.side-local / .side-live), .detail, .ref
+  section.variant         one block per flow variant
+  table.run-summary       local vs live run summary
+  table.requests          request table; cells .url, .url.missing, .status (.ok / .bad), .ms
+  details.problems        console errors and page errors
+  .shots                  screenshot grid; figure > img + figcaption
+  .empty                  "nothing to show" notes
+*/
+
+:root {
+  --bg: #fafafa;
+  --fg: #1c1c1c;
+  --muted: #666;
+  --border: #d4d4d4;
+  --card: #fff;
+  --mono: ui-monospace, Consolas, monospace;
+  --sans: system-ui, sans-serif;
+  --sev-high: #b3261e;
+  --sev-medium: #b45309;
+  --sev-low: #1d4ed8;
+  --sev-info: #666;
+  --pass: #15803d;
+  --fail: #b3261e;
+  --good: #15803d;
+  --bad: #b3261e;
+}
+
+body { margin: 0 auto; max-width: 70rem; padding: 1rem; background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.45; }
+code, .url, .ref, .detail { font-family: var(--mono); font-size: 0.9em; overflow-wrap: anywhere; }
+h1, h2, h3 { line-height: 1.2; }
+
+.verdict { font-weight: bold; }
+.verdict-pass { color: var(--pass); }
+.verdict-fail { color: var(--fail); }
+.meta { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 1rem; }
+.meta dt { color: var(--muted); }
+.meta dd { margin: 0; font-family: var(--mono); overflow-wrap: anywhere; }
+
+.badge { display: inline-block; padding: 0 0.5rem; border-radius: 0.75rem; color: #fff; font-size: 0.8rem; text-transform: uppercase; }
+.sev-high { background: var(--sev-high); }
+.sev-medium { background: var(--sev-medium); }
+.sev-low { background: var(--sev-low); }
+.sev-info { background: var(--sev-info); }
+
+.finding { background: var(--card); border: 1px solid var(--border); padding: 0.5rem 1rem; margin-bottom: 1rem; }
+.check-id { font-family: var(--mono); font-size: 0.8rem; font-weight: normal; color: var(--muted); }
+.confidence { color: var(--muted); margin: 0; }
+.side { font-weight: bold; }
+.side-live { color: var(--sev-high); }
+.side-local { color: var(--sev-low); }
+
+table { border-collapse: collapse; width: 100%; background: var(--card); margin-bottom: 1rem; }
+th, td { border: 1px solid var(--border); padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
+.requests .missing { color: var(--muted); font-style: italic; }
+.status.ok { color: var(--good); }
+.status.bad { color: var(--bad); font-weight: bold; }
+.ms { color: var(--muted); font-weight: normal; }
+
+.shots { display: flex; flex-wrap: wrap; gap: 1rem; }
+.shots figure { margin: 0; flex: 1 1 18rem; }
+.shots img { max-width: 100%; border: 1px solid var(--border); }
+figcaption, .empty { color: var(--muted); }

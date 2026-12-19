@@ -1,0 +1,88 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
+
+from jinja2 import Environment, FileSystemLoader
+
+from localhostage.compare import pair_requests
+from localhostage.runner import Run, load_run
+
+HTML_FILE = "report.html"
+PACKAGE_DIR = Path(__file__).parent
+SIDES = ("local", "live")
+Diff = dict[str, list[dict[str, Any]]]
+
+
+def _load_side(run_dir: Path, variant: str, side: str) -> Run | None:
+    try:
+        return load_run(run_dir / variant / side)
+    except ValueError:
+        return None  # the report still renders, with a note that this run file is missing
+
+
+def _screenshots(run: Run | None, run_dir: Path, variant: str, side: str) -> list[dict[str, str]]:
+    """Image paths relative to report.html, so the run folder can be moved or served as it is."""
+    if run is None:
+        return []
+    shots = []
+    for name, file in run.screenshots.items():
+        if (run_dir / variant / side / file).is_file():
+            shots.append({"name": name, "src": f"{quote(variant)}/{side}/{quote(file)}"})
+    return shots
+
+
+def _request_rows(local: Run | None, live: Run | None) -> list[dict[str, Any]]:
+    if local is None or live is None:
+        return []
+    pairing = pair_requests(local.requests, live.requests)
+    rows = [{"local": a, "live": b} for a, b in pairing.pairs]
+    rows += [{"local": r, "live": None} for r in pairing.only_local]
+    rows += [{"local": None, "live": r} for r in pairing.only_live]
+    return rows
+
+
+def _problems(run: Run | None) -> list[str]:
+    if run is None:
+        return []
+    errors = [f"console {c.type}: {c.text}" for c in run.console if c.type == "error"]
+    return errors + [f"page error: {e}" for e in run.page_errors]
+
+
+def _variant_context(entry: dict[str, Any], run_dir: Path) -> dict[str, Any]:
+    name = entry["variant"]
+    runs = {side: _load_side(run_dir, name, side) for side in SIDES}
+    return {
+        "name": name,
+        "summary": {side: entry[side] for side in SIDES},
+        "rows": _request_rows(runs["local"], runs["live"]),
+        "have_runs": all(runs.values()),
+        "shots": {side: _screenshots(runs[side], run_dir, name, side) for side in SIDES},
+        "problems": {side: _problems(runs[side]) for side in SIDES},
+    }
+
+
+def build_context(report: dict[str, Any], run_dir: str | Path, diff: Diff | None = None, compared_to: str = "") -> dict[str, Any]:
+    run_dir = Path(run_dir)
+    return {
+        "report": report,
+        "findings": report.get("findings", []),
+        "variants": [_variant_context(e, run_dir) for e in report.get("runs", [])],
+        "diff": diff,
+        "compared_to": compared_to,
+        "css": (PACKAGE_DIR / "static" / "base.css").read_text(encoding="utf-8"),
+    }
+
+
+def render_report(report: dict[str, Any], run_dir: str | Path, diff: Diff | None = None, compared_to: str = "") -> str:
+    # autoescape=True on purpose: select_autoescape would skip the ".html.j2" file name
+    env = Environment(loader=FileSystemLoader(PACKAGE_DIR / "templates"), autoescape=True)
+    template = env.get_template("report.html.j2")
+    return template.render(**build_context(report, run_dir, diff, compared_to))
+
+
+def write_html_report(report: dict[str, Any], run_dir: str | Path, diff: Diff | None = None, compared_to: str = "") -> Path:
+    path = Path(run_dir) / HTML_FILE
+    path.write_text(render_report(report, run_dir, diff, compared_to), encoding="utf-8")
+    return path

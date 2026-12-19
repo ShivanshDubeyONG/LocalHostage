@@ -130,6 +130,8 @@ def test_retest_reports_fixed_after_the_fixture_is_repaired(
     assert "http_error_status" in fixed
     assert "New (0)" in text
     assert len(list(out.glob("*/report.json"))) == 2
+    newest = sorted(out.glob("*/report.html"))[-1].read_text(encoding="utf-8")
+    assert "Fixed (1)" in newest and "New (0)" in newest
 
     cli.main(["history", "--out", str(out)])
     history = capsys.readouterr().out

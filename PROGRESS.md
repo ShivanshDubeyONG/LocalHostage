@@ -249,3 +249,12 @@ Problems: (1) Finding key = check_id + sorted evidence refs (urls/files); eviden
 Next-risk: the retest diff is only printed, not saved in the new report.json; P6 HTML would need to recompute it.
 
 GATE P5-T2: tests pass, ticked=True, denials=3, cost=0.4326830000000001
+
+## P6-T1 — HTML report — DONE
+Changed: new report_html.py (chosen over extending report.py to keep each file small), templates/report.html.j2, static/base.css (inlined into the html); check_cmd.py and retest.py write report.html and print its path; pyproject.toml package-data; new tests/test_report_html.py (10 tests), tests/test_retest.py checks the retest html.
+Tests: venv\Scripts\python -m pytest -q: 281 passed in 251.37s (10 new)
+Verified by: real `check` (good vs wrong_host) in a browser test; opened report.html via file:// in headless Chromium, 0 console errors, 0 page errors, all 4 screenshot images loaded (naturalWidth > 0); looked at the screenshot runs/report-html-check.png (gitignored). Jinja2 3.1.6 signatures checked with help().
+Problems: (1) report.json has no request data, so the request table and screenshots are read from <variant>/<side>/run.json; if missing, the report renders with a note. (2) Retest diff is not stored: retest recomputes it from the old and new findings and bakes it into the new report.html only. (3) autoescape=True is set explicitly because select_autoescape would skip ".html.j2". (4) Package data is declared but I did not build a wheel to confirm it is included; tests use the editable install. (5) Report layout is plain; no check of narrow screens.
+Next-risk: P6-T2 index needs verdict and finding counts from each report.json; runs without report.html (older runs) should still be listed.
+
+GATE P6-T1: tests pass, ticked=True, denials=2, cost=0.5425851
