@@ -1,0 +1,7 @@
+.loop/
+__pycache__/
+*.pyc
+venv/
+.venv/
+runs/
+.claude/settings.local.json
