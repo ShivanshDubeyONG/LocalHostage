@@ -46,11 +46,22 @@ def _first_line(e: Exception) -> str:
     return (str(e).strip().splitlines() or [type(e).__name__])[0]
 
 
+def _goto(page: Page, url: str) -> None:
+    # Chromium aborts a load with ERR_NETWORK_CHANGED when the OS reports a
+    # network change (seen on Windows). It says nothing about the server, so retry once.
+    try:
+        page.goto(url)
+    except PlaywrightError as e:
+        if "ERR_NETWORK_CHANGED" not in str(e):
+            raise
+        page.goto(url)
+
+
 def _do_step(page: Page, step: Step, base_url: str, captures: dict[str, str]) -> None:
     a = step.args
     if step.kind == "goto":
         # urljoin leaves an absolute goto alone and puts "/x" on the url's origin
-        page.goto(urljoin(base_url.rstrip("/") + "/", a["value"]))
+        _goto(page, urljoin(base_url.rstrip("/") + "/", a["value"]))
     elif step.kind == "fill":
         page.fill(a["selector"], a["value"])
     elif step.kind == "click":

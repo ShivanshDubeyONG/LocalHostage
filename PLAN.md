@@ -86,7 +86,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P7-T1 — Full-suite health
   - Run the whole test suite. Fix every failing, flaky or unexplained-skipped test by fixing the code, never by weakening the test. Remove stray files that do not belong in the repo (for example scratch files). Make sure runs/ and .loop/ are gitignored and `git status` is clean after tests run.
   - Done when: `python -m pytest -q` shows 0 failures and no unexplained skips, and `git status --short` is empty afterwards.
-- [ ] P7-T2 — End-to-end CLI tests on the gallery
+- [x] P7-T2 — End-to-end CLI tests on the gallery
   - Add `src/localhostage/__main__.py` so `python -m localhostage` works. Write `tests/test_e2e_cli.py` that runs the real CLI in a subprocess against every gallery app (temp config and flow files) and asserts the exit code and the expected check_id in report.json; the good app must exit 0. Fix any bug this finds in the tool.
   - Done when: the e2e test passes for every gallery app and for the good app.
 - [ ] P7-T3 — `demo` command

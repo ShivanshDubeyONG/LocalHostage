@@ -285,3 +285,12 @@ Problems: test_console_page_errors_and_404_are_recorded failed once (/missing ha
 Next-risk: a page that never goes network-idle (polling) costs 2s extra per run, and its in-flight requests are still recorded without a status.
 
 GATE P7-T1: tests pass, ticked=True, denials=4, cost=0.22482370000000004
+
+## P7-T2 - End-to-end CLI tests on the gallery - DONE
+Changed: new src/localhostage/__main__.py; new tests/test_e2e_cli.py (8 tests); runner.py (new _goto retries a goto once on ERR_NETWORK_CHANGED); tests/test_runner.py (2 tests for the retry); ticked P7-T2.
+Tests: venv\Scripts\python -m pytest -q -rs: 302 passed, 0 skips. test_e2e_cli.py alone: run 1 7 passed 1 failed (before fix), then 8 passed twice.
+Verified by: ran `python -m localhostage check` by hand against good vs wrong_host and read the real report.json (keys: created, verdict, config, findings, runs; finding has check_id, severity). The e2e test runs the CLI with sys.executable -m, temp config and --out, free ports, for all 6 gallery apps (BROKEN map imported from test_gallery) and the good app. Broken apps exit 1 and contain their check_id, good exits 0 with no high/medium finding.
+Problems: first e2e run failed on the good app: Chromium gave net::ERR_NETWORK_CHANGED on the live goto (a Windows network-change event, not the fixture). Fixed in the tool with one retry on that error only; unit-tested with a fake page. It was seen once, so I cannot prove it is gone. Each e2e run takes about 2 minutes (8 browser runs).
+Next-risk: P7-T3 moves the fixtures into the package; test_e2e_cli imports FLOW and BROKEN from test_gallery and harness from fixtures, so update those imports.
+
+GATE P7-T2: tests pass, ticked=True, denials=4, cost=0.3335359
