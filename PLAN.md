@@ -3,7 +3,7 @@
 Rules: one task per run. Tick `[x]` only when the "Done when" line is true and you have seen it pass. The loop pauses at the end of every phase so the author can review.
 
 ## Phase 0 — Skeleton
-- [ ] P0-T1 — Project skeleton
+- [x] P0-T1 — Project skeleton
   - Create `pyproject.toml` (src layout, package `localhostage`, console script `localhostage`, deps: playwright, httpx, pyyaml, jinja2; optional dev dep: pytest), `src/localhostage/__init__.py` with `__version__`, `src/localhostage/cli.py` (argparse, `--version`), `tests/test_smoke.py`, `.gitignore` (venv, __pycache__, runs/, .loop/, *.egg-info), and a short honest `README.md` stub (name, one-line purpose, "work in progress").
   - Done when: `pip install -e ".[dev]"` succeeds, `localhostage --version` prints the version, `python -m pytest -q` passes.
 - [ ] P0-T2 — Browser works

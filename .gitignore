@@ -5,3 +5,7 @@ venv/
 .venv/
 runs/
 .claude/settings.local.json
+*.egg-info/
+build/
+dist/
+.pytest_cache/
