@@ -31,7 +31,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P2-T3 — Scanner findings
   - `scan_to_findings(scan, live_is_remote, expected_api_host)` returns findings `localhost_in_bundle` and `unexpected_api_host` per PROJECT.md, each with evidence and a suggested fix (plain text, mentions checking the production env var and rebuilding).
   - Done when: tests cover fires / does not fire for both checks, including `expected_api_host` unset.
-- [ ] P2-T4 — `scan` command
+- [x] P2-T4 — `scan` command
   - `localhostage scan [--config path]` prints findings as readable text and exits 1 on any medium/high finding, 0 otherwise, 2 on tool error (bad config, unreachable URL).
   - Done when: a CLI test runs it against fixtures and checks output and exit code.
 

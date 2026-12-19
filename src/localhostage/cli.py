@@ -1,6 +1,14 @@
 import argparse
+import sys
 
 from localhostage import __version__
+from localhostage.config import ConfigError, load_config
+from localhostage.format_text import format_findings
+from localhostage.models import Severity
+from localhostage.scan_checks import scan_to_findings
+from localhostage.scanner import ScanError, scan
+
+DEFAULT_CONFIG = "localhostage.yaml"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -9,12 +17,30 @@ def build_parser() -> argparse.ArgumentParser:
         description="Compare a localhost run and a deployed run of the same user flow.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    sub = parser.add_subparsers(dest="command")
+    scan_cmd = sub.add_parser("scan", help="static scan of the live page and its JS bundles")
+    scan_cmd.add_argument("--config", default=DEFAULT_CONFIG, help=f"config file (default: {DEFAULT_CONFIG})")
     return parser
+
+
+def run_scan(config_path: str) -> int:
+    try:
+        cfg = load_config(config_path)
+        result = scan(cfg.live_url)
+    except (ConfigError, ScanError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    findings = scan_to_findings(result, cfg.live_is_remote, cfg.expected_api_host)
+    print(format_findings(findings))
+    serious = {Severity.HIGH, Severity.MEDIUM}
+    return 1 if any(f.severity in serious for f in findings) else 0
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.command == "scan":
+        return run_scan(args.config)
     parser.print_help()
     return 0
 

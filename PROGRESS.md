@@ -150,3 +150,12 @@ Problems: choices, all tested. Hosts compare case-insensitively on hostname only
 Next-risk: the scan command (P2-T4) must pass cfg.live_is_remote and cfg.expected_api_host; the fix text names VITE_API_URL / NEXT_PUBLIC_API_URL only as examples.
 
 GATE P2-T3: tests pass, ticked=True, denials=2, cost=0.24827780000000002
+
+## P2-T4 — `scan` command — DONE
+Changed: cli.py (scan subcommand, --config defaults to localhostage.yaml), new format_text.py, new tests/test_cli_scan.py; ticked P2-T4 in PLAN.md.
+Tests: venv\Scripts\python -m pytest -q: 147 passed in 15.24s
+Verified by: ran main(["scan", ...]) by hand on the baked fixture (live_is_remote: true, expected_api_host: api.example.com): printed 2 findings (HIGH localhost_in_bundle, MEDIUM unexpected_api_host), exit 1. The tests cover the good fixture: "No findings.", exit 0.
+Problems: none known. scan uses cfg.live_url (PROJECT.md says scan is live bundle only). It does not check the flow path. Default config name localhostage.yaml comes from PROJECT.md. Errors print as "error: <message>" on stderr with exit 2. Output is plain text only, sorted by severity.
+Next-risk: fixtures are served from loopback, so tests set live_is_remote: true by hand; with no setting a loopback live_url counts as not remote.
+
+GATE P2-T4: tests pass, ticked=True, denials=3, cost=0.23497260000000006
