@@ -77,12 +77,20 @@ class GoodApiHandler(QuietHandler):
         self.send_header("Access-Control-Allow-Headers", "*")
 
 
+class NoCorsApiHandler(GoodApiHandler):
+    """Same API as good, but it never sends Access-Control-* headers."""
+
+    def send_cors_headers(self) -> None:
+        pass
+
+
 # "baked" and "missing_script" only matter for their frontend files
 API_HANDLERS = {
     "good": GoodApiHandler,
     "baked": GoodApiHandler,
     "missing_script": GoodApiHandler,
     "noisy": GoodApiHandler,
+    "cors_missing": NoCorsApiHandler,
 }
 
 

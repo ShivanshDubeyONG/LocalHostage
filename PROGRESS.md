@@ -195,3 +195,12 @@ Problems: open choices: (1) pairing key is method (uppercased) + path; query and
 Next-risk: P4-T2 checks must handle unpaired requests and status None explicitly.
 
 GATE P4-T1: tests pass, ticked=True, denials=4, cost=0.2565125
+
+## P4-T2 — Network checks — DONE
+Changed: new src/localhostage/checks/{__init__,network}.py, tests/test_checks_network.py, tests/fixtures/cors_missing/, harness.py (NoCorsApiHandler); ticked P4-T2.
+Tests: venv\Scripts\python -m pytest -q: 215 passed in 82.37s
+Verified by: probed real Chromium (Playwright 1.66.1) with cors_missing (API sends no Access-Control headers). Real console (type "error"): "Access to fetch at 'http://127.0.0.1:55978/answer?q=hi' from origin 'http://127.0.0.1:55979' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource." then a second error "Failed to load resource: net::ERR_FAILED". requestfailed failure: 'net::ERR_FAILED'; no requestfinished, so status None. Browser test runs this through run_pair and asserts cors_blocked fires.
+Problems: only the "no ACAO header" CORS variant was observed (preflight, credentials and wrong-origin wordings not checked). The regex needs the "Access to ... blocked by CORS policy" text, so other Chromium versions may differ. wrong_api_host ignores same-origin requests (proxy paths like /api) and non-fetch/xhr; mixed_content ignores loopback http. request_failed skips CORS-blocked URLs so they are reported once. Checks are per RunPair, signature check(pair, config), so a multi-variant flow can repeat a finding.
+Next-risk: P4-T4 must call each check per pair and merge duplicates across variants; evidence is capped at 5 per finding.
+
+GATE P4-T2: tests pass, ticked=True, denials=3, cost=0.4090963999999999

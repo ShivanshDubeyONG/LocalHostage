@@ -1,0 +1,13 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>CORS missing app</title></head>
+<body>
+  <p id="answer">waiting</p>
+  <script>
+    fetch("__API_URL__/answer?q=hi")
+      .then((r) => r.json())
+      .then((d) => { document.getElementById("answer").textContent = d.answer; })
+      .catch((e) => { document.getElementById("answer").textContent = "error: " + e.message; });
+  </script>
+</body>
+</html>
