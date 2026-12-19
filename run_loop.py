@@ -35,6 +35,10 @@ TASK_RE = re.compile(r"^- \[([ x])\] (P(\d+)-T\d+)\s*[—-]\s*(.*)$")
 EXECUTOR_ALLOWED = [
     "Read", "Edit", "Write", "Glob", "Grep",
     "Bash(python *)", "Bash(python3 *)", "Bash(py *)", "Bash(pip *)",
+    "Bash(venv/Scripts/python*)", "Bash(venv/Scripts/pip*)", "Bash(venv/Scripts/pytest*)",
+    "Bash(venv/Scripts/localhostage*)", "Bash(./venv/Scripts/*)",
+    "Bash(venv\\Scripts\\python*)", "Bash(venv\\Scripts\\pip*)",
+    "Bash(.venv/Scripts/python*)", "Bash(.venv/bin/python*)", "Bash(venv/bin/python*)",
     "Bash(pytest *)", "Bash(localhostage *)", "Bash(playwright *)",
     "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)",
     "Bash(ls *)", "Bash(mkdir *)", "Bash(cat *)",
@@ -108,6 +112,8 @@ def git(*args):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--max-tasks", type=int, default=3)
