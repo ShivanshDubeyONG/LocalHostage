@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from fixtures.harness import running_app
+from localhostage.demo_apps.harness import running_app
 from localhostage.capture import PREVIEW_BYTES, make_preview
 from localhostage.flow import Flow, Step, Variant, load_flow
 from localhostage.runner import Run, load_run, run_flow

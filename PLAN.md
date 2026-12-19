@@ -89,7 +89,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P7-T2 — End-to-end CLI tests on the gallery
   - Add `src/localhostage/__main__.py` so `python -m localhostage` works. Write `tests/test_e2e_cli.py` that runs the real CLI in a subprocess against every gallery app (temp config and flow files) and asserts the exit code and the expected check_id in report.json; the good app must exit 0. Fix any bug this finds in the tool.
   - Done when: the e2e test passes for every gallery app and for the good app.
-- [ ] P7-T3 — `demo` command
+- [x] P7-T3 — `demo` command
   - Move or copy the gallery fixture apps into the package (for example `src/localhostage/demo_apps/`) so they ship with it, and make the tests use that location. Add `localhostage demo [--broken NAME|none]`: starts the good app as "local" and the chosen broken app (default wrong_host) as "live", runs the full check, writes the report, prints the report path and the findings summary. Exit codes as in `check`.
   - Done when: tests show `demo` exits 1 with a finding and creates report.html, and `demo --broken none` exits 0; run both for real and show the output in your report.
 - [ ] P7-T4 — Report usability pass (still basic, no heavy styling)

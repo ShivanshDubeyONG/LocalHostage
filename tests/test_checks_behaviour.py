@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from fixtures.harness import running_app
+from localhostage.demo_apps.harness import running_app
 from localhostage.capture import RequestRecord
 from localhostage.checks.behaviour import (
     check_fallback_signal,

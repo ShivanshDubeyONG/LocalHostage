@@ -7,8 +7,9 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from fixtures.harness import running_app
-from test_gallery import BROKEN, FLOW
+from localhostage.demo_apps.harness import running_app
+from localhostage.demo import BROKEN
+from test_gallery import FLOW
 
 SERIOUS = {"high", "medium"}
 

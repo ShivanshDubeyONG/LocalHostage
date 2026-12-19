@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from fixtures.harness import running_app
+from localhostage.demo_apps.harness import running_app
 from localhostage.flow import Flow, Step, Variant, load_flow
 from playwright.sync_api import Error as PlaywrightError
 

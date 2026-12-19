@@ -1,0 +1,10 @@
+name: ask a question
+steps:
+  - goto: /
+  - fill: {selector: "#q", value: "${q}"}
+  - click: "#ask"
+  - wait_for: "#answer"
+  - capture: {name: answer, selector: "#answer"}
+variants:
+  - {name: a, values: {q: "What is the capital of France?"}}
+  - {name: b, values: {q: "How do magnets work?"}}

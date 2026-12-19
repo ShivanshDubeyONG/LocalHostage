@@ -104,7 +104,7 @@ Keys, as in `localhostage.example.yaml`:
 
 ## Gallery
 
-`tests/fixtures/` holds a small set of tiny apps, each with one known deployment bug, and `tests/test_gallery.py` checks that LocalHostage reports the bug: wrong API host, localhost baked into a bundle, live app that ignores the input, `undefined` in a URL, HTTP 500, and missing CORS headers. A `good` app should produce no medium or high findings.
+`src/localhostage/demo_apps/` holds a small set of tiny apps, each with one known deployment bug, and `tests/test_gallery.py` checks that LocalHostage reports the bug: wrong API host, localhost baked into a bundle, live app that ignores the input, `undefined` in a URL, HTTP 500, and missing CORS headers. A `good` app should produce no medium or high findings.
 
 I wrote these apps myself, after writing the checks, so this is a regression suite and not an independent benchmark. It shows the checks keep working on the cases I thought of. It says nothing about how often the tool is right on other people's apps.
 

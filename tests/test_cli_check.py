@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 import pytest
 
 from localhostage import cli
-from tests.fixtures.harness import running_app
+from localhostage.demo_apps.harness import running_app
 
 FLOW = Path(__file__).parent.parent / "flows" / "example.flow.yaml"
 

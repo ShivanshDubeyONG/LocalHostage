@@ -3,6 +3,7 @@ import sys
 
 from localhostage import __version__
 from localhostage.check_cmd import run_check
+from localhostage.demo import DEFAULT_BROKEN, run_demo
 from localhostage.config import ConfigError, load_config
 from localhostage.format_text import format_findings
 from localhostage.models import Severity
@@ -36,6 +37,9 @@ def build_parser() -> argparse.ArgumentParser:
     serve_cmd = sub.add_parser("serve", help="serve the runs folder on localhost")
     serve_cmd.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"port (default: {DEFAULT_PORT})")
     serve_cmd.add_argument("--out", default=DEFAULT_OUT_DIR, help=f"runs folder (default: {DEFAULT_OUT_DIR})")
+    demo_cmd = sub.add_parser("demo", help="try the tool on built-in apps, no setup needed")
+    demo_cmd.add_argument("--broken", default=DEFAULT_BROKEN, help=f"broken app to use as the live side, or 'none' (default: {DEFAULT_BROKEN})")
+    demo_cmd.add_argument("--out", default=DEFAULT_OUT_DIR, help=f"folder for run results (default: {DEFAULT_OUT_DIR})")
     return parser
 
 
@@ -65,6 +69,8 @@ def main(argv: list[str] | None = None) -> int:
         return run_history(args.out)
     if args.command == "serve":
         return run_serve(args.out, args.port)
+    if args.command == "demo":
+        return run_demo(args.broken, args.out)
     parser.print_help()
     return 0
 

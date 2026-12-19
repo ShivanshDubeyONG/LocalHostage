@@ -57,16 +57,25 @@ def run_pipeline(cfg: Config, out_dir: str, config_path: str = "") -> tuple[list
     return findings, report, write_report(report, target)
 
 
-def run_check(config_path: str, out_dir: str = DEFAULT_OUT_DIR) -> int:
+def run_config(cfg: Config, out_dir: str, config_path: str = "") -> int:
+    """Run the full check for a loaded config; shared by `check` and `demo`."""
     try:
-        cfg = load_config(config_path)
         findings, report, report_path = run_pipeline(cfg, out_dir, config_path)
         write_html_report(report, report_path.parent)
         write_index(report_path.parent.parent)
-    except (ConfigError, FlowError, ScanError, CheckError, OSError) as e:
+    except (FlowError, ScanError, CheckError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     print(format_findings(findings))
     print(f"\nReport written to {report_path}")
     print(f"HTML report: {report_path.with_name(HTML_FILE)}")
     return 1 if has_serious(findings) else 0
+
+
+def run_check(config_path: str, out_dir: str = DEFAULT_OUT_DIR) -> int:
+    try:
+        cfg = load_config(config_path)
+    except ConfigError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    return run_config(cfg, out_dir, config_path)

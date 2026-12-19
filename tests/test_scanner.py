@@ -2,7 +2,7 @@ import socket
 
 import pytest
 
-from fixtures.harness import running_app
+from localhostage.demo_apps.harness import running_app
 from localhostage.scanner import (
     ScanError,
     find_local_refs,

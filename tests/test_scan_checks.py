@@ -2,7 +2,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from fixtures.harness import running_app
+from localhostage.demo_apps.harness import running_app
 from localhostage.models import Severity
 from localhostage.scan_checks import host_matches, scan_to_findings
 from localhostage.scanner import BundleFile, LocalRef, ScanResult, scan

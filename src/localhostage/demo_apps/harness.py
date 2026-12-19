@@ -145,7 +145,7 @@ def _start(server: ThreadingHTTPServer) -> threading.Thread:
 
 @contextmanager
 def running_app(name: str) -> Iterator[AppUrls]:
-    """Serve tests/fixtures/<name>/ and its API; both stop when the block ends."""
+    """Serve demo_apps/<name>/ and its API; both stop when the block ends."""
     # port 0 lets the OS pick a free port; read the real one from the socket
     api = ThreadingHTTPServer(("127.0.0.1", 0), API_HANDLERS[name])
     api_url = "http://127.0.0.1:%d" % api.server_address[1]

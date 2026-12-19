@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from localhostage import cli
-from tests.fixtures.harness import running_app
+from localhostage.demo_apps.harness import running_app
 
 
 def write_config(tmp_path: Path, live_url: str, extra: str = "") -> str:

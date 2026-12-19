@@ -6,8 +6,8 @@ import pytest
 from localhostage import cli
 from localhostage.config import ConfigError, FallbackSignal, config_from_dict, parse_config
 from localhostage.retest import diff_findings, finding_key
-from tests.fixtures import harness
-from tests.fixtures.harness import GoodApiHandler, running_app
+from localhostage.demo_apps import harness
+from localhostage.demo_apps.harness import GoodApiHandler, running_app
 from tests.test_cli_check import write_config
 
 

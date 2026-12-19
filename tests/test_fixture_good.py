@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from fixtures.harness import running_app
+from localhostage.demo_apps.harness import running_app
 
 
 def test_api_answer_depends_on_q() -> None:

@@ -8,7 +8,7 @@ from localhostage import cli
 from localhostage.capture import ConsoleRecord, RequestRecord
 from localhostage.report_html import render_report, write_html_report
 from localhostage.runner import Run, StepResult, save_run
-from tests.fixtures.harness import running_app
+from localhostage.demo_apps.harness import running_app
 from tests.test_cli_check import write_config
 
 EVIL = "<script>alert('x')</script>"

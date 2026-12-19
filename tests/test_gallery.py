@@ -4,26 +4,16 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from fixtures.harness import running_app
+from localhostage.demo_apps.harness import running_app
 from localhostage.checks import run_checks
 from localhostage.config import Config
+from localhostage.demo import BROKEN
 from localhostage.flow import load_flow
 from localhostage.models import Finding, Severity
 from localhostage.pair import run_pair
 from localhostage.scanner import scan
 
 FLOW = Path(__file__).parent.parent / "flows" / "example.flow.yaml"
-
-# app name -> check_id it must produce
-BROKEN = {
-    "wrong_host": "wrong_api_host",
-    "localhost_baked": "localhost_in_bundle",
-    "same_answer": "same_output_for_different_inputs",
-    "cors_missing": "cors_blocked",
-    "http_500": "http_error_status",
-    "undefined_url": "undefined_in_url",
-}
-
 
 def findings_for(live_app: str, work_dir: Path) -> list[Finding]:
     with running_app("good") as local, running_app(live_app) as live:

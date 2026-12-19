@@ -29,7 +29,13 @@ version = { attr = "localhostage.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-localhostage = ["templates/*.j2", "static/*.css"]
+localhostage = [
+    "templates/*.j2",
+    "static/*.css",
+    "demo_apps/*.yaml",
+    "demo_apps/*/*.html",
+    "demo_apps/*/*.js",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

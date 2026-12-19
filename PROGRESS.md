@@ -294,3 +294,12 @@ Problems: first e2e run failed on the good app: Chromium gave net::ERR_NETWORK_C
 Next-risk: P7-T3 moves the fixtures into the package; test_e2e_cli imports FLOW and BROKEN from test_gallery and harness from fixtures, so update those imports.
 
 GATE P7-T2: tests pass, ticked=True, denials=4, cost=0.3335359
+
+## P7-T3 — `demo` command — DONE
+Changed: tests/fixtures moved to src/localhostage/demo_apps/ (+ demo.flow.yaml copy of the example flow); new demo.py; check_cmd.py split out run_config (check and demo share it); cli.py demo subcommand; pyproject package-data; tests import localhostage.demo_apps.harness; BROKEN moved to demo.py; README gallery path; new tests/test_demo.py.
+Tests: python -m pytest -q: 308 passed in 345.80s
+Verified by: ran `python -m localhostage demo`: exit 1, "1 finding" [HIGH] wrong_api_host, report.json + report.html written. ran `demo --broken none`: exit 0, "No findings.", report written. Both printed the report path. Unknown name -> exit 2 listing valid names (unit test). A test checks the servers refuse connections after run_config raises.
+Problems: pyproject package-data globs are checked by a test reading the text, not by building a wheel, so shipping is not proven. The demo flow is a copy of flows/example.flow.yaml and can drift. tests/ no longer has fixtures/; PROJECT.md still mentions tests/fixtures (not edited).
+Next-risk: P7-T5 timeouts/errors: run_config now handles only FlowError, ScanError, CheckError, OSError; demo runs through the same path.
+
+GATE P7-T3: tests pass, ticked=True, denials=5, cost=0.5243447
