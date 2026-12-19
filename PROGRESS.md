@@ -141,3 +141,12 @@ Problems: first run of the unreachable-port test failed: on this Windows machine
 Next-risk: the good fixture bakes a 127.0.0.1 URL, so scan_to_findings must only fire localhost_in_bundle when live_is_remote; the scan itself has no notion of remote vs local.
 
 GATE P2-T2: tests pass, ticked=True, denials=3, cost=0.32992340000000003
+
+## P2-T3 — Scanner findings — DONE
+Changed: added src/localhostage/scan_checks.py and tests/test_scan_checks.py; ticked P2-T3 in PLAN.md.
+Tests: venv\Scripts\python -m pytest -q: 141 passed in 11.27s
+Verified by: ran scan_to_findings on real scans. good fixture: no findings when live is local, only localhost_in_bundle when remote. baked fixture with expected host api.example.com: both findings, hosts listed are localhost:3000 and cdn.example.com.
+Problems: choices, all tested. Hosts compare case-insensitively on hostname only; if expected_api_host has a port, the port must match too. Unset or empty expected_api_host: unexpected_api_host never fires. A bundle with no absolute URLs: it does not fire either (could be relative paths); PROJECT.md does not say. localhost_in_bundle is HIGH severity, confidence HIGH if a localhost URL is among the absolute URLs, else MEDIUM. Evidence is capped at 5 refs. A Bash call to tick PLAN.md was denied, so I used the edit tool instead.
+Next-risk: the scan command (P2-T4) must pass cfg.live_is_remote and cfg.expected_api_host; the fix text names VITE_API_URL / NEXT_PUBLIC_API_URL only as examples.
+
+GATE P2-T3: tests pass, ticked=True, denials=2, cost=0.24827780000000002
