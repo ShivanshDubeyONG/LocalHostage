@@ -213,3 +213,12 @@ Problems: (1) Header signal is NOT readable in a real run: capture.py only keeps
 Next-risk: P4-T4 run_checks must call the across-variants check once with all pairs, not once per pair; and the header limitation above will make a header-based fallback_signal fail in the gallery/real use.
 
 GATE P4-T3: tests pass, ticked=True, denials=1, cost=0.38833340000000005
+
+## P4-T4 — Registry — DONE
+Changed: src/localhostage/checks/__init__.py (run_checks), new tests/test_checks_registry.py; ticked P4-T4 in PLAN.md.
+Tests: venv\Scripts\python -m pytest -q: 244 passed in 87.55s (11 new)
+Verified by: read network, behaviour, scan_checks, models, pair first. Fake raising checks for all three crash paths (per-pair, across-variants, scan), synthetic findings for ordering, call-count tests, and the real checks on empty runs (no check_crashed).
+Problems: (1) plan says run_checks(pair, ...); it takes pairs: list[RunPair] because run_pair returns a list. (2) scan=None skips the scan check, no finding. (3) Sort is severity, confidence (high first), check_id; models.sort_findings ignores confidence so it is not used. (4) Merge key is check_id+title+summary; evidence deduplicated, capped at 5 when merging. Findings naming the variant in the summary (output_differs_from_local) stay separate per variant. (5) check_crashed has confidence high; the summary names the check and exception; the same crash on every pair merges into one. (6) No end-to-end browser test of run_checks; that is P4-T5.
+Next-risk: merging mutates the first finding's evidence list; do not reuse Finding objects elsewhere.
+
+GATE P4-T4: tests pass, ticked=True, denials=4, cost=0.3958096

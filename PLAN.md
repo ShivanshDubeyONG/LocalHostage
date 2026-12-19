@@ -56,7 +56,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P4-T3 — Behaviour checks
   - `same_output_for_different_inputs`, `fallback_signal`, `output_differs_from_local` in `checks/behaviour.py`, using the masks from P4-T1.
   - Done when: unit tests cover fires / does not fire for each, including a single-variant flow (same-output check is skipped, not an error).
-- [ ] P4-T4 — Registry
+- [x] P4-T4 — Registry
   - `checks/__init__.py`: `run_checks(pair, scan, config)` runs every check, isolates exceptions (a crashing check becomes an `info` finding named `check_crashed`), returns findings sorted by severity then confidence.
   - Done when: tests cover ordering and crash isolation.
 - [ ] P4-T5 — Gallery
