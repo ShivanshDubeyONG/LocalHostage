@@ -14,7 +14,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P1-T1 — Models
   - `models.py`: `Severity`, `Confidence` (str enums), `Evidence`, `Finding` dataclasses with `to_dict()` and a severity sort key. Fields as in PROJECT.md.
   - Done when: tests cover construction, `to_dict`, and sorting high before low.
-- [ ] P1-T2 — Config loader
+- [x] P1-T2 — Config loader
   - `config.py` loads and validates `localhostage.yaml` per PROJECT.md. Missing or wrong-typed fields raise a clear `ConfigError` that names the field. Add `localhostage.example.yaml`. Implement the `live_is_remote` auto-detect (non-loopback host means remote).
   - Done when: tests cover a valid file, each missing required field, a bad type, and the remote detection.
 - [ ] P1-T3 — Flow parser

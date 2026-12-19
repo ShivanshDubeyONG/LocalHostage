@@ -105,3 +105,12 @@ Problems: none. Beyond the plan I added sort_findings() and severity_rank(); tie
 Next-risk: Evidence.kind and side are plain str, not enums, so nothing validates them.
 
 GATE P1-T1: tests pass, ticked=True, denials=1, cost=0.1641317
+
+## P1-T2 — Config loader — DONE
+Changed: added src/localhostage/config.py, localhostage.example.yaml, tests/test_config.py; ticked P1-T2 in PLAN.md.
+Tests: venv\Scripts\python -m pytest -q: 67 passed in 1.82s
+Verified by: ran PyYAML 6.0.5 and urlparse directly. safe_load gives None for "" and "null", True for "yes", and a dict with False for "a: no", so non-mapping files are rejected. urlparse("localhost:5173") gives scheme "localhost" and no hostname, so URLs must start with http(s)://. hostname is lowercased and "::1" comes back without brackets. slow_ms rejects bool explicitly. A test loads localhostage.example.yaml.
+Problems: none. Beyond PROJECT.md: required fields are local_url, live_url, flow; fallback_signal.value must be a quoted string (unquoted true is a YAML bool and is rejected with a hint); unknown top-level keys are ignored, not rejected. First test run had 1 failure, a wrong match string in my own test, fixed.
+Next-risk: Config.flow is stored as given, not resolved relative to the config file; the runner must decide that. live_is_remote is already resolved to a bool.
+
+GATE P1-T2: tests pass, ticked=True, denials=3, cost=0.3148442

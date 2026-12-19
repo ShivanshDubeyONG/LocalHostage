@@ -1,0 +1,11 @@
+local_url: http://localhost:5173
+live_url: https://my-app.example.com
+expected_api_host: api-v2.example.com   # host (or host:port) the LIVE frontend should call
+flow: flows/ask-question.flow.yaml
+live_is_remote: null        # null = detect (non-loopback host means remote)
+slow_ms: 5000               # live API calls slower than this get flagged
+masks:                      # extra regexes blanked out before comparing text
+  - "\\d{4}-\\d{2}-\\d{2}T[\\d:.]+Z"
+fallback_signal:            # optional; only if the app exposes one
+  header: x-fallback        # or: json_field: mode
+  value: "true"
