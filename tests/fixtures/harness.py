@@ -77,7 +77,12 @@ class GoodApiHandler(QuietHandler):
         self.send_header("Access-Control-Allow-Headers", "*")
 
 
-API_HANDLERS = {"good": GoodApiHandler}
+# "baked" and "missing_script" only matter for their frontend files
+API_HANDLERS = {
+    "good": GoodApiHandler,
+    "baked": GoodApiHandler,
+    "missing_script": GoodApiHandler,
+}
 
 
 def _start(server: ThreadingHTTPServer) -> threading.Thread:

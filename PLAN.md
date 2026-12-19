@@ -25,7 +25,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P2-T1 — Fixture harness and `good` app
   - `tests/fixtures/`: a helper that starts a tiny frontend server and a tiny API server (stdlib `http.server` in threads, random free ports) and returns their URLs as a context manager. `good` app: page with `#q`, `#ask`, `#answer`; `app.js` with the API base URL baked in as a string; API `/answer?q=` returns JSON whose answer depends on `q` and sends CORS headers.
   - Done when: a test starts `good`, fetches the page and the API with httpx, and gets different answers for two different `q` values.
-- [ ] P2-T2 — Scanner
+- [x] P2-T2 — Scanner
   - `scanner.py`: fetch the page with httpx, find `<script src>` files, download each, return a `ScanResult` listing bundle files, any `localhost`/`127.0.0.1` references (with a short snippet), and the distinct absolute http(s) URLs found.
   - Done when: tests run it against the `good` fixture and a synthetic page with a baked `localhost` URL.
 - [ ] P2-T3 — Scanner findings

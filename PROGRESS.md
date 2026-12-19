@@ -132,3 +132,12 @@ Problems: serve_forever's default 0.5s poll made each shutdown slow (11s total),
 Next-risk: tests import the helper as `from fixtures.harness import running_app` (pytest puts tests/ on sys.path; tests has no __init__.py). API_HANDLERS in harness.py only knows "good"; each broken app needs its own handler.
 
 GATE P2-T1: tests pass, ticked=True, denials=3, cost=0.26700799999999997
+
+## P2-T2 — Scanner — DONE
+Changed: added src/localhostage/scanner.py, tests/test_scanner.py, tests/fixtures/{baked,missing_script}/; harness.py API_HANDLERS got two entries; ticked P2-T2 in PLAN.md.
+Tests: venv\Scripts\python -m pytest -q: 118 passed in 10.09s
+Verified by: httpx 0.29.0 (pip show). Ran httpx.URL(base).join on relative, root-relative, //host, absolute, ../ and data: srcs; all resolve correctly, data: is skipped by the scanner. Scanned the real good fixture (one bundle, one 127.0.0.1 ref) and a baked-localhost page.
+Problems: first run of the unreachable-port test failed: on this Windows machine a refused connection surfaced as a timeout, not a connect error, so the message says "Check that the server is running" for both cases. Only bundles are scanned for URLs, not inline scripts or the HTML. ScanResult is its own dataclass; models.py had nothing to reuse yet.
+Next-risk: the good fixture bakes a 127.0.0.1 URL, so scan_to_findings must only fire localhost_in_bundle when live_is_remote; the scan itself has no notion of remote vs local.
+
+GATE P2-T2: tests pass, ticked=True, denials=3, cost=0.32992340000000003
