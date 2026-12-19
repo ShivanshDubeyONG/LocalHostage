@@ -82,6 +82,7 @@ API_HANDLERS = {
     "good": GoodApiHandler,
     "baked": GoodApiHandler,
     "missing_script": GoodApiHandler,
+    "noisy": GoodApiHandler,
 }
 
 

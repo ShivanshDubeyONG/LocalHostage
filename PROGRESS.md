@@ -168,3 +168,12 @@ Problems: none. A failing step (Playwright error, 10s timeout) becomes a StepRes
 Next-risk: P3-T2 needs the page events hooked up before the first goto, and run_flow launches a new browser per call; Run lives in runner.py, so run.json serialisation will need to import it from there.
 
 GATE P3-T1: tests pass, ticked=True, denials=1, cost=0.2072778
+
+## P3-T2 — Capture network, console, screenshots — DONE
+Changed: new capture.py (Recorder, RequestRecord, ConsoleRecord, make_preview), runner.py (Run fields, save_run/load_run, screenshots), new tests/test_capture.py, new tests/fixtures/noisy/, harness.py (noisy entry); ticked P3-T2.
+Tests: venv\Scripts\python -m pytest -q: 157 passed in 44.40s
+Verified by: probed real Chromium (Playwright 1.66.1) first: events request/requestfinished/requestfailed/console/pageerror; a blocked fetch gave failure 'net::ERR_UNSAFE_PORT'; a 404 gave a console error "Failed to load resource: ..."; pageerror str() is the bare message ('boom'). Browser test shows the good run's /answer request: GET, fetch, 200, JSON body preview. run.json loads back equal to the Run.
+Problems: duration is wall-clock between request and requestfinished/requestfailed events, not Playwright's timing field. Body is read in the requestfinished handler, only for fetch/xhr with a json content-type. Kept headers are a fixed short list. Failure screenshot is followed by a final one (same page state). Only ERR_UNSAFE_PORT was seen for failures; other failure strings were not checked. Dropped requests with no response have status null.
+Next-risk: the final screenshot and request list are taken right after the last step, so a request still in flight then may have no status yet; P3-T3 / checks should not assume every request finished.
+
+GATE P3-T2: tests pass, ticked=True, denials=5, cost=0.39858640000000006

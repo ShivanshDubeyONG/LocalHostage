@@ -1,0 +1,12 @@
+<!doctype html>
+<html>
+<head><title>noisy</title></head>
+<body>
+<p id="ready">ready</p>
+<script>
+console.error("bad thing");
+fetch("/missing");
+setTimeout(() => { throw new Error("boom"); }, 10);
+</script>
+</body>
+</html>
