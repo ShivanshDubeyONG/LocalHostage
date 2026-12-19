@@ -22,7 +22,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
   - Done when: tests cover parsing, substitution, no-variants case, and unknown step error.
 
 ## Phase 2 — Fixture apps and static scanner
-- [ ] P2-T1 — Fixture harness and `good` app
+- [x] P2-T1 — Fixture harness and `good` app
   - `tests/fixtures/`: a helper that starts a tiny frontend server and a tiny API server (stdlib `http.server` in threads, random free ports) and returns their URLs as a context manager. `good` app: page with `#q`, `#ask`, `#answer`; `app.js` with the API base URL baked in as a string; API `/answer?q=` returns JSON whose answer depends on `q` and sends CORS headers.
   - Done when: a test starts `good`, fetches the page and the API with httpx, and gets different answers for two different `q` values.
 - [ ] P2-T2 — Scanner

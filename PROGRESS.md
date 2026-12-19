@@ -123,3 +123,12 @@ Problems: stray empty-ish file scratch_report.txt in the repo root was created b
 Next-risk: runner must call expand_steps(flow, variant); Step.args key is "value" for goto/click/wait_for, "selector"/"value" for fill, "name"/"selector" for capture.
 
 GATE P1-T3: tests pass, ticked=True, denials=4, cost=0.34960099999999994
+
+## P2-T1 — Fixture harness and `good` app — DONE
+Changed: added tests/fixtures/{__init__.py,harness.py,good/index.html,good/app.js} and tests/test_fixture_good.py; ticked P2-T1 in PLAN.md.
+Tests: venv\Scripts\python -m pytest -q: 106 passed in 5.23s
+Verified by: httpx 0.29.0 (pip show). Port 0 binding plus server_address works on Windows. The harness serves app.js with __API_URL__ replaced at request time, and a test checks the baked URL equals the API server's real URL. Tests also check the CORS header, 404s (including a ..%2F path), and that both ports can be bound again after the block.
+Problems: serve_forever's default 0.5s poll made each shutdown slow (11s total), so the harness uses poll_interval=0.05. The first httpx call in a test still takes about 1s on this machine; cause not investigated.
+Next-risk: tests import the helper as `from fixtures.harness import running_app` (pytest puts tests/ on sys.path; tests has no __init__.py). API_HANDLERS in harness.py only knows "good"; each broken app needs its own handler.
+
+GATE P2-T1: tests pass, ticked=True, denials=3, cost=0.26700799999999997
