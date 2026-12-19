@@ -42,7 +42,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P3-T2 — Capture network, console, screenshots
   - Record each request (method, url, resource type, status, duration, failure), selected response headers, JSON body preview (2 KB max, fetch/xhr only), console messages (type + text), page errors, and a final screenshot (plus one on failure). Save `run.json` and screenshots in the run directory.
   - Done when: browser test shows `good` run has the API request with status 200 and its body preview, and `run.json` loads back into a `Run`.
-- [ ] P3-T3 — Run both targets
+- [x] P3-T3 — Run both targets
   - `run_pair(config, flow)` runs every variant on local and on live and returns a `RunPair`. A failing step is recorded in the run, not raised.
   - Done when: browser test with `good` as both sides returns matching pairs; another test with a missing selector records the failure without crashing.
 

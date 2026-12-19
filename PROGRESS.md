@@ -177,3 +177,12 @@ Problems: duration is wall-clock between request and requestfinished/requestfail
 Next-risk: the final screenshot and request list are taken right after the last step, so a request still in flight then may have no status yet; P3-T3 / checks should not assume every request finished.
 
 GATE P3-T2: tests pass, ticked=True, denials=5, cost=0.39858640000000006
+
+## P3-T3 — Run both targets — DONE
+Changed: new src/localhostage/pair.py (RunPair, run_pair, run_dir), new tests/test_run_pair.py; ticked P3-T3 in PLAN.md.
+Tests: venv\Scripts\python -m pytest -q: 160 passed in 78.73s
+Verified by: read Config/Flow/Run/run_flow first (RunPair did not exist). Browser tests: good on both sides gives pairs a and b, 5 steps each side, equal captures (a differs from b); a missing selector gives ok=False on step 2 on both sides, a failure screenshot, nothing raised; 4 separate run dirs each hold run.json and final.png.
+Problems: plan says run_pair returns "a RunPair"; it returns list[RunPair], one per variant. Extra out_dir argument (default "runs", gitignored); layout is <out_dir>/<variant>/<local|live>/. Runs are sequential, one browser each. "Matching" is only checked in the test (steps, captures), no compare function yet. Requests in flight at run end are not handled here.
+Next-risk: compare must not assume every RequestRecord has a status; re-running overwrites out_dir/<variant>/.
+
+GATE P3-T3: tests pass, ticked=True, denials=2, cost=0.23003629999999997
