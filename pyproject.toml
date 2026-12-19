@@ -30,3 +30,6 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "browser: needs a real Chromium (run `python -m playwright install chromium` first)",
+]

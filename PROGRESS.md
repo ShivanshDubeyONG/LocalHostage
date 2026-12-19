@@ -12,3 +12,87 @@ Next-risk: P0-T2 needs `python -m playwright install chromium` (large download);
 
 
 GATE P0-T1: tests pass, ticked=True, denials=3, cost=0.4783142
+
+## P0-T2 — Browser works — BLOCKED
+Changed: added tests/test_browser.py; edited pyproject.toml (registered `browser` marker), README.md (playwright install note)
+Tests: python -m pytest -q --strict-markers: "1 failed, 4 passed in 5.71s"; python -m pytest -q -m browser: "1 failed, 4 deselected in 1.21s"
+Verified by: read Playwright 1.66.1 source in venv site-packages (sync_playwright, BrowserType.launch, Browser.new_page, Page.goto, Page.title); --strict-markers collected with no unknown-marker error; -m browser selected exactly the new test
+Blocked because: `python -m playwright install chromium` was refused by the tool permission layer ("This command requires approval"), so it never ran and there is no download output. The test fails with: "BrowserType.launch: Executable doesn't exist at C:\Users\Shivansh\AppData\Local\ms-playwright\chromium_headless_shell-1260\chrome-headless-shell-win64\chrome-headless-shell.exe"
+Problems: the test was not skipped or weakened, so the full suite is red until Chromium is installed. `python -c` checks were also refused, so I checked the API by reading the source. PLAN.md not ticked.
+Next-risk: someone needs to run `venv\Scripts\python -m playwright install chromium` once (allow it in the loop, or by hand), then re-run this task; the GATE will fail until then.
+
+GATE P0-T2: tests FAIL, ticked=False, denials=4, cost=0.42105180000000003
+```
+E       ╚════════════════════════════════════════════════════════════╝
+
+venv\Lib\site-packages\playwright\_impl\channel_owner.py:410: Error
+=========================== short test summary info ===========================
+FAILED tests/test_browser.py::test_headless_chromium_reads_page_title - playw...
+1 failed, 4 passed in 1.50s
+```
+
+## P0-T2 — Browser works (retry) — BLOCKED
+Changed: PROGRESS.md only (test, pyproject.toml, README.md checked and left as they were)
+Tests: not run. `venv/Scripts/python -m pytest -q -m browser` was refused by the permission layer: "This command requires approval". No counts to report.
+Blocked because: `venv/Scripts/python -m playwright install chromium` was refused twice: first "This Bash command contains multiple operations. The following parts require approval: venv/Scripts/python -m playwright install chromium 2>&1, ...", then on its own "This command requires approval". It never ran.
+Found: someone installed browsers by hand, but they are the wrong build. %LOCALAPPDATA%\ms-playwright has chromium-1255 and chromium_headless_shell-1255. The venv's playwright/driver/package/browsers.json (1.66.1) wants revision 1260 (Chrome for Testing 161.0.8219.4). So the hand install was probably done with a different Python/Playwright, not the venv's. Launch will still fail with "Executable doesn't exist at ...chromium_headless_shell-1260...".
+Verified by: read installed source _generated.py: BrowserType.launch(headless: Optional[bool]) at line 4073/4089, Browser.new_page, Page.goto, Page.title, Browser.close all exist; `browser` marker registered in pyproject.toml; README install note matches. Could not confirm the title the browser really returns because it cannot launch.
+Problems: PLAN.md not ticked. Full suite still red, and the test was not skipped or weakened.
+Next-risk: run exactly `venv\Scripts\python -m playwright install chromium` (venv Python, not global) by hand or allow it in the loop's permissions, then re-run P0-T2.
+
+GATE P0-T2: tests FAIL, ticked=False, denials=3, cost=0.31247230000000004
+```
+E       ╚════════════════════════════════════════════════════════════╝
+
+venv\Lib\site-packages\playwright\_impl\channel_owner.py:410: Error
+=========================== short test summary info ===========================
+FAILED tests/test_browser.py::test_headless_chromium_reads_page_title - playw...
+1 failed, 4 passed in 1.46s
+```
+
+## P0-T2 — Browser works (retry 3) — BLOCKED
+Changed: PROGRESS.md only. No code, test or config edited.
+Tests: not run. The task says to stop if the install is refused, and pytest would hit the same missing-executable error.
+Checked: %LOCALAPPDATA%\ms-playwright still has only chromium-1255, chromium_headless_shell-1255, ffmpeg-1013, winldd-1007. There is no chromium_headless_shell-1260 folder.
+Blocked because: `venv/Scripts/python -m playwright install chromium`, run by itself (no chaining, no redirect, no pipe), was refused by the permission layer with exactly: "This command requires approval". It never ran. I did not retry it in any other form.
+Verified by: file listing of %LOCALAPPDATA%\ms-playwright (INSTALLATION_COMPLETE markers only for the 1255 builds). Could not confirm the page title headless Chromium returns, because it cannot launch.
+Problems: PLAN.md not ticked. Full suite still red (expected 1 failed, 4 passed, same as last GATE). The test was not skipped or weakened.
+Next-risk: this will keep failing until a person runs `venv\Scripts\python -m playwright install chromium` in a normal terminal, or allows that exact command in the loop's permission settings.
+
+GATE P0-T2: tests FAIL, ticked=False, denials=2, cost=0.3031921
+```
+E       ╚════════════════════════════════════════════════════════════╝
+
+venv\Lib\site-packages\playwright\_impl\channel_owner.py:410: Error
+=========================== short test summary info ===========================
+FAILED tests/test_browser.py::test_headless_chromium_reads_page_title - playw...
+1 failed, 4 passed in 1.47s
+```
+
+## P0-T2 — Browser works (retry 4) — BLOCKED
+Changed: PROGRESS.md only. No code, test or config edited.
+Tests: not run this attempt. The task says to stop once the install is refused. The last GATE showed "1 failed, 4 passed".
+Checked: INSTALLATION_COMPLETE exists only for chromium-1255, chromium_headless_shell-1255, ffmpeg-1013 and winldd-1007 in %LOCALAPPDATA%\ms-playwright. chromium_headless_shell-1260 is still missing.
+Blocked because: `venv/Scripts/python -m playwright install chromium` was run once, by itself, and the permission layer refused it with exactly: "This command requires approval". It never ran. I did not try any other form.
+Verified by: a glob for */INSTALLATION_COMPLETE under %LOCALAPPDATA%\ms-playwright. I could not get a page title because Chromium cannot launch.
+Problems: PLAN.md not ticked. The test was not skipped, xfailed or weakened, and executable_path was not pointed at 1255. Retrying from the loop will not help while this command needs approval.
+Next-risk: a person has to run `venv\Scripts\python -m playwright install chromium` in a normal terminal, or allow that exact command in the loop's permissions, before P0-T2 can pass.
+
+GATE P0-T2: tests FAIL, ticked=False, denials=2, cost=0.2574924
+```
+E       ╚════════════════════════════════════════════════════════════╝
+
+venv\Lib\site-packages\playwright\_impl\channel_owner.py:410: Error
+=========================== short test summary info ===========================
+FAILED tests/test_browser.py::test_headless_chromium_reads_page_title - playw...
+1 failed, 4 passed in 1.41s
+```
+
+## P0-T2 — Browser works — DONE
+Changed: PLAN.md (ticked P0-T2). No code changes; test, README and pyproject were already correct.
+Tests: venv\Scripts\python -m pytest -q: 5 passed in 2.21s
+Verified by: chromium_headless_shell-1260 now has INSTALLATION_COMPLETE in %LOCALAPPDATA%\ms-playwright (installed outside this run). The test loads a data: URL and asserts page.title() == "LocalHostage check". README line 13 documents `python -m playwright install chromium`; the `browser` marker is registered in pyproject.toml.
+Problems: none. I did not run the install myself; it was already present.
+Next-risk: the Chromium revision is tied to the Playwright version, so upgrading Playwright needs the install command run again.
+
+GATE P0-T2: tests pass, ticked=True, denials=3, cost=0.1318512

@@ -6,7 +6,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P0-T1 — Project skeleton
   - Create `pyproject.toml` (src layout, package `localhostage`, console script `localhostage`, deps: playwright, httpx, pyyaml, jinja2; optional dev dep: pytest), `src/localhostage/__init__.py` with `__version__`, `src/localhostage/cli.py` (argparse, `--version`), `tests/test_smoke.py`, `.gitignore` (venv, __pycache__, runs/, .loop/, *.egg-info), and a short honest `README.md` stub (name, one-line purpose, "work in progress").
   - Done when: `pip install -e ".[dev]"` succeeds, `localhostage --version` prints the version, `python -m pytest -q` passes.
-- [ ] P0-T2 — Browser works
+- [x] P0-T2 — Browser works
   - Document `python -m playwright install chromium` in README. Add `tests/test_browser.py` (marked `browser`, marker registered in pyproject) that launches headless Chromium, loads a `data:` URL, and reads the page title.
   - Done when: the browser test passes. If Chromium cannot be installed here, mark BLOCKED and say exactly why.
 
