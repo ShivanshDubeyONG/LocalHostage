@@ -53,7 +53,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P4-T2 — Network checks
   - `wrong_api_host`, `undefined_in_url`, `http_error_status`, `request_failed`, `mixed_content`, `cors_blocked`, `slow_response` in `checks/network.py`. For `cors_blocked`, first trigger a real CORS failure in Chromium with a fixture and record exactly what Playwright reports; write the check against that real output.
   - Done when: each check has a unit test on synthetic runs (fires and does not fire), and `cors_blocked` has a browser test against a real blocked request. In the report, state the real console wording you observed.
-- [ ] P4-T3 — Behaviour checks
+- [x] P4-T3 — Behaviour checks
   - `same_output_for_different_inputs`, `fallback_signal`, `output_differs_from_local` in `checks/behaviour.py`, using the masks from P4-T1.
   - Done when: unit tests cover fires / does not fire for each, including a single-variant flow (same-output check is skipped, not an error).
 - [ ] P4-T4 — Registry

@@ -204,3 +204,12 @@ Problems: only the "no ACAO header" CORS variant was observed (preflight, creden
 Next-risk: P4-T4 must call each check per pair and merge duplicates across variants; evidence is capped at 5 per finding.
 
 GATE P4-T2: tests pass, ticked=True, denials=3, cost=0.4090963999999999
+
+## P4-T3 — Behaviour checks — DONE
+Changed: new src/localhostage/checks/behaviour.py, tests/test_checks_behaviour.py; ticked P4-T3 in PLAN.md.
+Tests: venv\Scripts\python -m pytest -q: 233 passed in 88.15s (18 new)
+Verified by: unit tests on synthetic runs (fires / quiet for each check, masks, failed steps, single variant, empty list) plus one browser test through run_pair on the `good` fixture with 2 variants (cats, dogs): live captures differ so same-output stays quiet, and json_field `q == cats` fires on the real captured JSON body for the cats variant only.
+Problems: (1) Header signal is NOT readable in a real run: capture.py only keeps KEPT_HEADERS (content-type, content-length, cache-control, location, access-control-allow-origin), so `fallback_signal: header: x-fallback` never fires on real data. The check reads req.headers and is unit-tested on synthetic headers only. Fix needed in capture.py (also keep the configured header); I did not touch it, out of scope. json_field works: only for fetch/xhr JSON responses, top-level fields, body not truncated at 2048 bytes; true/false/null compare as "true"/"false"/"null". (2) Decision: same_output_for_different_inputs takes the whole list[RunPair], not one pair, and returns [] with fewer than 2 usable variants (a usable variant has both runs ok and non-empty captures). It needs a different call in P4-T4 than the per-pair checks; the module exposes PER_PAIR_BEHAVIOUR_CHECKS and ACROSS_VARIANTS_CHECKS. Fires when live outputs are all identical (after masks) and local has 2+ distinct outputs. (3) output_differs_from_local compares only capture names present on both sides; severity info, confidence low. (4) No browser test of a real "same answer" app: that fixture is P4-T5.
+Next-risk: P4-T4 run_checks must call the across-variants check once with all pairs, not once per pair; and the header limitation above will make a header-based fallback_signal fail in the gallery/real use.
+
+GATE P4-T3: tests pass, ticked=True, denials=1, cost=0.38833340000000005
