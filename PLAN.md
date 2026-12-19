@@ -75,7 +75,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P6-T1 — HTML report
   - `report.py` + `templates/report.html.j2` + `static/base.css`: one self-contained `report.html` per run: header (URLs, time, verdict), findings list (severity badge, title, summary, suggested fix, evidence inside `<details>`), local-vs-live request table per variant, relative screenshot images, and the retest diff section when present. Plain semantic HTML; CSS custom properties and class names documented in a comment at the top of `base.css` so the author can restyle. No JS framework.
   - Done when: tests render a report from a fixture run and assert key content; open the file in headless Chromium (screenshot saved to `runs/`) and confirm it renders with no console errors.
-- [ ] P6-T2 — Runs index and `serve`
+- [x] P6-T2 — Runs index and `serve`
   - Generate `runs/index.html` listing all runs (newest first, verdict, finding counts, link to each report). `localhostage serve [--port]` serves `runs/` on localhost using the standard library. `check` and `retest` regenerate the index.
   - Done when: test starts the server, fetches the index and a report with httpx, both return 200 with expected text.
 - [ ] P6-T3 — README and final check

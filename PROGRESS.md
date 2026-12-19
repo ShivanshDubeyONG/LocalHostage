@@ -258,3 +258,12 @@ Problems: (1) report.json has no request data, so the request table and screensh
 Next-risk: P6-T2 index needs verdict and finding counts from each report.json; runs without report.html (older runs) should still be listed.
 
 GATE P6-T1: tests pass, ticked=True, denials=2, cost=0.5425851
+
+## P6-T2 — Runs index and `serve` — DONE
+Changed: new index_html.py, templates/index.html.j2, serve.py; cli.py gets `serve [--port] [--out]`; check_cmd.py and retest.py call write_index; new tests/test_index.py (6) and tests/test_serve.py (5); ticked P6-T2. No pyproject change (templates/*.j2 already in package-data).
+Tests: venv\Scripts\python -m pytest -q: 292 passed in 252.28s (11 new)
+Verified by: test serves on a free port in a thread, httpx gets the index and a report, both 200 with expected text, server shut down. Headless Chromium opens the served index: 0 console/page errors, both report links return 200, newest first. `serve --port 99999` gives a plain error, exit 2; port-in-use test (socket held open) exits 2 with "Cannot use port N ... Pick another with --port". Checked help() for SimpleHTTPRequestHandler and ThreadingHTTPServer.
+Problems: (1) I did not run the real `localhostage serve` as a separate process with Ctrl+C; tests use make_server, so the serve_forever loop in run_serve is untested. (2) Any subfolder of runs/ is listed as a run; one with no valid report.json shows "no valid report.json". (3) check/retest regeneration test fakes run_pipeline, no real browser run. (4) Default port 8000, bound to 127.0.0.1 only.
+Next-risk: README (P6-T3) must document `serve` and that --out is the runs folder.
+
+GATE P6-T2: tests pass, ticked=True, denials=6, cost=0.46728109999999995

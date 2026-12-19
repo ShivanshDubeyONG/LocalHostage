@@ -11,6 +11,7 @@ from localhostage.pair import DEFAULT_OUT_DIR
 from localhostage.retest import run_retest
 from localhostage.scan_checks import scan_to_findings
 from localhostage.scanner import ScanError, scan
+from localhostage.serve import DEFAULT_PORT, run_serve
 
 DEFAULT_CONFIG = "localhostage.yaml"
 
@@ -32,6 +33,9 @@ def build_parser() -> argparse.ArgumentParser:
     retest_cmd.add_argument("--out", default=None, help=f"folder for the new run (default: beside that run; latest is looked up in {DEFAULT_OUT_DIR})")
     history_cmd = sub.add_parser("history", help="list past runs")
     history_cmd.add_argument("--out", default=DEFAULT_OUT_DIR, help=f"runs folder (default: {DEFAULT_OUT_DIR})")
+    serve_cmd = sub.add_parser("serve", help="serve the runs folder on localhost")
+    serve_cmd.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"port (default: {DEFAULT_PORT})")
+    serve_cmd.add_argument("--out", default=DEFAULT_OUT_DIR, help=f"runs folder (default: {DEFAULT_OUT_DIR})")
     return parser
 
 
@@ -59,6 +63,8 @@ def main(argv: list[str] | None = None) -> int:
         return run_retest(args.run_dir, args.out)
     if args.command == "history":
         return run_history(args.out)
+    if args.command == "serve":
+        return run_serve(args.out, args.port)
     parser.print_help()
     return 0
 

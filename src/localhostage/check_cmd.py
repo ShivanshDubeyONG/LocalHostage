@@ -12,6 +12,7 @@ from localhostage.flow import FlowError, load_flow
 from localhostage.format_text import format_findings
 from localhostage.models import Finding
 from localhostage.pair import DEFAULT_OUT_DIR, RunPair, run_pair
+from localhostage.index_html import write_index
 from localhostage.report import build_report, has_serious, new_run_dir, write_report
 from localhostage.report_html import HTML_FILE, write_html_report
 from localhostage.scanner import ScanError, scan
@@ -61,6 +62,7 @@ def run_check(config_path: str, out_dir: str = DEFAULT_OUT_DIR) -> int:
         cfg = load_config(config_path)
         findings, report, report_path = run_pipeline(cfg, out_dir, config_path)
         write_html_report(report, report_path.parent)
+        write_index(report_path.parent.parent)
     except (ConfigError, FlowError, ScanError, CheckError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

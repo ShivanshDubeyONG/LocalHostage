@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocalHostage runs</title>
+<style>
+{{ css|safe }}
+</style>
+</head>
+<body>
+<header class="page-header">
+  <h1>LocalHostage runs</h1>
+</header>
+<main>
+{% if rows %}
+<table class="runs">
+  <thead><tr><th>Run</th><th>Date</th><th>Verdict</th><th>Findings</th><th>Report</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td><code>{{ r.name }}</code></td>
+    {% if r.readable %}
+    <td>{{ r.created }}</td>
+    <td class="verdict verdict-{{ r.verdict }}">{{ r.verdict }}</td>
+    <td>{{ r.total }}{% if r.counts %} ({{ r.counts }}){% endif %}</td>
+    {% else %}
+    <td colspan="3" class="empty">no valid report.json</td>
+    {% endif %}
+    <td>{% if r.link %}<a href="{{ r.link }}">report</a>{% else %}<span class="empty">no report.html</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No runs yet. Run <code>localhostage check</code> first.</p>
+{% endif %}
+</main>
+</body>
+</html>

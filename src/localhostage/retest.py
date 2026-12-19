@@ -7,6 +7,7 @@ from typing import Any
 from localhostage.check_cmd import CheckError, run_pipeline
 from localhostage.config import ConfigError, config_from_dict
 from localhostage.flow import FlowError
+from localhostage.index_html import write_index
 from localhostage.report import has_serious
 from localhostage.report_html import HTML_FILE, write_html_report
 from localhostage.runs import RunsError, list_run_dirs, load_report
@@ -60,6 +61,7 @@ def run_retest(run_dir: str | None, out_dir: str | None) -> int:
         diff = diff_findings(before["findings"], report["findings"])
         # the diff is not stored in report.json; it is recomputed here and baked into the html
         write_html_report(report, report_path.parent, diff, Path(run_dir).name)
+        write_index(report_path.parent.parent)
     except (RunsError, ConfigError, FlowError, ScanError, CheckError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
