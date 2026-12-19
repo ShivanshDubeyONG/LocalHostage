@@ -276,3 +276,12 @@ Problems: (1) example config said flows/ask-question.flow.yaml; the real file is
 Next-risk: none for the loop; the author still has to try it on a real deployed app.
 
 GATE P6-T3: tests pass, ticked=True, denials=9, cost=0.44910300000000003
+
+## P7-T1 - Full-suite health - DONE
+Changed: src/localhostage/runner.py (new _settle: waits up to 2s for network idle before the final screenshot and snapshot)
+Tests: venv\Scripts\python -m pytest -q -rs: run 1 292 passed; run 2 1 failed, 291 passed (flaky); after the fix, 2 full runs of 292 passed, 0 skips
+Verified by: git status --short after the tests shows no stray files (nothing written into the repo by tests). The only entry is the runner.py fix, which the loop commits.
+Problems: test_console_page_errors_and_404_are_recorded failed once (/missing had status None). Cause was real: the flow ended while a request was in flight and the browser closed before requestfinished arrived. Fixed in code, not the test. It failed 1 of 2 runs before the fix and 0 of 2 full runs after, so this is not proof it is gone.
+Next-risk: a page that never goes network-idle (polling) costs 2s extra per run, and its in-flight requests are still recorded without a status.
+
+GATE P7-T1: tests pass, ticked=True, denials=4, cost=0.22482370000000004

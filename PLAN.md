@@ -83,7 +83,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
   - Done when: full `python -m pytest -q` passes and every README command was run once with real output checked.
 
 ## Phase 7 — Harden and make it demo-able
-- [ ] P7-T1 — Full-suite health
+- [x] P7-T1 — Full-suite health
   - Run the whole test suite. Fix every failing, flaky or unexplained-skipped test by fixing the code, never by weakening the test. Remove stray files that do not belong in the repo (for example scratch files). Make sure runs/ and .loop/ are gitignored and `git status` is clean after tests run.
   - Done when: `python -m pytest -q` shows 0 failures and no unexplained skips, and `git status --short` is empty afterwards.
 - [ ] P7-T2 — End-to-end CLI tests on the gallery

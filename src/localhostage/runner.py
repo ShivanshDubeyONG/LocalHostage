@@ -12,6 +12,7 @@ from localhostage.capture import ConsoleRecord, Recorder, RequestRecord
 from localhostage.flow import Flow, Step, Variant, expand_steps
 
 STEP_TIMEOUT_MS = 10_000
+SETTLE_TIMEOUT_MS = 2_000
 RUN_FILE = "run.json"
 
 
@@ -96,6 +97,14 @@ def load_run(path: str | Path) -> Run:
         raise ValueError(f"Cannot read run file {p}: {e}. Run the flow again to recreate it.") from e
 
 
+def _settle(page: Page) -> None:
+    # Requests still in flight when the last step ends would be recorded without a status.
+    try:
+        page.wait_for_load_state("networkidle", timeout=SETTLE_TIMEOUT_MS)
+    except PlaywrightError:
+        pass  # a page that never goes idle (polling) is recorded as it is
+
+
 def run_flow(url: str, flow: Flow, variant: Variant, out_dir: str | Path) -> Run:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -116,6 +125,7 @@ def run_flow(url: str, flow: Flow, variant: Variant, out_dir: str | Path) -> Run
                     _screenshot(page, out, "failure", run)
                     break  # later steps depend on this one
                 run.steps.append(StepResult(i, step.kind, step.args, True))
+            _settle(page)
             _screenshot(page, out, "final", run)
             run.requests = recorder.requests
             run.console = recorder.console
