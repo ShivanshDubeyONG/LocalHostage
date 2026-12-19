@@ -12,6 +12,7 @@ The author is a 3rd-year CS student. The finished repo must look like a real, ho
 5. Only if "Done when" is actually met: change that task's `- [ ]` to `- [x]` in `PLAN.md`.
 6. Append a report to `PROGRESS.md` (format below). Always, even if blocked.
 7. Do NOT run `git commit` or `git push`. The loop script commits after it verifies the tests itself.
+- Never delete files with rm; use Python (os.remove / shutil.rmtree) when a temp file or folder must be removed.
 
 ## Report format (append to PROGRESS.md, max 12 lines)
 ```
@@ -49,4 +50,4 @@ Next-risk: <one thing the next task could trip over>
 - Never write secrets, tokens, or real credentials into files. Fixtures use fake data only.
 
 ## Scope
-- The loop ends after Phase P6 (basic HTML frontend). Do not build the recorder, GitHub Action, or any fancy UI. The author designs the frontend styling himself.
+- The loop ends after Phase P7. Do not build the recorder, GitHub Action, or fancy styling. The author does the final visual design himself.

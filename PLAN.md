@@ -82,5 +82,31 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
   - Write an honest README: what it does, install, quick start with the example config and flow, the command list, the gallery (state plainly that the author wrote it, so it is a regression suite, not an independent benchmark), and a "Known limits / future work" section (stale build, cold start, cookies, auth flows, recorder, CI). Do not claim anything not built. Run every command shown in the README and fix the README if any fails.
   - Done when: full `python -m pytest -q` passes and every README command was run once with real output checked.
 
+## Phase 7 — Harden and make it demo-able
+- [ ] P7-T1 — Full-suite health
+  - Run the whole test suite. Fix every failing, flaky or unexplained-skipped test by fixing the code, never by weakening the test. Remove stray files that do not belong in the repo (for example scratch files). Make sure runs/ and .loop/ are gitignored and `git status` is clean after tests run.
+  - Done when: `python -m pytest -q` shows 0 failures and no unexplained skips, and `git status --short` is empty afterwards.
+- [ ] P7-T2 — End-to-end CLI tests on the gallery
+  - Add `src/localhostage/__main__.py` so `python -m localhostage` works. Write `tests/test_e2e_cli.py` that runs the real CLI in a subprocess against every gallery app (temp config and flow files) and asserts the exit code and the expected check_id in report.json; the good app must exit 0. Fix any bug this finds in the tool.
+  - Done when: the e2e test passes for every gallery app and for the good app.
+- [ ] P7-T3 — `demo` command
+  - Move or copy the gallery fixture apps into the package (for example `src/localhostage/demo_apps/`) so they ship with it, and make the tests use that location. Add `localhostage demo [--broken NAME|none]`: starts the good app as "local" and the chosen broken app (default wrong_host) as "live", runs the full check, writes the report, prints the report path and the findings summary. Exit codes as in `check`.
+  - Done when: tests show `demo` exits 1 with a finding and creates report.html, and `demo --broken none` exits 0; run both for real and show the output in your report.
+- [ ] P7-T4 — Report usability pass (still basic, no heavy styling)
+  - In report.html and the runs index: clear verdict banner, findings sorted by severity, readable evidence with long URLs and bodies wrapped, a friendly "No problems found" empty state, a proper title and lang attribute, and a layout that works at 400px wide with no horizontal overflow. Keep the documented class names and CSS variables stable.
+  - Done when: a Playwright test renders reports for a broken run and a clean run at 1280px and 400px, asserts no console errors and `document.documentElement.scrollWidth <= window.innerWidth`, and saves screenshots under runs/.
+- [ ] P7-T5 — Graceful failures
+  - The CLI must never show a raw traceback for user mistakes: unreachable live URL, timeout, non-HTML response, missing config or flow file, a selector that is not found, redirects. Each gives a plain message naming what to fix and exit code 2 (or a finding where it is a real result). Add a `--timeout` option to `check` and `scan`.
+  - Done when: tests cover each case above.
+- [ ] P7-T6 — `init` command
+  - `localhostage init` writes an example localhostage.yaml and flows/example.flow.yaml into the current folder, refusing to overwrite existing files, and prints the next steps.
+  - Done when: tests cover creating files and refusing to overwrite.
+- [ ] P7-T7 — README truth pass
+  - Update the README for demo, init, check, retest, history, serve, and the gallery caveat (author-written, a regression suite). Keep "Known limits / future work" accurate. Run every command shown in the README and fix the README or the code if any fails.
+  - Done when: every README command was run once with real output checked and the full test suite passes.
+- [ ] P7-T8 — Fresh-copy verification
+  - In a temp folder, copy the project (excluding venv, .git, runs, .loop) using Python shutil, create a fresh venv there, `pip install -e ".[dev]"`, run the full tests and `localhostage demo`. Do not use rm; remove the temp folder with Python shutil.rmtree at the end. Append a "FINAL CHECK" section to PROGRESS.md with exact results, what works, and any known weak points, honestly.
+  - Done when: the fresh copy passes the tests and the demo runs, or any failure is recorded in PROGRESS.md as BLOCKED with the reason.
+
 ## STOP HERE
-The loop is finished. The author designs the frontend, tries the tool on SecondLook, and writes the final story. Do not add more tasks.
+The loop is finished. The author reviews the result and does the final visual design.
