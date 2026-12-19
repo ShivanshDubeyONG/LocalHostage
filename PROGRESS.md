@@ -114,3 +114,12 @@ Problems: none. Beyond PROJECT.md: required fields are local_url, live_url, flow
 Next-risk: Config.flow is stored as given, not resolved relative to the config file; the runner must decide that. live_is_remote is already resolved to a bool.
 
 GATE P1-T2: tests pass, ticked=True, denials=3, cost=0.3148442
+
+## P1-T3 — Flow parser — DONE
+Changed: added src/localhostage/flow.py, flows/example.flow.yaml, tests/test_flow.py; ticked P1-T3 in PLAN.md.
+Tests: venv\Scripts\python -m pytest -q: 101 passed in 1.97s
+Verified by: ran PyYAML 6.0.5 on odd inputs. "" gives None, "- a" a list, a two-key step gives one dict with both keys, `goto: yes` gives True, `wait_for: 123` an int, bare `- goto` a string. Unquoted ${q} inside {...} is a ParserError, so load_flow reports it as FlowError with a quoting hint. Tests follow these results; one test loads flows/example.flow.yaml.
+Problems: stray empty-ish file scratch_report.txt in the repo root was created by mistake and my rm was denied; please delete it. Choices: ${name} with no value raises FlowError at load time naming the variable and variant (also with no variants). No variants gives one Variant "default". Non-string values (yes, 42) are rejected with "Put quotes". Variant names must be unique.
+Next-risk: runner must call expand_steps(flow, variant); Step.args key is "value" for goto/click/wait_for, "selector"/"value" for fill, "name"/"selector" for capture.
+
+GATE P1-T3: tests pass, ticked=True, denials=4, cost=0.34960099999999994

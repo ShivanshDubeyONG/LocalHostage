@@ -17,7 +17,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P1-T2 — Config loader
   - `config.py` loads and validates `localhostage.yaml` per PROJECT.md. Missing or wrong-typed fields raise a clear `ConfigError` that names the field. Add `localhostage.example.yaml`. Implement the `live_is_remote` auto-detect (non-loopback host means remote).
   - Done when: tests cover a valid file, each missing required field, a bad type, and the remote detection.
-- [ ] P1-T3 — Flow parser
+- [x] P1-T3 — Flow parser
   - `flow.py` parses flow YAML: steps `goto`, `fill`, `click`, `wait_for`, `capture`; `variants` with `${name}` substitution. Unknown step names raise a clear error. Add `flows/example.flow.yaml`.
   - Done when: tests cover parsing, substitution, no-variants case, and unknown step error.
 
