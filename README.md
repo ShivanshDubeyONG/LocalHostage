@@ -1,17 +1,124 @@
 # LocalHostage
 
-A local developer tool that runs the same user flow against your localhost app and your deployed app, and reports where they behave differently.
+LocalHostage runs the same browser flow against your localhost app and your deployed app, then reports where the two behave differently, with evidence (failing requests, response bodies, screenshots).
 
-Work in progress. Right now only the package skeleton and `localhostage --version` exist.
+The usual case it targets: the app works on localhost, but after deploying the frontend calls the wrong API host, a bundle still contains a localhost URL, a request returns 500 or is blocked by CORS, or the live app ignores the user's input.
 
-## Install (development)
+## Install
+
+Needs Python 3.11 or newer.
 
 ```
 python -m venv venv
-venv\Scripts\activate        # Windows
+venv\Scripts\activate        # Windows (on macOS/Linux: source venv/bin/activate)
 pip install -e ".[dev]"
 python -m playwright install chromium
 python -m pytest -q
 ```
 
-The Chromium download is needed for tests marked `browser`. To skip them, run `python -m pytest -q -m "not browser"`.
+The Chromium download is needed for `check`, `retest` and the tests marked `browser`. To skip the browser tests: `python -m pytest -q -m "not browser"`.
+
+Check the install with `localhostage --version`.
+
+## Quick start
+
+The repo has an example config (`localhostage.example.yaml`) and an example flow (`flows/example.flow.yaml`). The flow opens `/`, types a question into `#q`, clicks `#ask`, waits for `#answer` and captures its text, once per variant.
+
+1. Copy the config and edit it:
+
+   ```
+   copy localhostage.example.yaml localhostage.yaml
+   ```
+
+   The URLs in the example (`http://localhost:5173`, `https://my-app.example.com`) are placeholders. Set `local_url`, `live_url` and `expected_api_host` (the API host the live frontend should call) to your own. The selectors in the flow file also have to match your app.
+
+2. Static scan of the live page and its JS bundles (no browser needed):
+
+   ```
+   localhostage scan
+   ```
+
+3. Run the flow on both sides and run all checks:
+
+   ```
+   localhostage check
+   ```
+
+   With the placeholder URLs `scan` stops with `error: Could not fetch page https://my-app.example.com ... Check the URL and that the server is running.` and exit code 2. That is expected until you edit the config.
+
+   Example output from a real run where the live frontend called `localhost:58008` instead of the expected `127.0.0.1:58008`:
+
+   ```
+   1 finding.
+
+   [HIGH] wrong_api_host: Live app calls an unexpected API host (confidence: high)
+     The live page called localhost:58008 but expected_api_host is 127.0.0.1:58008.
+     - request, live: GET http://localhost:58008/answer?q=... -> 200 (...)
+     Fix: Check the API base URL setting used when the live app was built or deployed.
+
+   Report written to runs\20261220-040429\report.json
+   HTML report: runs\20261220-040429\report.html
+   ```
+
+4. Fix the app, redeploy, then repeat the last run and see what changed:
+
+   ```
+   localhostage retest
+   ```
+
+   which prints `Fixed`, `Still present` and `New` lists.
+
+5. Look at past runs:
+
+   ```
+   localhostage history
+   localhostage serve
+   ```
+
+   then open http://127.0.0.1:8000/ in a browser.
+
+## Commands
+
+All commands: `localhostage --help`. Exit code is 0 when there is nothing serious, 1 when there are high or medium findings, and 2 for a usage or config error.
+
+| Command | What it does |
+| --- | --- |
+| `localhostage scan [--config FILE]` | Fetches the live page and its JS bundles and looks for localhost URLs baked into them (`localhost_in_bundle`) and API hosts other than `expected_api_host` (`unexpected_api_host`). Default config: `localhostage.yaml`. |
+| `localhostage check [--config FILE] [--out DIR]` | Runs the flow on local and live in Chromium and runs all checks (wrong API host, `undefined` in URLs, HTTP errors, failed requests, mixed content, CORS, slow responses, same output for different inputs, fallback signal, output differing from local). Writes `report.json` and `report.html` under `DIR/<timestamp>/`. |
+| `localhostage retest [RUN_DIR] [--out DIR]` | Reruns the config stored in a past run and prints what is fixed, still present and new. With no `RUN_DIR` it uses the latest run in `runs`. The new run is written beside the old one unless `--out` is given. |
+| `localhostage history [--out DIR]` | Lists past runs with date, verdict and finding counts. |
+| `localhostage serve [--port PORT] [--out DIR]` | Serves the runs folder as a small website (index of runs, each report, screenshots). Binds to 127.0.0.1 only. Default port 8000. Stop with Ctrl+C. |
+
+`--out` is always the runs folder. Its default is `runs` in the current directory. For `retest` it is where the new run goes.
+
+## Config
+
+Keys, as in `localhostage.example.yaml`:
+
+- `local_url`, `live_url`, `flow`: required. A relative `flow` is looked up from the current folder, then beside the config file.
+- `expected_api_host`: host (or host:port) the live frontend should call.
+- `live_is_remote`: `null` means detect (a non-loopback host counts as remote).
+- `slow_ms`: live API calls slower than this get flagged (default 5000).
+- `masks`: extra regexes blanked out before outputs are compared.
+- `fallback_signal`: optional. See the limits below.
+
+## Gallery
+
+`tests/fixtures/` holds a small set of tiny apps, each with one known deployment bug, and `tests/test_gallery.py` checks that LocalHostage reports the bug: wrong API host, localhost baked into a bundle, live app that ignores the input, `undefined` in a URL, HTTP 500, and missing CORS headers. A `good` app should produce no medium or high findings.
+
+I wrote these apps myself, after writing the checks, so this is a regression suite and not an independent benchmark. It shows the checks keep working on the cases I thought of. It says nothing about how often the tool is right on other people's apps.
+
+## Known limits / future work
+
+- Fallback header signal does not work. `fallback_signal` with `header:` cannot fire on a real run, because the capture step only keeps a fixed set of response headers (content-type, content-length, cache-control, location, access-control-allow-origin). The check is only tested on synthetic data. `json_field` works for fetch/XHR JSON responses, top-level fields only, and only if the body is under 2048 bytes. There is no gallery app for this check.
+- Stale build. LocalHostage can see what the deployed bundle contains, but it cannot tell whether the deployed build is older than your current code.
+- Cold start. A first request to a sleeping live server may be slow or fail. There is no warm-up or retry logic, so a slow first run can show up as a finding or a failed step.
+- Cookies and sessions. Each run uses a fresh browser with no cookies. Differences caused by cookies, storage or sessions are not modelled.
+- Auth flows. There is no login support. Flows that need a signed-in user cannot be run.
+- Recorder. Flows are written by hand in YAML. There is no recorder.
+- CI. There is no GitHub Action or CI integration. Run it by hand.
+- Remote deploy only partly tested. The wrong-host case in the gallery is simulated by reaching the same server as `localhost` instead of `127.0.0.1`, not a truly separate server.
+- Retest diff. It matches findings by check id and the URLs/files in the evidence. A finding that moves to another URL shows as fixed plus new. The diff is shown in the console and baked into the retest's `report.html`, not stored in `report.json`.
+- Runs index. Any subfolder of the runs folder is listed; one without a valid `report.json` shows "no valid report.json".
+- Report layout is plain and was not checked on narrow screens. The package data (templates, CSS) is declared in `pyproject.toml`, but a built wheel was not tested; development use is via `pip install -e`.
+- `serve` is a development convenience, not a hardened server.

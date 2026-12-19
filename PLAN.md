@@ -78,7 +78,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P6-T2 — Runs index and `serve`
   - Generate `runs/index.html` listing all runs (newest first, verdict, finding counts, link to each report). `localhostage serve [--port]` serves `runs/` on localhost using the standard library. `check` and `retest` regenerate the index.
   - Done when: test starts the server, fetches the index and a report with httpx, both return 200 with expected text.
-- [ ] P6-T3 — README and final check
+- [x] P6-T3 — README and final check
   - Write an honest README: what it does, install, quick start with the example config and flow, the command list, the gallery (state plainly that the author wrote it, so it is a regression suite, not an independent benchmark), and a "Known limits / future work" section (stale build, cold start, cookies, auth flows, recorder, CI). Do not claim anything not built. Run every command shown in the README and fix the README if any fails.
   - Done when: full `python -m pytest -q` passes and every README command was run once with real output checked.
 

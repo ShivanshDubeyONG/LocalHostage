@@ -267,3 +267,12 @@ Problems: (1) I did not run the real `localhostage serve` as a separate process 
 Next-risk: README (P6-T3) must document `serve` and that --out is the runs folder.
 
 GATE P6-T2: tests pass, ticked=True, denials=6, cost=0.46728109999999995
+
+## P6-T3 — README and final check — DONE
+Changed: README.md (rewritten); localhostage.example.yaml (flow path pointed at a file that did not exist); ticked P6-T3.
+Tests: python -m pytest -q: 292 passed in 248.10s
+Verified by: ran every README command: pip install -e ".[dev]", playwright install chromium, --version, all --help, scan/check with the example config (first exit 2 on placeholder URL, then exit 2 on the missing flow file, fixed), then scan, check, history, retest, retest RUN_DIR --out against live fixture servers (good vs wrong_host; check exit 1 with wrong_api_host, retest shows Still present). Ran the real `localhostage serve` process: GET / and a report returned 200 on 127.0.0.1:8000, then stopped it and the port was closed.
+Problems: (1) example config said flows/ask-question.flow.yaml; the real file is flows/example.flow.yaml; fixed in the config. (2) README quick start cannot run end to end from the example config alone, since its URLs are placeholders; the README says so. (3) The "Serving ... at http://127.0.0.1:8000/" line was not captured when stdout was piped to a file (likely buffering); not checked in a real terminal. (4) Header fallback_signal still cannot fire (carried into README limits). (5) `copy` in the README is the Windows command.
+Next-risk: none for the loop; the author still has to try it on a real deployed app.
+
+GATE P6-T3: tests pass, ticked=True, denials=9, cost=0.44910300000000003
