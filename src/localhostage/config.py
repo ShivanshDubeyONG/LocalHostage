@@ -148,6 +148,24 @@ def parse_config(data: Any) -> Config:
     )
 
 
+def config_from_dict(data: dict[str, Any]) -> Config:
+    """Rebuild a Config from asdict(Config), as stored in report.json."""
+    try:
+        fallback = data.get("fallback_signal")
+        return Config(
+            local_url=data["local_url"],
+            live_url=data["live_url"],
+            flow=data["flow"],
+            expected_api_host=data.get("expected_api_host"),
+            live_is_remote=data["live_is_remote"],
+            slow_ms=data["slow_ms"],
+            masks=list(data.get("masks") or []),
+            fallback_signal=FallbackSignal(**fallback) if fallback else None,
+        )
+    except (KeyError, TypeError, AttributeError) as e:
+        raise ConfigError(f"The config stored in the report is incomplete or damaged ({e!r}).") from e
+
+
 def load_config(path: str | Path) -> Config:
     path = Path(path)
     try:

@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Any
+
+from localhostage.check_cmd import CheckError, run_pipeline
+from localhostage.config import ConfigError, config_from_dict
+from localhostage.flow import FlowError
+from localhostage.report import has_serious
+from localhostage.runs import RunsError, list_run_dirs, load_report
+from localhostage.scanner import ScanError
+
+Key = tuple[str, tuple[str, ...]]
+
+
+def finding_key(f: dict[str, Any]) -> Key:
+    """check_id plus the urls/files in its evidence.
+
+    Evidence text is left out on purpose: it holds timings and output text that change between runs.
+    """
+    refs = sorted({e.get("ref", "") for e in f.get("evidence", []) if e.get("ref")})
+    return (f["check_id"], tuple(refs))
+
+
+def diff_findings(before: list[dict[str, Any]], after: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    old = {finding_key(f): f for f in before}
+    new = {finding_key(f): f for f in after}
+    return {
+        "fixed": [f for k, f in old.items() if k not in new],
+        "still present": [f for k, f in new.items() if k in old],
+        "new": [f for k, f in new.items() if k not in old],
+    }
+
+
+def _line(f: dict[str, Any]) -> str:
+    refs = [e["ref"] for e in f.get("evidence", []) if e.get("ref")]
+    where = f" ({refs[0]})" if refs else ""
+    return f"  [{f['severity'].upper()}] {f['check_id']}: {f['title']}{where}"
+
+
+def format_diff(diff: dict[str, list[dict[str, Any]]]) -> str:
+    parts = []
+    for group, items in diff.items():
+        parts.append(f"{group.capitalize()} ({len(items)}):")
+        parts.extend(_line(f) for f in items)
+    return "\n".join(parts)
+
+
+def run_retest(run_dir: str | None, out_dir: str | None) -> int:
+    try:
+        if run_dir is None:
+            run_dir = str(list_run_dirs(out_dir or "runs")[-1])
+        before = load_report(run_dir)
+        # new runs go next to the old one unless --out says otherwise
+        out = out_dir or str(Path(run_dir).resolve().parent)
+        cfg = config_from_dict(before["config"])
+        findings, report, report_path = run_pipeline(cfg, out)
+    except (RunsError, ConfigError, FlowError, ScanError, CheckError, OSError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    print(f"Retesting against {run_dir}\n")
+    print(format_diff(diff_findings(before["findings"], report["findings"])))
+    print(f"\nReport written to {report_path}")
+    return 1 if has_serious(findings) else 0

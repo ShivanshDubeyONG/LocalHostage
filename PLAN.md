@@ -67,7 +67,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P5-T1 — `check` command
   - Runs scan, `run_pair`, checks; writes `runs/<timestamp>/report.json` (config echo, findings, runs summary) and prints a readable summary. Exit codes per PROJECT.md.
   - Done when: CLI test against `good` exits 0 and against `wrong_host` exits 1, and both leave a valid `report.json`.
-- [ ] P5-T2 — `retest` and `history`
+- [x] P5-T2 — `retest` and `history`
   - `retest [run-dir]` reruns with the config stored in that run's `report.json` (default: latest run) and prints a diff by `check_id` + key evidence: fixed / still present / new. `history` lists runs with date, verdict, finding counts.
   - Done when: test simulates a fix (switch the fixture from broken to good between two runs) and sees the finding reported as fixed.
 

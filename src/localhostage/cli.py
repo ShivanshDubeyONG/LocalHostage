@@ -6,7 +6,9 @@ from localhostage.check_cmd import run_check
 from localhostage.config import ConfigError, load_config
 from localhostage.format_text import format_findings
 from localhostage.models import Severity
+from localhostage.history import run_history
 from localhostage.pair import DEFAULT_OUT_DIR
+from localhostage.retest import run_retest
 from localhostage.scan_checks import scan_to_findings
 from localhostage.scanner import ScanError, scan
 
@@ -25,6 +27,11 @@ def build_parser() -> argparse.ArgumentParser:
     check_cmd = sub.add_parser("check", help="run the flow on local and live, then run all checks")
     check_cmd.add_argument("--config", default=DEFAULT_CONFIG, help=f"config file (default: {DEFAULT_CONFIG})")
     check_cmd.add_argument("--out", default=DEFAULT_OUT_DIR, help=f"folder for run results (default: {DEFAULT_OUT_DIR})")
+    retest_cmd = sub.add_parser("retest", help="rerun a past run's config and show what was fixed")
+    retest_cmd.add_argument("run_dir", nargs="?", help="run folder to repeat (default: latest in the runs folder)")
+    retest_cmd.add_argument("--out", default=None, help=f"folder for the new run (default: beside that run; latest is looked up in {DEFAULT_OUT_DIR})")
+    history_cmd = sub.add_parser("history", help="list past runs")
+    history_cmd.add_argument("--out", default=DEFAULT_OUT_DIR, help=f"runs folder (default: {DEFAULT_OUT_DIR})")
     return parser
 
 
@@ -48,6 +55,10 @@ def main(argv: list[str] | None = None) -> int:
         return run_scan(args.config)
     if args.command == "check":
         return run_check(args.config, args.out)
+    if args.command == "retest":
+        return run_retest(args.run_dir, args.out)
+    if args.command == "history":
+        return run_history(args.out)
     parser.print_help()
     return 0
 

@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from localhostage.checks import run_checks
-from localhostage.config import ConfigError, load_config
+from localhostage.config import Config, ConfigError, load_config
 from localhostage.flow import FlowError, load_flow
 from localhostage.format_text import format_findings
+from localhostage.models import Finding
 from localhostage.pair import DEFAULT_OUT_DIR, RunPair, run_pair
 from localhostage.report import build_report, has_serious, new_run_dir, write_report
 from localhostage.scanner import ScanError, scan
@@ -36,20 +39,29 @@ def _check_reachable(pairs: list[RunPair]) -> None:
                 )
 
 
+def run_pipeline(cfg: Config, out_dir: str, config_path: str = "") -> tuple[list[Finding], dict[str, Any], Path]:
+    """Scan, run the flow on both sides, run the checks and write a new run folder."""
+    flow_file = _flow_path(cfg.flow, config_path)
+    flow = load_flow(flow_file)
+    # store an absolute flow path so retest works from any folder
+    cfg = replace(cfg, flow=str(flow_file.resolve()))
+    scan_result = scan(cfg.live_url)
+    started = datetime.now()
+    target = new_run_dir(out_dir, started)
+    pairs = run_pair(cfg, flow, target)
+    _check_reachable(pairs)
+    findings = run_checks(pairs, scan_result, cfg)
+    report = build_report(cfg, findings, pairs, started)
+    return findings, report, write_report(report, target)
+
+
 def run_check(config_path: str, out_dir: str = DEFAULT_OUT_DIR) -> int:
     try:
         cfg = load_config(config_path)
-        flow = load_flow(_flow_path(cfg.flow, config_path))
-        scan_result = scan(cfg.live_url)
-        started = datetime.now()
-        target = new_run_dir(out_dir, started)
-        pairs = run_pair(cfg, flow, target)
-        _check_reachable(pairs)
+        findings, _, report_path = run_pipeline(cfg, out_dir, config_path)
     except (ConfigError, FlowError, ScanError, CheckError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
-    findings = run_checks(pairs, scan_result, cfg)
-    report_path = write_report(build_report(cfg, findings, pairs, started), target)
     print(format_findings(findings))
     print(f"\nReport written to {report_path}")
     return 1 if has_serious(findings) else 0

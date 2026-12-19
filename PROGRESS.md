@@ -240,3 +240,12 @@ Problems: (1) Report has created, verdict, config, findings, runs (per variant: 
 Next-risk: retest (P5-T2) reads report.json; config is asdict(Config), so fallback_signal is a nested dict and must be rebuilt into FallbackSignal.
 
 GATE P5-T1: tests pass, ticked=True, denials=3, cost=0.3587139000000001
+
+## P5-T2 — `retest` and `history` — DONE
+Changed: new retest.py (diff, run_retest), history.py, runs.py (list/load run folders); config.py gets config_from_dict; check_cmd.py split into run_pipeline + run_check; cli.py gets `retest [run_dir] [--out]` and `history [--out]`; new tests/test_retest.py, tests/test_history.py; ticked P5-T2.
+Tests: venv\Scripts\python -m pytest -q: 271 passed in 237.36s (15 new)
+Verified by: browser test runs `check` on a fixture with a broken API (500s), flips it to good on the same ports, runs `retest` with no config, sees http_error_status under Fixed, New (0), exit 0; `history` then shows one fail and one pass. Unit tests use synthetic report.json files (diff, history, empty/missing folder, corrupt report, damaged config: all exit 2).
+Problems: (1) Finding key = check_id + sorted evidence refs (urls/files); evidence text is ignored (timings, outputs). Checks with no ref evidence (e.g. same_output_for_different_inputs) match on check_id alone; a check that moves to another URL shows as fixed + new. Ports are in refs, fine since retest reuses the stored config. (2) run_pipeline now stores the flow path as absolute in report.json, so retest works from any folder; older reports with a relative flow only work from the same cwd, else exit 2. (3) Evidence is capped per finding, so a cap-boundary shift could change a key; not seen. (4) New run goes beside the retested run unless --out is given; "latest" is looked up in `runs` unless --out is given.
+Next-risk: the retest diff is only printed, not saved in the new report.json; P6 HTML would need to recompute it.
+
+GATE P5-T2: tests pass, ticked=True, denials=3, cost=0.4326830000000001
