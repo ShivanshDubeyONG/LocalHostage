@@ -59,7 +59,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P4-T4 — Registry
   - `checks/__init__.py`: `run_checks(pair, scan, config)` runs every check, isolates exceptions (a crashing check becomes an `info` finding named `check_crashed`), returns findings sorted by severity then confidence.
   - Done when: tests cover ordering and crash isolation.
-- [ ] P4-T5 — Gallery
+- [x] P4-T5 — Gallery
   - Add fixture apps: `wrong_host`, `localhost_baked`, `same_answer`, `cors_missing`, `http_500`, `undefined_url`. `tests/test_gallery.py` is parametrised: each broken app must produce its expected `check_id`; `good` must produce no medium/high finding. It prints a "detected N of N" summary.
   - Done when: the gallery test passes. If a check cannot be made to fire for its app, mark PARTIAL and say which; do not weaken the assertion.
 

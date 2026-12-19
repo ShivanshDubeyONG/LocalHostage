@@ -222,3 +222,12 @@ Problems: (1) plan says run_checks(pair, ...); it takes pairs: list[RunPair] bec
 Next-risk: merging mutates the first finding's evidence list; do not reuse Finding objects elsewhere.
 
 GATE P4-T4: tests pass, ticked=True, denials=4, cost=0.3958096
+
+## P4-T5 — Gallery — DONE
+Changed: new fixtures wrong_host, localhost_baked, undefined_url (own html/js); same_answer and http_500 reuse good's frontend via FRONTEND_DIRS; harness.py (CannedApiHandler, ErrorApiHandler, NoUserApiHandler, send_json); new tests/test_gallery.py; ticked P4-T5. capture.py untouched.
+Tests: venv\Scripts\python -m pytest -q: 252 passed in 189.52s (8 new); gallery prints "detected 6 of 6"
+Verified by: probed each app in real Chromium first (local=good, live=app). Real results: wrong_host calls http://localhost:PORT while expected is 127.0.0.1:PORT -> wrong_api_host; localhost_baked -> localhost_in_bundle (scan, live_is_remote=True); same_answer (live ignores q) -> same_output_for_different_inputs (+ 2 output_differs_from_local); undefined_url requests /users/undefined/answer (404) -> undefined_in_url; http_500 -> http_error_status; cors_missing -> cors_blocked. good gives no medium/high.
+Problems: (1) plan lists 6 apps incl. cors_missing, reused; plan's good check is live=good vs local=good. (2) Header-based fallback_signal is not in the gallery (KEPT_HEADERS limit); fallback_signal has no gallery app. (3) wrong_host is simulated by reaching the same server as localhost instead of 127.0.0.1, not a truly different server. (4) localhost_baked bakes the 127.0.0.1 API URL (scanner counts it as a local ref); live is loopback so live_is_remote is set by the test. (5) undefined_url and http_500 live runs end with ok=False (answer element stays empty); checks still fire from captured requests.
+Next-risk: gallery runs 6 apps x 2 variants x 2 sides in one module fixture, about 100s; P5 CLI tests will be slow too.
+
+GATE P4-T5: tests pass, ticked=True, denials=3, cost=0.40245400000000003

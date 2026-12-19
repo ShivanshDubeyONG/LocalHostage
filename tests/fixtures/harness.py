@@ -71,6 +71,15 @@ class GoodApiHandler(QuietHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_json(self, data: dict, status: int = 200) -> None:
+        body = json.dumps(data).encode("utf-8")
+        self.send_response(status)
+        self.send_cors_headers()
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def send_cors_headers(self) -> None:
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
@@ -84,6 +93,30 @@ class NoCorsApiHandler(GoodApiHandler):
         pass
 
 
+class CannedApiHandler(GoodApiHandler):
+    """Ignores q and always gives the same answer, like a stuck cache or a fallback mode."""
+
+    def do_GET(self) -> None:
+        if urlparse(self.path).path != "/answer":
+            self.send_bytes(b"not found", "text/plain", 404)
+            return
+        self.send_json({"q": "", "answer": "Sorry, try again later."})
+
+
+class ErrorApiHandler(GoodApiHandler):
+    """Every GET fails with a 500 and a JSON error body."""
+
+    def do_GET(self) -> None:
+        self.send_json({"error": "internal error"}, 500)
+
+
+class NoUserApiHandler(GoodApiHandler):
+    """Only /answer exists, so /users/undefined/answer is a 404 with a JSON body."""
+
+    def do_GET(self) -> None:
+        self.send_json({"error": "no such user"}, 404)
+
+
 # "baked" and "missing_script" only matter for their frontend files
 API_HANDLERS = {
     "good": GoodApiHandler,
@@ -91,7 +124,14 @@ API_HANDLERS = {
     "missing_script": GoodApiHandler,
     "noisy": GoodApiHandler,
     "cors_missing": NoCorsApiHandler,
+    "wrong_host": GoodApiHandler,
+    "localhost_baked": GoodApiHandler,
+    "undefined_url": NoUserApiHandler,
+    "same_answer": CannedApiHandler,
+    "http_500": ErrorApiHandler,
 }
+# apps that reuse another app's frontend files and only differ in their API
+FRONTEND_DIRS = {"same_answer": "good", "http_500": "good"}
 
 
 def _start(server: ThreadingHTTPServer) -> threading.Thread:
@@ -109,7 +149,7 @@ def running_app(name: str) -> Iterator[AppUrls]:
     # port 0 lets the OS pick a free port; read the real one from the socket
     api = ThreadingHTTPServer(("127.0.0.1", 0), API_HANDLERS[name])
     api_url = "http://127.0.0.1:%d" % api.server_address[1]
-    handler = partial(StaticHandler, root=FIXTURES_DIR / name, api_url=api_url)
+    handler = partial(StaticHandler, root=FIXTURES_DIR / FRONTEND_DIRS.get(name, name), api_url=api_url)
     frontend = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     servers = [api, frontend]
     for s in servers:
