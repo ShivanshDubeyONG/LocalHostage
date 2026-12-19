@@ -186,3 +186,12 @@ Problems: plan says run_pair returns "a RunPair"; it returns list[RunPair], one 
 Next-risk: compare must not assume every RequestRecord has a status; re-running overwrites out_dir/<variant>/.
 
 GATE P3-T3: tests pass, ticked=True, denials=2, cost=0.23003629999999997
+
+## P4-T1 — Normalisation and helpers — DONE
+Changed: new src/localhostage/compare.py (mask_text, extract_host, request_key, pair_requests, RequestPairing), new tests/test_compare.py; ticked P4-T1 in PLAN.md.
+Tests: venv\Scripts\python -m pytest -q: 192 passed in 79.65s
+Verified by: ran real Python 3.11.9 re and urlsplit on odd inputs first: uppercase UUID, timestamps with/without fraction, Z, +00:00, -0530, space separator, date-only; ports 80/443, IPv6 with and without port, userinfo, bad port (.port raises ValueError), data:/about: URLs (hostname None).
+Problems: open choices: (1) pairing key is method (uppercased) + path; query and one trailing slash ignored, path case kept. (2) repeated keys pair 1st-with-1st in order; extras go to only_local/only_live. (3) explicit ports are kept even if default, so https://x.com and https://x.com:443 differ as hosts. (4) bad port gives host only; non-http URLs give "". (5) placeholders <uuid>, <time>, <masked>; date-only strings not masked. Invalid config regex cannot arrive via parse_config (it runs re.compile); a hand-built Config would raise re.error in mask_text (tested). config.py untouched. Requests with status None pair normally; status is never read here.
+Next-risk: P4-T2 checks must handle unpaired requests and status None explicitly.
+
+GATE P4-T1: tests pass, ticked=True, denials=4, cost=0.2565125

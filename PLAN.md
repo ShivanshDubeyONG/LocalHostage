@@ -47,7 +47,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
   - Done when: browser test with `good` as both sides returns matching pairs; another test with a missing selector records the failure without crashing.
 
 ## Phase 4 — Comparison and checks
-- [ ] P4-T1 — Normalisation and helpers
+- [x] P4-T1 — Normalisation and helpers
   - `compare.py`: mask volatile text (default masks for UUIDs, ISO timestamps, plus config masks), host extraction (host and host:port), pairing requests by method+path ignoring host.
   - Done when: unit tests cover each mask, host extraction, and pairing with differing hosts.
 - [ ] P4-T2 — Network checks
