@@ -64,7 +64,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
   - Done when: the gallery test passes. If a check cannot be made to fire for its app, mark PARTIAL and say which; do not weaken the assertion.
 
 ## Phase 5 — CLI end to end
-- [ ] P5-T1 — `check` command
+- [x] P5-T1 — `check` command
   - Runs scan, `run_pair`, checks; writes `runs/<timestamp>/report.json` (config echo, findings, runs summary) and prints a readable summary. Exit codes per PROJECT.md.
   - Done when: CLI test against `good` exits 0 and against `wrong_host` exits 1, and both leave a valid `report.json`.
 - [ ] P5-T2 — `retest` and `history`

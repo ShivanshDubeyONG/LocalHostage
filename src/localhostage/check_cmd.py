@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+import sys
+from datetime import datetime
+from pathlib import Path
+
+from localhostage.checks import run_checks
+from localhostage.config import ConfigError, load_config
+from localhostage.flow import FlowError, load_flow
+from localhostage.format_text import format_findings
+from localhostage.pair import DEFAULT_OUT_DIR, RunPair, run_pair
+from localhostage.report import build_report, has_serious, new_run_dir, write_report
+from localhostage.scanner import ScanError, scan
+
+
+class CheckError(Exception):
+    pass
+
+
+def _flow_path(flow: str, config_path: str) -> Path:
+    path = Path(flow)
+    if path.is_absolute() or path.exists():
+        return path
+    beside_config = Path(config_path).parent / path
+    return beside_config if beside_config.exists() else path
+
+
+def _check_reachable(pairs: list[RunPair]) -> None:
+    # a failure on the very first step (the goto) means the page never loaded
+    for pair in pairs:
+        for side, run in (("local", pair.local), ("live", pair.live)):
+            if run.steps and not run.steps[0].ok:
+                raise CheckError(
+                    f"Could not open the {side} URL {run.url}: {run.steps[0].error}. "
+                    "Check that the server is running and the URL in the config is right."
+                )
+
+
+def run_check(config_path: str, out_dir: str = DEFAULT_OUT_DIR) -> int:
+    try:
+        cfg = load_config(config_path)
+        flow = load_flow(_flow_path(cfg.flow, config_path))
+        scan_result = scan(cfg.live_url)
+        started = datetime.now()
+        target = new_run_dir(out_dir, started)
+        pairs = run_pair(cfg, flow, target)
+        _check_reachable(pairs)
+    except (ConfigError, FlowError, ScanError, CheckError, OSError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    findings = run_checks(pairs, scan_result, cfg)
+    report_path = write_report(build_report(cfg, findings, pairs, started), target)
+    print(format_findings(findings))
+    print(f"\nReport written to {report_path}")
+    return 1 if has_serious(findings) else 0

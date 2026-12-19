@@ -231,3 +231,12 @@ Problems: (1) plan lists 6 apps incl. cors_missing, reused; plan's good check is
 Next-risk: gallery runs 6 apps x 2 variants x 2 sides in one module fixture, about 100s; P5 CLI tests will be slow too.
 
 GATE P4-T5: tests pass, ticked=True, denials=3, cost=0.40245400000000003
+
+## P5-T1 — `check` command — DONE
+Changed: new check_cmd.py (run_check), report.py (report dict, timestamp dir, writer); cli.py gets `check --config --out`; new tests/test_cli_check.py; ticked P5-T1.
+Tests: venv\Scripts\python -m pytest -q: 256 passed in 203.87s (4 new)
+Verified by: real Chromium CLI runs against fixtures: good vs good exits 0, good vs wrong_host exits 1; tests load report.json back and check verdict, config echo, variants, findings fields. Bad config and unreachable live URL exit 2.
+Problems: (1) Report has created, verdict, config, findings, runs (per variant: url, ok, steps, failed_step, counts, captures); run folders are runs/<timestamp>/<variant>/<side>/. (2) Exit 2 also when the first step (goto) fails on either side; the live scan runs first, so an unreachable live URL stops before the browser. (3) Relative `flow` is tried from cwd, then beside the config file. (4) Header-based fallback_signal still cannot fire on real runs (capture.py keeps a fixed header set); not fixed. (5) No report.html yet.
+Next-risk: retest (P5-T2) reads report.json; config is asdict(Config), so fallback_signal is a nested dict and must be rebuilt into FallbackSignal.
+
+GATE P5-T1: tests pass, ticked=True, denials=3, cost=0.3587139000000001

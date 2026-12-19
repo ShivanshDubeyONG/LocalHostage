@@ -2,9 +2,11 @@ import argparse
 import sys
 
 from localhostage import __version__
+from localhostage.check_cmd import run_check
 from localhostage.config import ConfigError, load_config
 from localhostage.format_text import format_findings
 from localhostage.models import Severity
+from localhostage.pair import DEFAULT_OUT_DIR
 from localhostage.scan_checks import scan_to_findings
 from localhostage.scanner import ScanError, scan
 
@@ -20,6 +22,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command")
     scan_cmd = sub.add_parser("scan", help="static scan of the live page and its JS bundles")
     scan_cmd.add_argument("--config", default=DEFAULT_CONFIG, help=f"config file (default: {DEFAULT_CONFIG})")
+    check_cmd = sub.add_parser("check", help="run the flow on local and live, then run all checks")
+    check_cmd.add_argument("--config", default=DEFAULT_CONFIG, help=f"config file (default: {DEFAULT_CONFIG})")
+    check_cmd.add_argument("--out", default=DEFAULT_OUT_DIR, help=f"folder for run results (default: {DEFAULT_OUT_DIR})")
     return parser
 
 
@@ -41,6 +46,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "scan":
         return run_scan(args.config)
+    if args.command == "check":
+        return run_check(args.config, args.out)
     parser.print_help()
     return 0
 
