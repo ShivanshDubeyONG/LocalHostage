@@ -6,7 +6,7 @@ The usual case it targets: the app works on localhost, but after deploying the f
 
 ## Try the demo
 
-Needs Python 3.11 or newer. I have only run it on Windows 11.
+Needs Python 3.11 or newer. I develop and run the full test suite on Windows 11; the installed wheel is also smoke-tested on Linux in CI (see "Tested install" below).
 
 ```
 git clone https://github.com/ShivanshDubeyONG/LocalHostage
@@ -98,7 +98,7 @@ What this does not show: I do not know why the deployed search returns 500. The 
 
 My SecondLook project (a Vite frontend with a FastAPI backend) worked on localhost. Deployed, the site loaded and accepted questions, but every question got the same answer. It could have been a wrong backend URL, old backend code or a fallback mode, and I had no quick way to tell which. I never found out what the cause was. LocalHostage is the tool I wanted then; I have not shown that it would have found that bug.
 
-## Tested install: Windows wheel
+## Tested install: wheel on Windows and Linux
 
 LocalHostage is not on PyPI. On 21 Dec 2026 I built a wheel from commit `89f8ec0` (`pip wheel . --no-deps` on a `git archive` export of that commit), installed `localhostage-0.1.0-py3-none-any.whl` with a plain `pip install` into a fresh Python 3.11.9 venv outside the checkout on Windows 11, and installed Chromium with `python -m playwright install chromium` into a separate folder. Run from outside the checkout, `localhostage` was imported from that venv's site-packages, and:
 
@@ -107,7 +107,11 @@ LocalHostage is not on PyPI. On 21 Dec 2026 I built a wheel from commit `89f8ec0
 - `localhostage demo --broken wrong_host` reported one high `wrong_api_host` and exited 1.
 - `localhostage retest` on that run listed `wrong_api_host` as still present and exited 1.
 
-All three `report.json` files parsed, and the runs index and the three reports rendered in Chromium with their bundled CSS. Not tested: macOS or Linux, other Python versions, a wheel built from a later commit.
+All three `report.json` files parsed, and the runs index and the three reports rendered in Chromium with their bundled CSS.
+
+CI repeats this check on every push to `main` and on pull requests: [`.github/workflows/wheel-smoke.yml`](.github/workflows/wheel-smoke.yml) runs on `windows-latest` and `ubuntu-latest` with Python 3.11. Each job builds the wheel, installs it into a fresh venv, installs Chromium (with its system packages on Linux) and runs [`.github/scripts/smoke_installed.py`](.github/scripts/smoke_installed.py) from outside the checkout. The script checks that `localhostage` is imported from site-packages and that its templates, CSS and demo files are installed, runs `--version`, `demo --broken none` (exit 0), `demo --broken wrong_host` (exit 1, `wrong_api_host`) and `retest` on that run (exit 1, still present), then parses the three `report.json` files and checks that each `report.html` and the runs index have their CSS inlined. Both jobs passed for commit `d6a9678`: [run 50669932308](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/50669932308).
+
+That CI job is a smoke test with the built-in demo apps only. It does not run the pytest suite: the full suite (429 tests at `89f8ec0`) has only been run locally on Windows 11. Not tested: macOS, Python versions other than 3.11.
 
 ## Commands
 
@@ -164,12 +168,12 @@ I wrote these apps myself, after writing the checks, so this is a regression sui
 - Cookie and SameSite analysis is not built. Each run uses a fresh browser with no cookies, and differences caused by cookies, storage or sessions are not modelled.
 - Auth flows. There is no login support. Flows that need a signed-in user cannot be run.
 - Recorder. Flows are written by hand in YAML. There is no recorder.
-- CI. There is no GitHub Action or CI integration. Run it by hand.
+- CI. The only CI is the wheel smoke test (Windows and Linux, Python 3.11, built-in demo apps only; see "Tested install"). The pytest suite does not run in CI; run it by hand.
 - Remote deploy only partly tested. The wrong-host case in the gallery is simulated by reaching the same server as `localhost` instead of `127.0.0.1`, not a truly separate server.
 - Retest diff. It matches findings by check id and the URLs/files in the evidence. A finding that moves to another URL shows as fixed plus new. The two document HTTP checks (`document_http_error`, `document_http_error_both`) are matched by check id, variant and step instead, so two variants whose goto lands on the same URL stay separate, and a new request id or time never changes the match. When one of them disappears, `retest` calls it fixed only if it replayed the saved flow and both sides reached that same step and got a 2xx at the same final URL as before. Otherwise it is listed as "not verified" with the reason: an earlier step failed, the page redirected somewhere else, it got a non-2xx status, or the old run has no saved flow or no variant and step on the finding (made by an older version). Other checks still count as fixed as soon as they are gone. Exit codes do not depend on the diff. The diff is shown in the console and baked into the retest's `report.html`, not stored in `report.json`.
 - Runs index. Any subfolder of the runs folder is listed; one without a valid `report.json` shows "no valid report.json".
 - Report pages. The report and the runs index are static HTML with no scripts. They follow the system light or dark setting (there is no toggle, since that would need a script) and play a short load animation every time a page opens, not once per session. The request trace marks requests that a finding cites, or that failed or ran on one side only; it does not compare response bodies. Redirects are followed but are not shown in the report. A non-HTML local page shows up as a failed-step finding, not a dedicated message.
 - The flow that `init` writes uses the same selectors as the gallery (`#q`, `#ask`, `#answer`), not your app's. You have to change them.
 - One layout test (`report-clean-400`) failed once in a full run. The cause was never found and it did not fail again; I suspect a transient Chromium/Windows error but cannot prove it.
-- `--timeout` cannot be passed to `retest` or `demo`; `retest` reuses the original run's timeout. The only packaged install that has been tested is the Windows wheel described above; development use is via `pip install -e`.
+- `--timeout` cannot be passed to `retest` or `demo`; `retest` reuses the original run's timeout. Packaged installs are tested only as described in "Tested install" (a wheel on Windows by hand, and on Windows and Linux in CI); development use is via `pip install -e`.
 - `serve` is a development convenience, not a hardened server.
