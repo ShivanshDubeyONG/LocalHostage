@@ -10,6 +10,7 @@ from playwright.sync_api import Error as PlaywrightError
 
 from localhostage.checks import run_checks
 from localhostage.config import Config, ConfigError, load_config
+from localhostage.document_status import document_findings
 from localhostage.flow import FlowError, load_flow
 from localhostage.format_text import format_findings
 from localhostage.models import Finding, sort_findings
@@ -49,7 +50,8 @@ def run_pipeline(
     findings = run_checks(pairs, scan_result, cfg)
     if not has_serious(findings):
         # a step that failed because of a finding already reported (a 500, say) is not listed twice
-        findings = sort_findings(findings + step_failure_findings(pairs))
+        findings = findings + step_failure_findings(pairs)
+    findings = sort_findings(findings + document_findings(pairs))
     report = build_report(cfg, findings, pairs, started, demo)
     return findings, report, write_report(report, target)
 

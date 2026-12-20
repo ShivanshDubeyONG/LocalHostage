@@ -4,9 +4,11 @@ A step that fails on both sides is almost always a mistake in the flow file (wro
 selector), so it stops the run. A step that fails on one side only is a real
 difference between local and live, so it is reported as a finding.
 The caller adds that finding only when no other serious finding explains it.
+A goto that got a 5xx page is reported by document_status instead.
 """
 from __future__ import annotations
 
+from localhostage.document_status import document_status_finding, is_document_error
 from localhostage.models import Confidence, Evidence, Finding, Severity
 from localhostage.pair import RunPair
 from localhostage.runner import Run, StepResult
@@ -32,10 +34,11 @@ def _hint(error: str) -> str:
 
 
 def check_first_steps(pairs: list[RunPair]) -> None:
-    # a failure on the first step (the goto) means the page never loaded
+    # a failure on the first step (the goto) means the page never loaded,
+    # unless the server answered with an error page: that is a finding, not a setup problem
     for pair in pairs:
         for side, run in (("local", pair.local), ("live", pair.live)):
-            if run.steps and not run.steps[0].ok:
+            if run.steps and not run.steps[0].ok and not is_document_error(run.steps[0]):
                 error = run.steps[0].error
                 raise CheckError(
                     f"Could not open the {side} URL {run.url}: {error}. "
@@ -47,7 +50,7 @@ def check_first_steps(pairs: list[RunPair]) -> None:
 def check_shared_failures(pairs: list[RunPair]) -> None:
     for pair in pairs:
         local, live = _failed(pair.local), _failed(pair.live)
-        if local and live:
+        if local and live and document_status_finding(pair) is None:
             raise CheckError(
                 f"Variant '{pair.variant}': {_describe(local)} failed on both local and live: {local.error}. "
                 f"{_hint(local.error)}"
@@ -57,6 +60,8 @@ def check_shared_failures(pairs: list[RunPair]) -> None:
 def step_failure_findings(pairs: list[RunPair]) -> list[Finding]:
     findings = []
     for pair in pairs:
+        if document_status_finding(pair) is not None:
+            continue
         for side, run in (("local", pair.local), ("live", pair.live)):
             step = _failed(run)
             if step is None:
