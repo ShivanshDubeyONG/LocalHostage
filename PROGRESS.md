@@ -485,3 +485,31 @@ Problems: found that demo ports are random, so finding refs differ each run and 
 Next-risk: ignore_ports only masks host:port in URL evidence refs; a future check with port-bearing refs in other formats would show as fixed + new.
 
 GATE P7-T10: tests pass, ticked=True, denials=5, cost=0.400352
+
+## FINAL CHECK
+What works (each run and read in this task):
+- Full suite twice in a row: 352 passed in 483.13s, then 352 passed in 490.26s. `git status` after both showed only the intended deletion of scratch_report.txt.
+- `--help` for the top level and all seven commands (scan, check, retest, history, serve, demo, init) prints usage, flags and defaults that match the README table. `--version` prints localhostage 0.1.0.
+- Temp folder: `init` wrote the config and flow (exit 0); a second `init` refused (exit 2). With URLs pointed at the real good and wrong_host fixture servers, `scan` gave "No findings." (exit 0), `check` gave 1 HIGH wrong_api_host (exit 1) and wrote report.json and report.html, `history` listed the run.
+- `serve --port 8765`, fetched with httpx: index 200 text/html with a link to 20261220-161654/report.html; that report 200 text/html and contains wrong_api_host; unknown path 404; encoded ../ path 404.
+- README commands: copy of the example config then `scan` and `check` give the documented "Could not fetch page https://my-app.example.com (ConnectError)..." exit 2; `retest`, `history`, `serve` with no runs folder exit 2 with the documented message. All demo variants (wrong_host, localhost_baked, same_answer, cors_missing, http_500, undefined_url exit 1; none exit 0; unknown name exit 2 listing valid names). `retest` on a demo run worked.
+- Hygiene: .gitignore covers venv, runs, caches, .loop; pyproject has name, dynamic version (0.1.0), description, requires-python >=3.11. No Co-Authored-By or AI wording in git log, README.md, src/ or tests/ (searched case-insensitively; the only hit was a fake "token=" string in a layout test). `python -m pip check`: No broken requirements found.
+Fixed in this task:
+- scratch_report.txt (a tracked stray file containing "placeholder", flagged in an old report) removed with os.remove. No test, nothing references it.
+Weak points that remain:
+- The report-clean-400 layout test flaked once earlier; the cause was never found (it passed in both runs here).
+- The stale-build, cold-start, cookie, auth, recorder and CI features are not built, as the README says. The fallback header signal cannot fire on a real run.
+- The gallery apps were written by the author after the checks, so they are regression tests and not a benchmark.
+- A built wheel was not tested; only `pip install -e` was used. I did not re-run the install steps (venv creation, playwright install) from the README.
+- The README sample output is from a real earlier run; `scan` does not catch the wrong_host demo bug (only `check` does).
+- `serve` is not a hardened server. Windows only: nothing was run on macOS/Linux.
+- The changed file list still shows scratch_report.txt as deleted and uncommitted; the loop script commits it.
+
+## P7-T11 — Final genuine audit — DONE
+Changed: removed stray scratch_report.txt; PROGRESS.md (FINAL CHECK); PLAN.md tick.
+Tests: python -m pytest -q, twice: 352 passed (483.13s) and 352 passed (490.26s).
+Verified by: help for every command, init+scan+check on real fixture servers in a temp folder, serve fetched with httpx, README commands run, all demo variants, pip check, greps of git log/README/src/tests for attribution.
+Problems: none new; weak points listed in FINAL CHECK.
+Next-risk: none, this is the last task.
+
+GATE P7-T11: tests pass, ticked=True, denials=8, cost=0.33577580000000007
