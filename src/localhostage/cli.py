@@ -8,6 +8,7 @@ from localhostage.config import ConfigError, load_config
 from localhostage.format_text import format_findings
 from localhostage.models import Severity
 from localhostage.history import run_history
+from localhostage.init_cmd import run_init
 from localhostage.pair import DEFAULT_OUT_DIR
 from localhostage.retest import run_retest
 from localhostage.scan_checks import scan_to_findings
@@ -59,6 +60,7 @@ def build_parser() -> argparse.ArgumentParser:
     demo_cmd = sub.add_parser("demo", help="try the tool on built-in apps, no setup needed")
     demo_cmd.add_argument("--broken", default=DEFAULT_BROKEN, help=f"broken app to use as the live side, or 'none' (default: {DEFAULT_BROKEN})")
     demo_cmd.add_argument("--out", default=DEFAULT_OUT_DIR, help=f"folder for run results (default: {DEFAULT_OUT_DIR})")
+    sub.add_parser("init", help="write an example config and flow into the current folder")
     return parser
 
 
@@ -90,6 +92,8 @@ def main(argv: list[str] | None = None) -> int:
         return run_serve(args.out, args.port)
     if args.command == "demo":
         return run_demo(args.broken, args.out)
+    if args.command == "init":
+        return run_init()
     parser.print_help()
     return 0
 

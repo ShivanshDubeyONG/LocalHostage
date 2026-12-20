@@ -339,3 +339,12 @@ Problems: flow_step_failed is added only when no other serious finding exists, o
 Next-risk: README does not mention --timeout yet (P7-T7); retest and demo use the default 10 s timeout.
 
 GATE P7-T5: tests pass, ticked=True, denials=6, cost=0.7804724999999999
+
+## P7-T6 — `init` command — DONE
+Changed: new src/localhostage/init_cmd.py; cli.py (init subcommand); tests/test_init.py (7 tests).
+Tests: python -m pytest -q: 347 passed (7 new)
+Verified by: ran `python -m localhostage init` twice in a temp folder: first run exit 0, created both files and printed next steps; second run exit 2 with a plain `error:` line and no changes. The generated files load with the real load_config and load_flow (tested).
+Problems: none. Message wording was tweaked after the full run (exist/exists); only test_init.py was rerun after that.
+Next-risk: the example flow and selectors (#q, #ask, #answer) match the gallery, not a user's app; README does not mention init yet (P7-T7).
+
+GATE P7-T6: tests pass, ticked=True, denials=2, cost=0.2513436

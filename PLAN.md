@@ -98,7 +98,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P7-T5 — Graceful failures
   - The CLI must never show a raw traceback for user mistakes: unreachable live URL, timeout, non-HTML response, missing config or flow file, a selector that is not found, redirects. Each gives a plain message naming what to fix and exit code 2 (or a finding where it is a real result). Add a `--timeout` option to `check` and `scan`.
   - Done when: tests cover each case above.
-- [ ] P7-T6 — `init` command
+- [x] P7-T6 — `init` command
   - `localhostage init` writes an example localhostage.yaml and flows/example.flow.yaml into the current folder, refusing to overwrite existing files, and prints the next steps.
   - Done when: tests cover creating files and refusing to overwrite.
 - [ ] P7-T7 — README truth pass
