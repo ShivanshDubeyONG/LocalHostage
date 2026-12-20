@@ -5,6 +5,7 @@ from localhostage import __version__
 from localhostage.check_cmd import DEFAULT_TIMEOUT_S, run_check
 from localhostage.demo import DEFAULT_BROKEN, run_demo
 from localhostage.config import ConfigError, load_config
+from localhostage.export_cmd import run_export
 from localhostage.format_text import format_findings
 from localhostage.models import Severity
 from localhostage.history import run_history
@@ -61,6 +62,9 @@ def build_parser() -> argparse.ArgumentParser:
     retest_cmd = sub.add_parser("retest", help="rerun a past run's config and show what was fixed")
     retest_cmd.add_argument("run_dir", nargs="?", help="run folder to repeat (default: latest in the runs folder)")
     retest_cmd.add_argument("--out", default=None, help=f"folder for the new run (default: beside that run; latest is looked up in {DEFAULT_OUT_DIR})")
+    export_cmd = sub.add_parser("export", help="print a run's verdict, coverage and check states as shareable JSON")
+    export_cmd.add_argument("run_dir", help="run folder made by check or demo")
+    export_cmd.add_argument("--format", choices=["json"], default="json", help="output format (default: json)")
     history_cmd = sub.add_parser("history", help="list past runs")
     history_cmd.add_argument("--out", default=DEFAULT_OUT_DIR, help=f"runs folder (default: {DEFAULT_OUT_DIR})")
     serve_cmd = sub.add_parser("serve", help="serve the runs folder on localhost")
@@ -129,6 +133,8 @@ def main(argv: list[str] | None = None) -> int:
         return _check(args)
     if args.command == "retest":
         return run_retest(args.run_dir, args.out)
+    if args.command == "export":
+        return run_export(args.run_dir, args.format)
     if args.command == "history":
         return run_history(args.out)
     if args.command == "serve":

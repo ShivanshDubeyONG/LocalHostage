@@ -119,7 +119,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 
 ## Phase 8 — Post-deploy workflow
 Generated runs, exports, wheels and smoke-test venvs go under runs/, build/, dist/, a pytest tmp_path or another gitignored folder; never commit them. Do not run checks against StayGrid, Indexora or any other real deployment in this phase; use the built-in demo apps and test fixtures.
-- [ ] P8-T1 — Export a shareable run summary
+- [x] P8-T1 — Export a shareable run summary
   - Add `localhostage export RUN_DIR --format json`. Build the versioned JSON from an allowlist: verdict, numeric coverage, known check IDs and severities, check execution states, and typed HTTP statuses or error counts where available. Preserve blocked and incomplete verdicts. Exclude arbitrary text, URLs, headers, inputs, bodies, console messages, paths, request IDs, screenshots, and replay data. Leave existing private reports and retest unchanged. Export exit 0 means serialization succeeded.
   - Done when: CLI tests cover pass, fail, blocked, incomplete and legacy reports, and planted secrets in every excluded field are absent from stdout.
 - [ ] P8-T2 — Add CI output to a real check

@@ -513,3 +513,12 @@ Problems: none new; weak points listed in FINAL CHECK.
 Next-risk: none, this is the last task.
 
 GATE P7-T11: tests pass, ticked=True, denials=8, cost=0.33577580000000007
+
+## P8-T1 — Export a shareable run summary — DONE
+Changed: added src/localhostage/export_cmd.py and tests/test_export.py; cli.py gets the `export` subcommand; PLAN.md tick.
+Tests: python -m pytest -q: 546 passed (542s); tests/test_export.py alone: 11 passed.
+Verified by: ran `demo` (fail) and `check` against closed ports (blocked) and exported both real report.json files; exported a missing folder (exit 2, plain message). Field names were read from those reports and from check_cmd.py/run_status.py.
+Problems: no real incomplete or legacy report was produced; those tests use hand-built dicts copying the real field names. Only an HTTP status in finding evidence (set by the document checks) is exported; other findings give an empty list. Variant names and route paths are not exported (route count only). KNOWN_CHECK_IDS is hardcoded; a test compares it to the check_id literals in src.
+Next-risk: P8-T2 should reuse build_export for `check --ci`; it takes a report dict, so build_report output works directly.
+
+GATE P8-T1: tests pass, ticked=True, denials=5, cost=0.5298059
