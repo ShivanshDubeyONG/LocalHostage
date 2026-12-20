@@ -116,7 +116,9 @@ def _settle(page: Page) -> None:
         pass  # a page that never goes idle (polling) is recorded as it is
 
 
-def run_flow(url: str, flow: Flow, variant: Variant, out_dir: str | Path) -> Run:
+def run_flow(
+    url: str, flow: Flow, variant: Variant, out_dir: str | Path, timeout_ms: int = STEP_TIMEOUT_MS
+) -> Run:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     run = Run(url=url, variant=variant.name)
@@ -125,7 +127,7 @@ def run_flow(url: str, flow: Flow, variant: Variant, out_dir: str | Path) -> Run
         browser = p.chromium.launch(headless=True)
         try:
             page = browser.new_page()
-            page.set_default_timeout(STEP_TIMEOUT_MS)
+            page.set_default_timeout(timeout_ms)
             recorder = Recorder()
             recorder.attach(page)
             for i, step in enumerate(steps):

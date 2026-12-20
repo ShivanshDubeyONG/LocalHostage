@@ -95,7 +95,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P7-T4 — Report usability pass (still basic, no heavy styling)
   - In report.html and the runs index: clear verdict banner, findings sorted by severity, readable evidence with long URLs and bodies wrapped, a friendly "No problems found" empty state, a proper title and lang attribute, and a layout that works at 400px wide with no horizontal overflow. Keep the documented class names and CSS variables stable.
   - Done when: a Playwright test renders reports for a broken run and a clean run at 1280px and 400px, asserts no console errors and `document.documentElement.scrollWidth <= window.innerWidth`, and saves screenshots under runs/.
-- [ ] P7-T5 — Graceful failures
+- [x] P7-T5 — Graceful failures
   - The CLI must never show a raw traceback for user mistakes: unreachable live URL, timeout, non-HTML response, missing config or flow file, a selector that is not found, redirects. Each gives a plain message naming what to fix and exit code 2 (or a finding where it is a real result). Add a `--timeout` option to `check` and `scan`.
   - Done when: tests cover each case above.
 - [ ] P7-T6 — `init` command

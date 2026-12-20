@@ -329,3 +329,13 @@ Problems: root cause NOT found. Nothing in the report CSS/template uses web font
 Next-risk: if the flake returns, run with `-x --tb=long` and keep the last lines of the Playwright error text.
 
 GATE P7-T4: tests pass, ticked=True, denials=2, cost=0.23802130000000005
+
+## P7-T5 — Graceful failures — DONE
+Changed: new src/localhostage/step_failures.py (CheckError, step-failure error/finding); scanner.py (non-HTML, redirect loop, invalid URL, timeout hint); check_cmd.py, cli.py, pair.py, runner.py (--timeout on check and scan, browser-start error); tests/test_graceful_failures.py (21 tests); tests/test_index.py fake_pipeline gained a timeout_s parameter to match the real signature.
+Tests: python -m pytest -q: 340 passed (21 new)
+Verified by: probed real httpx and Playwright errors first (ReadTimeout, TooManyRedirects, ERR_CONNECTION_REFUSED, Page.goto/click Timeout...). Tests use a local fixture server (slow, text/plain, JSON, redirect, loop) and a closed port, and assert exit code, an `error:` line, a fix hint and no "Traceback".
+Decisions: unreachable URL, timeout, non-HTML live page, missing config/flow, redirect loop, and a step failing on BOTH sides (flow mistake) are exit 2. A step failing on one side only is a finding (flow_step_failed, high), because that is a real local/live difference. Redirects are followed and are not an error (tested via scan and a flow).
+Problems: flow_step_failed is added only when no other serious finding exists, otherwise a live 500 reported itself twice and test_retest's "Fixed (1)" broke. Port 9 in the old unreachable test is Chromium ERR_UNSAFE_PORT, not a refusal; new tests use a truly closed port. Redirects are not shown in the report; a non-HTML local page shows up as a failed step finding, not a dedicated message. Windows httpx reports a closed port as a timeout when --timeout is short.
+Next-risk: README does not mention --timeout yet (P7-T7); retest and demo use the default 10 s timeout.
+
+GATE P7-T5: tests pass, ticked=True, denials=6, cost=0.7804724999999999

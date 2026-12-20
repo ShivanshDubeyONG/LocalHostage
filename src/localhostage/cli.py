@@ -2,7 +2,7 @@ import argparse
 import sys
 
 from localhostage import __version__
-from localhostage.check_cmd import run_check
+from localhostage.check_cmd import DEFAULT_TIMEOUT_S, run_check
 from localhostage.demo import DEFAULT_BROKEN, run_demo
 from localhostage.config import ConfigError, load_config
 from localhostage.format_text import format_findings
@@ -17,6 +17,23 @@ from localhostage.serve import DEFAULT_PORT, run_serve
 DEFAULT_CONFIG = "localhostage.yaml"
 
 
+def _positive_seconds(text: str) -> float:
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a number of seconds.")
+    if value <= 0:
+        raise argparse.ArgumentTypeError("must be more than 0 seconds.")
+    return value
+
+
+def _add_timeout(cmd: argparse.ArgumentParser) -> None:
+    cmd.add_argument(
+        "--timeout", type=_positive_seconds, default=DEFAULT_TIMEOUT_S,
+        help=f"seconds to wait for a page, request or flow step (default: {DEFAULT_TIMEOUT_S:g})",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="localhostage",
@@ -26,9 +43,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command")
     scan_cmd = sub.add_parser("scan", help="static scan of the live page and its JS bundles")
     scan_cmd.add_argument("--config", default=DEFAULT_CONFIG, help=f"config file (default: {DEFAULT_CONFIG})")
+    _add_timeout(scan_cmd)
     check_cmd = sub.add_parser("check", help="run the flow on local and live, then run all checks")
     check_cmd.add_argument("--config", default=DEFAULT_CONFIG, help=f"config file (default: {DEFAULT_CONFIG})")
     check_cmd.add_argument("--out", default=DEFAULT_OUT_DIR, help=f"folder for run results (default: {DEFAULT_OUT_DIR})")
+    _add_timeout(check_cmd)
     retest_cmd = sub.add_parser("retest", help="rerun a past run's config and show what was fixed")
     retest_cmd.add_argument("run_dir", nargs="?", help="run folder to repeat (default: latest in the runs folder)")
     retest_cmd.add_argument("--out", default=None, help=f"folder for the new run (default: beside that run; latest is looked up in {DEFAULT_OUT_DIR})")
@@ -43,10 +62,10 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def run_scan(config_path: str) -> int:
+def run_scan(config_path: str, timeout_s: float = DEFAULT_TIMEOUT_S) -> int:
     try:
         cfg = load_config(config_path)
-        result = scan(cfg.live_url)
+        result = scan(cfg.live_url, timeout_s)
     except (ConfigError, ScanError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
@@ -60,9 +79,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command == "scan":
-        return run_scan(args.config)
+        return run_scan(args.config, args.timeout)
     if args.command == "check":
-        return run_check(args.config, args.out)
+        return run_check(args.config, args.out, args.timeout)
     if args.command == "retest":
         return run_retest(args.run_dir, args.out)
     if args.command == "history":

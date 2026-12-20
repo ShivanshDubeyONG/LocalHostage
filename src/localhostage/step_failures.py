@@ -1,0 +1,79 @@
+"""Turn failed flow steps into a plain error or a finding.
+
+A step that fails on both sides is almost always a mistake in the flow file (wrong
+selector), so it stops the run. A step that fails on one side only is a real
+difference between local and live, so it is reported as a finding.
+The caller adds that finding only when no other serious finding explains it.
+"""
+from __future__ import annotations
+
+from localhostage.models import Confidence, Evidence, Finding, Severity
+from localhostage.pair import RunPair
+from localhostage.runner import Run, StepResult
+
+
+class CheckError(Exception):
+    pass
+
+
+def _failed(run: Run) -> StepResult | None:
+    return next((s for s in run.steps if not s.ok), None)
+
+
+def _describe(step: StepResult) -> str:
+    target = step.args.get("selector") or step.args.get("value") or ""
+    return f"step {step.index + 1} ({step.kind} {target})".strip()
+
+
+def _hint(error: str) -> str:
+    if "Timeout" in error:
+        return "The page was too slow or the element never appeared; raise --timeout or fix the selector in the flow file."
+    return "Check the step in the flow file."
+
+
+def check_first_steps(pairs: list[RunPair]) -> None:
+    # a failure on the first step (the goto) means the page never loaded
+    for pair in pairs:
+        for side, run in (("local", pair.local), ("live", pair.live)):
+            if run.steps and not run.steps[0].ok:
+                error = run.steps[0].error
+                raise CheckError(
+                    f"Could not open the {side} URL {run.url}: {error}. "
+                    "Check that the server is running and the URL in the config is right"
+                    + (", or raise --timeout." if "Timeout" in error else ".")
+                )
+
+
+def check_shared_failures(pairs: list[RunPair]) -> None:
+    for pair in pairs:
+        local, live = _failed(pair.local), _failed(pair.live)
+        if local and live:
+            raise CheckError(
+                f"Variant '{pair.variant}': {_describe(local)} failed on both local and live: {local.error}. "
+                f"{_hint(local.error)}"
+            )
+
+
+def step_failure_findings(pairs: list[RunPair]) -> list[Finding]:
+    findings = []
+    for pair in pairs:
+        for side, run in (("local", pair.local), ("live", pair.live)):
+            step = _failed(run)
+            if step is None:
+                continue
+            other = "live" if side == "local" else "local"
+            findings.append(
+                Finding(
+                    check_id="flow_step_failed",
+                    title=f"A flow step failed on {side} but not on {other}",
+                    severity=Severity.HIGH,
+                    confidence=Confidence.HIGH,
+                    summary=(
+                        f"Variant '{pair.variant}': {_describe(step)} failed on {side}: {step.error} "
+                        f"It worked on {other}, so the two sides behave differently."
+                    ),
+                    evidence=[Evidence(kind="output", detail=step.error, side=side, ref=run.url)],
+                    suggested_fix=f"Open the {side} page by hand and follow the flow; the element or page is missing or slow there.",
+                )
+            )
+    return findings

@@ -73,7 +73,7 @@ def test_check_and_retest_regenerate_the_index(tmp_path: Path, monkeypatch: pyte
     previous = make_run(out, "20260101-100000", [])
     new = out / "20260102-100000"
 
-    def fake_pipeline(cfg: Config, out_dir: str, config_path: str = "") -> tuple[list, dict, Path]:
+    def fake_pipeline(cfg: Config, out_dir: str, config_path: str = "", timeout_s: float = 10.0) -> tuple[list, dict, Path]:
         new.mkdir()
         report = {"created": "2026-01-02T10:00:00", "verdict": "pass", "config": {}, "findings": [], "runs": []}
         (new / "report.json").write_text(json.dumps(report), encoding="utf-8")

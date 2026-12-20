@@ -83,7 +83,14 @@ def _get(client: httpx.Client, url: str, what: str) -> httpx.Response:
     try:
         response = client.get(url)
     except httpx.TimeoutException:
-        raise ScanError(f"Timed out fetching {what} {url}. Check that the server is running and the URL is right.")
+        raise ScanError(
+            f"Timed out fetching {what} {url}. Check that the server is running and the URL is right, "
+            "or raise --timeout."
+        )
+    except httpx.TooManyRedirects:
+        raise ScanError(f"The {what} {url} redirects in a loop. Check the redirect rules on the server.")
+    except httpx.InvalidURL as e:
+        raise ScanError(f"The {what} URL {url} is not valid ({e}). Check the URL in the config.")
     except httpx.HTTPError as e:
         raise ScanError(f"Could not fetch {what} {url} ({type(e).__name__}). Check the URL and that the server is running.")
     if response.status_code >= 400:
@@ -96,6 +103,12 @@ def scan(page_url: str, timeout: float = 10.0) -> ScanResult:
         raise ScanError(f"Scan URL must start with http:// or https://, got {page_url!r}.")
     with httpx.Client(timeout=timeout, follow_redirects=True) as client:
         page = _get(client, page_url, "page")
+        content_type = page.headers.get("content-type", "")
+        if "html" not in content_type.lower():
+            raise ScanError(
+                f"{page_url} did not return an HTML page (Content-Type: {content_type or 'none'}). "
+                "Point live_url at the page of your site, not at an API or a file."
+            )
         # after redirects, relative script paths resolve against the final URL
         final_url = str(page.url)
         result = ScanResult(page_url=final_url)
