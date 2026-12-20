@@ -6,14 +6,22 @@ from urllib.parse import quote
 
 from jinja2 import Environment, FileSystemLoader
 
+from localhostage import __version__
 from localhostage.compare import pair_requests
 from localhostage.models import Severity
+from localhostage.report_view import cited_by, headline, nice_time, row_state, severity_counts, trace
 from localhostage.runner import Run, load_run
 
 HTML_FILE = "report.html"
 PACKAGE_DIR = Path(__file__).parent
 SIDES = ("local", "live")
 Diff = dict[str, list[dict[str, Any]]]
+
+
+def page_css(page: str) -> str:
+    """Shared tokens and base styles plus the page's own sheet, inlined so each page is one file."""
+    static = PACKAGE_DIR / "static"
+    return "\n".join((static / name).read_text(encoding="utf-8") for name in ("base.css", f"{page}.css"))
 
 
 def _load_side(run_dir: Path, variant: str, side: str) -> Run | None:
@@ -57,13 +65,17 @@ def _sorted_findings(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(findings, key=rank)  # stable, so same-severity findings keep their order
 
 
-def _variant_context(entry: dict[str, Any], run_dir: Path) -> dict[str, Any]:
+def _variant_context(entry: dict[str, Any], run_dir: Path, refs: dict[str, list[str]]) -> dict[str, Any]:
     name = entry["variant"]
     runs = {side: _load_side(run_dir, name, side) for side in SIDES}
+    rows = _request_rows(runs["local"], runs["live"])
+    for row in rows:
+        row["state"], row["cited"] = row_state(row, refs)
     return {
         "name": name,
         "summary": {side: entry[side] for side in SIDES},
-        "rows": _request_rows(runs["local"], runs["live"]),
+        "rows": rows,
+        "trace": trace(rows),
         "have_runs": all(runs.values()),
         "shots": {side: _screenshots(runs[side], run_dir, name, side) for side in SIDES},
         "problems": {side: _problems(runs[side]) for side in SIDES},
@@ -72,13 +84,22 @@ def _variant_context(entry: dict[str, Any], run_dir: Path) -> dict[str, Any]:
 
 def build_context(report: dict[str, Any], run_dir: str | Path, diff: Diff | None = None, compared_to: str = "") -> dict[str, Any]:
     run_dir = Path(run_dir)
+    findings = _sorted_findings(report.get("findings", []))
+    refs = cited_by(findings)
+    demo = report.get("demo")
     return {
         "report": report,
-        "findings": _sorted_findings(report.get("findings", [])),
-        "variants": [_variant_context(e, run_dir) for e in report.get("runs", [])],
+        "findings": findings,
+        "variants": [_variant_context(e, run_dir, refs) for e in report.get("runs", [])],
         "diff": diff,
         "compared_to": compared_to,
-        "css": (PACKAGE_DIR / "static" / "base.css").read_text(encoding="utf-8"),
+        "headline": headline(findings),
+        "counts": severity_counts(findings),
+        "created": nice_time(report.get("created", "")),
+        "run_name": run_dir.name,
+        "demo": demo.get("broken", "") if isinstance(demo, dict) else "",
+        "version": __version__,
+        "css": page_css("report"),
     }
 
 

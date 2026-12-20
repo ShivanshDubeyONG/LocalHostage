@@ -1,0 +1,29 @@
+{# The mark: two runs of one flow. The top line is local; the bottom line is live, which keeps
+   the same course and then steps off. Drawn on a 16px grid so it is also the favicon. #}
+{% macro mark(cls="mark") -%}
+<svg class="{{ cls }}" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="mark-local" d="M1.5 4.5h13"/><path class="mark-live" d="M1.5 9.5h5l3 3.5h5"/></svg>
+{%- endmacro %}
+
+{% macro favicon() -%}
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cstyle%3Epath%7Bstroke:%2317181b%7D@media(prefers-color-scheme:dark)%7Bpath%7Bstroke:%23eceae4%7D%7D%3C/style%3E%3Cpath d='M1.5 4.5h13M1.5 9.5h5l3 3.5h5' fill='none' stroke-width='2'/%3E%3C/svg%3E">
+{%- endmacro %}
+
+{% macro footer(version) -%}
+<footer class="site-footer">
+  <div class="footer-statement">
+    {{ mark("mark mark-footer") }}
+    <p>LocalHostage runs one user flow on your localhost app and on your deployed app, and reports where the two behave differently.</p>
+  </div>
+  <p class="footer-runtime">Made on this machine by localhostage <span class="mono">{{ version }}</span>. This page has no scripts and loads nothing from the network.</p>
+  <details class="limits">
+    <summary>What a report cannot tell you</summary>
+    <ul>
+      <li>A finding is a likely cause with a confidence level, not a proven root cause.</li>
+      <li>Each run is one flow in a fresh browser: no cookies, no stored session, no login.</li>
+      <li>It cannot tell whether the deployed build is older than your code, or whether the live server was asleep.</li>
+      <li>Fallback mode is only seen if the app exposes a signal you configured. A header signal cannot fire yet; a JSON field can.</li>
+      <li>The built-in demo apps were written by the author after the checks. They show the checks still work on known cases, not how often the tool is right on your app.</li>
+    </ul>
+  </details>
+</footer>
+{%- endmacro %}

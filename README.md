@@ -107,7 +107,7 @@ Exit codes (`scan`, `check`, `retest`, `demo`):
 | `localhostage init` | Writes `localhostage.yaml` and `flows/example.flow.yaml` into the current folder; refuses to overwrite. |
 | `localhostage retest [RUN_DIR] [--out DIR]` | Reruns the config stored in a past run and prints what is fixed, still present and new. With no `RUN_DIR` it uses the latest run in `runs`. The new run is written beside the old one unless `--out` is given. |
 | `localhostage history [--out DIR]` | Lists past runs with date, verdict and finding counts. |
-| `localhostage serve [--port PORT] [--out DIR]` | Serves the runs folder as a small website (index of runs, each report, screenshots). Binds to 127.0.0.1 only. Default port 8000. Stop with Ctrl+C. |
+| `localhostage serve [--port PORT] [--out DIR]` | Serves the runs folder as a small website (index of runs, each report, screenshots). Binds to 127.0.0.1 only. Default port 8000. Stop with Ctrl+C. The pages can also be opened straight from disk: `runs/index.html`, and each `report.html` from its run folder (its screenshots are the image files beside it). |
 
 `--timeout` (`check` and `scan`) is the number of seconds to wait for a page, request or flow step. Default 10. It must be more than 0. On a slow or sleeping live server a short timeout turns into an `error:` (exit 2) or a failed-step finding, so raise it. `retest` and `demo` always use the default.
 
@@ -142,7 +142,7 @@ I wrote these apps myself, after writing the checks, so this is a regression sui
 - Remote deploy only partly tested. The wrong-host case in the gallery is simulated by reaching the same server as `localhost` instead of `127.0.0.1`, not a truly separate server.
 - Retest diff. It matches findings by check id and the URLs/files in the evidence. A finding that moves to another URL shows as fixed plus new. The diff is shown in the console and baked into the retest's `report.html`, not stored in `report.json`.
 - Runs index. Any subfolder of the runs folder is listed; one without a valid `report.json` shows "no valid report.json".
-- Report layout is plain. The request table is cramped at 400px wide. Tests only check that nothing overflows horizontally at 400px, not that it looks good. Redirects are followed but are not shown in the report. A non-HTML local page shows up as a failed-step finding, not a dedicated message.
+- Report pages. The report and the runs index are static HTML with no scripts. They follow the system light or dark setting (there is no toggle, since that would need a script) and play a short load animation every time a page opens, not once per session. The request trace marks requests that a finding cites, or that failed or ran on one side only; it does not compare response bodies. Redirects are followed but are not shown in the report. A non-HTML local page shows up as a failed-step finding, not a dedicated message.
 - The flow that `init` writes uses the same selectors as the gallery (`#q`, `#ask`, `#answer`), not your app's. You have to change them.
 - One layout test (`report-clean-400`) failed once in a full run. The cause was never found and it did not fail again; I suspect a transient Chromium/Windows error but cannot prove it.
 - `--timeout` is not available on `retest` or `demo`. The package data (templates, CSS) is declared in `pyproject.toml`, but a built wheel was not tested; development use is via `pip install -e`.

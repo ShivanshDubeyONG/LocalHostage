@@ -1,40 +1,68 @@
+{% from "_brand.html.j2" import mark, favicon, footer %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LocalHostage runs</title>
+{{ favicon() }}
 <style>
 {{ css|safe }}
 </style>
 </head>
-<body>
-<header class="page-header">
-  <h1>LocalHostage runs</h1>
+<body class="page-index">
+<header class="masthead">
+  <p class="brand">{{ mark() }}<span class="brand-name">LocalHostage</span></p>
+  <p class="masthead-run">Runs on this machine</p>
 </header>
-<main>
-{% if rows %}
-<table class="runs">
-  <thead><tr><th>Run</th><th>Date</th><th>Verdict</th><th>Findings</th><th>Report</th></tr></thead>
-  <tbody>
-  {% for r in rows %}
-  <tr>
-    <td><code>{{ r.name }}</code></td>
-    {% if r.readable %}
-    <td>{{ r.created }}</td>
-    <td class="verdict verdict-{{ r.verdict }}">{{ r.verdict }}</td>
-    <td>{{ r.total }}{% if r.counts %} ({{ r.counts }}){% endif %}</td>
-    {% else %}
-    <td colspan="3" class="empty">no valid report.json</td>
-    {% endif %}
-    <td>{% if r.link %}<a href="{{ r.link }}">report</a>{% else %}<span class="empty">no report.html</span>{% endif %}</td>
-  </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<p class="empty">No runs yet. Run <code>localhostage check</code> first.</p>
-{% endif %}
+
+<main id="main">
+<section class="intro" aria-labelledby="intro-h">
+  <h1 id="intro-h">Why does the live site behave differently from localhost?</h1>
+  <p class="lede">LocalHostage runs the same user flow in a real browser against your local app and your deployed app, then lists each difference it finds with the request, console message or screenshot behind it.</p>
+  <ol class="steps">
+    <li>
+      <p class="step-do">Run <code>localhostage check</code></p>
+      <p>From your project folder, with a <code>localhostage.yaml</code>. To try it with no setup, run <code>localhostage demo</code>.</p>
+    </li>
+    <li>
+      <p class="step-do">Read the report</p>
+      <p>Each run appears in the list below with a verdict. A finding names a likely cause, its evidence and a fix to try.</p>
+    </li>
+    <li>
+      <p class="step-do">Fix, redeploy, <code>localhostage retest</code></p>
+      <p>It runs the same flow again and shows which findings are fixed, still present or new.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="runs-section" aria-labelledby="runs-h">
+  <h2 id="runs-h">Runs{% if rows %} <span class="count">{{ rows|length }}, newest first</span>{% endif %}</h2>
+  {% if rows %}
+  <table class="runs">
+    <caption class="vh">Past runs, newest first. Each row opens its report.</caption>
+    <thead><tr><th scope="col">When</th><th scope="col">Live site</th><th scope="col">Verdict</th><th scope="col">Findings</th><th scope="col"><span class="vh">Report</span></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr class="run {% if r.readable %}run-{{ r.verdict }}{% endif %}" style="--row:{{ [loop.index0, 8]|min }}">
+      <td class="run-when">{% if r.readable %}<span class="when">{{ r.when }}</span>{% endif %}<code class="run-id">{{ r.name }}</code></td>
+      {% if r.readable %}
+      <td class="run-live" data-label="Live site">{% if r.demo == "none" %}Demo, no broken app{% elif r.demo %}Demo, <span class="mono">{{ r.demo }}</span> app{% elif r.live %}<span class="mono">{{ r.live }}</span>{% else %}<span class="empty">not recorded</span>{% endif %}</td>
+      <td class="verdict verdict-{{ r.verdict }}" data-label="Verdict"><span class="stamp">{{ r.verdict }}</span></td>
+      <td class="run-findings" data-label="Findings">{% if r.total %}{{ r.total }}{% if r.counts %} <span class="counts-text">({{ r.counts }})</span>{% endif %}{% else %}none{% endif %}</td>
+      {% else %}
+      <td colspan="3" class="empty">no valid report.json</td>
+      {% endif %}
+      <td class="run-open">{% if r.link %}<a href="{{ r.link }}">Open report<span class="vh"> for run {{ r.name }}</span></a>{% else %}<span class="empty">no report.html</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty empty-runs">No runs yet. Run <code>localhostage demo</code> to see a report without any setup, or <code>localhostage check</code> for your own app. Then reload this page.</p>
+  {% endif %}
+</section>
 </main>
+{{ footer(version) }}
 </body>
 </html>

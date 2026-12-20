@@ -1,79 +1,142 @@
+{% from "_brand.html.j2" import mark, favicon, footer %}
+{%- set n = findings|length -%}
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LocalHostage report: {{ report.verdict }}, {{ findings|length }} finding{{ '' if findings|length == 1 else 's' }}, {{ report.created }}</title>
+<title>LocalHostage report: {{ report.verdict }}, {{ n }} finding{{ '' if n == 1 else 's' }}, {{ report.created }}</title>
+{{ favicon() }}
 <style>
 {{ css|safe }}
 </style>
 </head>
-<body>
-<header class="page-header">
-  <h1>LocalHostage report</h1>
-  <p class="verdict verdict-{{ report.verdict }}">Verdict: {{ report.verdict }}</p>
-  <p class="verdict-note">{% if findings %}{{ findings|length }} finding{{ '' if findings|length == 1 else 's' }}, most severe first.{% else %}Local and live behaved the same on this flow.{% endif %}</p>
-  <dl class="meta">
-    <dt>Local</dt><dd>{{ report.config.local_url }}</dd>
-    <dt>Live</dt><dd>{{ report.config.live_url }}</dd>
-    <dt>Flow</dt><dd>{{ report.config.flow }}</dd>
-    <dt>Run at</dt><dd>{{ report.created }}</dd>
-  </dl>
+<body class="page-report">
+<a class="skip" href="#findings">Skip to findings</a>
+<header class="masthead">
+  <a class="brand" href="../index.html">{{ mark() }}<span class="brand-name">LocalHostage</span><span class="vh">: all runs</span></a>
+  <p class="masthead-run">Run <span class="mono">{{ run_name }}</span></p>
 </header>
 
-<main>
-{% if diff is not none %}
-<section class="diff" id="retest">
-  <h2>Retest{% if compared_to %} against {{ compared_to }}{% endif %}</h2>
-  {% for group, items in diff.items() %}
-  <h3>{{ group|capitalize }} ({{ items|length }})</h3>
-  {% if items %}
-  <ul class="diff-list diff-{{ group|replace(' ', '-') }}">
-    {% for f in items %}
-    <li><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> <code>{{ f.check_id }}</code> {{ f.title }}</li>
-    {% endfor %}
+<main id="main">
+<section class="page-header" aria-labelledby="headline">
+  <div class="verdict-line">
+    <p class="verdict verdict-{{ report.verdict }}">Verdict: {{ report.verdict }}</p>
+    <p class="verdict-note">{% if findings %}{{ n }} finding{{ '' if n == 1 else 's' }}, most severe first.{% else %}No checks fired.{% endif %}</p>
+  </div>
+  <h1 id="headline">{{ headline }}</h1>
+  <p class="lede">
+    {%- if report.verdict == "fail" %}At least one high or medium finding. Each names a likely cause, the evidence behind it and a fix to try. It is not proof of the root cause.
+    {%- elif findings %}Only low or informational findings, listed below in case they matter to you.
+    {%- else %}None of the checks found a difference on this flow. That covers what the checks look for, not every way two sites can differ.{% endif -%}
+  </p>
+  {% if counts %}
+  <ul class="counts" aria-label="Findings by severity">
+    {% for sev, c in counts %}<li><span class="badge sev-{{ sev }}">{{ c }} {{ sev }}</span></li>{% endfor %}
   </ul>
   {% endif %}
+  <dl class="meta">
+    <div><dt>Local</dt><dd>{{ report.config.local_url }}</dd></div>
+    <div><dt>Live</dt><dd>{{ report.config.live_url }}</dd></div>
+    {% if report.config.expected_api_host %}<div><dt>Expected API host</dt><dd>{{ report.config.expected_api_host }}</dd></div>{% endif %}
+    <div><dt>Flow</dt><dd>{{ report.config.flow }}</dd></div>
+    <div><dt>Run at</dt><dd>{{ created }}</dd></div>
+    {% if demo == "none" %}<div><dt>Demo</dt><dd>both sides are the built-in good app</dd></div>
+    {% elif demo %}<div><dt>Demo</dt><dd>live side is the built-in {{ demo }} app</dd></div>{% endif %}
+  </dl>
+
+  {% if variants %}
+  <figure class="trace">
+    <figcaption>
+      <span class="trace-title">Requests in the order they were made</span>
+      Local on the upper lane, live below. A mark steps off the live lane when a finding cites that request, or when it failed or was made on one side only.
+    </figcaption>
+    {% for v in variants %}
+    <div class="trace-variant">
+      <p class="trace-label"><span class="trace-variant-name">Variant {{ v.name }}</span>
+        {% if not v.have_runs %}request data missing (run.json)
+        {% elif not v.trace.total %}no requests recorded
+        {% else %}{{ v.trace.total }} request{{ '' if v.trace.total == 1 else 's' }}, {{ v.trace.flagged }} flagged{% if v.trace.ids %}: <span class="mono">{{ v.trace.ids|join(', ') }}</span>{% endif %}{% endif %}
+      </p>
+      {% if v.trace.total %}
+      <div class="lanes" aria-hidden="true">
+        {% for side in ["local", "live"] %}
+        <div class="lane lane-{{ side }}">
+          <span class="lane-name">{{ side|capitalize }}</span>
+          <span class="lane-track"><span class="lane-rule"></span>
+          {%- for m in v.trace.marks if m[side] -%}
+            <span class="tick tick-{{ m.state }}" style="--x:{{ m.pos }}%;--t:{{ m.step }}"></span>
+          {%- endfor -%}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </figure>
+  {% endif %}
+</section>
+
+{% if diff is not none %}
+<section class="diff" id="retest" aria-labelledby="retest-h">
+  <h2 id="retest-h">Retest{% if compared_to %} against {{ compared_to }}{% endif %}</h2>
+  <div class="diff-groups">
+  {% for group, items in diff.items() %}
+  <div class="diff-group diff-group-{{ group|replace(' ', '-') }}">
+    <h3>{{ group|capitalize }} ({{ items|length }})</h3>
+    {% if items %}
+    <ul class="diff-list diff-{{ group|replace(' ', '-') }}">
+      {% for f in items %}
+      <li><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> <span class="diff-title">{{ f.title }}</span> <code>{{ f.check_id }}</code></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty">None.</p>{% endif %}
+  </div>
   {% endfor %}
+  </div>
 </section>
 {% endif %}
 
-<section class="findings" id="findings">
-  <h2>Findings ({{ findings|length }})</h2>
-  {% if not findings %}<p class="empty">No problems found. Nothing differed between local and live in the checks that ran.</p>{% endif %}
+<section class="findings" id="findings" aria-labelledby="findings-h">
+  <h2 id="findings-h">Findings ({{ n }})</h2>
+  {% if not findings %}<p class="empty">No problems found. None of the checks that ran saw a difference between local and live.</p>{% endif %}
   {% for f in findings %}
-  <article class="finding">
-    <h3>
+  <article class="finding finding-{{ f.severity }}" aria-labelledby="finding-{{ loop.index }}">
+    <div class="finding-rail">
       <span class="badge sev-{{ f.severity }}">{{ f.severity }}</span>
-      {{ f.title }}
-      <span class="check-id">{{ f.check_id }}</span>
-    </h3>
-    <p class="confidence">Confidence: {{ f.confidence }}</p>
-    <p class="summary">{{ f.summary }}</p>
-    {% if f.suggested_fix %}<p class="fix"><strong>Suggested fix:</strong> {{ f.suggested_fix }}</p>{% endif %}
-    {% if f.evidence %}
-    <details class="evidence">
-      <summary>Evidence ({{ f.evidence|length }})</summary>
-      <ul>
-        {% for e in f.evidence %}
-        <li><span class="side side-{{ e.side }}">{{ e.side }}</span> <em>{{ e.kind }}</em>: <span class="detail">{{ e.detail }}</span>{% if e.ref %} <code class="ref">{{ e.ref }}</code>{% endif %}</li>
-        {% endfor %}
-      </ul>
-    </details>
-    {% endif %}
+      <p class="confidence">Confidence: {{ f.confidence }}</p>
+    </div>
+    <div class="finding-body">
+      <h3 id="finding-{{ loop.index }}">{{ f.title }} <span class="check-id">{{ f.check_id }}</span></h3>
+      <p class="summary">{{ f.summary }}</p>
+      {% if f.suggested_fix %}<p class="fix"><strong>Suggested fix:</strong> {{ f.suggested_fix }}</p>{% endif %}
+      {% if f.evidence %}
+      <details class="evidence">
+        <summary>Evidence ({{ f.evidence|length }})</summary>
+        <ul>
+          {% for e in f.evidence %}
+          <li><span class="side side-{{ e.side }}">{{ e.side }}</span> <span class="kind">{{ e.kind }}</span> <span class="detail">{{ e.detail }}</span>{% if e.ref %} <code class="ref">{{ e.ref }}</code>{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endif %}
+    </div>
   </article>
   {% endfor %}
 </section>
 
 {% for v in variants %}
-<section class="variant" id="variant-{{ v.name }}">
-  <h2>Variant: {{ v.name }}</h2>
+{% set vi = loop.index %}
+<section class="variant" id="variant-{{ v.name }}" aria-labelledby="variant-h-{{ vi }}">
+  <h2 id="variant-h-{{ vi }}">Variant: {{ v.name }}</h2>
   <table class="run-summary">
-    <thead><tr><th></th><th>Local</th><th>Live</th></tr></thead>
+    <caption class="vh">How the flow ran on each side, variant {{ v.name }}</caption>
+    <thead><tr><td></td><th scope="col">Local</th><th scope="col">Live</th></tr></thead>
     <tbody>
-      <tr><th>Flow finished</th>{% for side in ["local", "live"] %}<td>{{ "yes" if v.summary[side].ok else "no: " ~ v.summary[side].failed_step }}</td>{% endfor %}</tr>
-      <tr><th>Requests</th>{% for side in ["local", "live"] %}<td>{{ v.summary[side].requests }}</td>{% endfor %}</tr>
-      <tr><th>Captured</th>{% for side in ["local", "live"] %}<td>{% for k, val in v.summary[side].captures.items() %}<div><strong>{{ k }}:</strong> {{ val }}</div>{% else %}none{% endfor %}</td>{% endfor %}</tr>
+      <tr><th scope="row">Flow finished</th>{% for side in ["local", "live"] %}<td data-label="{{ side|capitalize }}" class="{{ '' if v.summary[side].ok else 'bad' }}">{{ "yes" if v.summary[side].ok else "no: " ~ v.summary[side].failed_step }}</td>{% endfor %}</tr>
+      <tr><th scope="row">Requests</th>{% for side in ["local", "live"] %}<td data-label="{{ side|capitalize }}" class="num">{{ v.summary[side].requests }}</td>{% endfor %}</tr>
+      <tr><th scope="row">Captured</th>{% for side in ["local", "live"] %}<td data-label="{{ side|capitalize }}">{% for k, val in v.summary[side].captures.items() %}<div><span class="capture-key">{{ k }}</span> {{ val }}</div>{% else %}none{% endfor %}</td>{% endfor %}</tr>
     </tbody>
   </table>
 
@@ -82,23 +145,29 @@
   <p class="empty">run.json is missing for this variant, so the request table cannot be shown.</p>
   {% else %}
   <table class="requests">
-    <thead><tr><th>Method</th><th>Local URL</th><th>Local</th><th>Live URL</th><th>Live</th></tr></thead>
+    <caption class="vh">Requests in order, local beside live, variant {{ v.name }}</caption>
+    <thead><tr><th scope="col">#</th><th scope="col">Method</th><th scope="col">Local URL</th><th scope="col">Local</th><th scope="col"><span class="vh">Flag</span></th><th scope="col">Live URL</th><th scope="col">Live</th></tr></thead>
     <tbody>
       {% for row in v.rows %}
-      <tr>
-        {% set first = row.local or row.live %}
-        <td>{{ first.method }}</td>
+      {% set first = row.local or row.live %}
+      <tr class="req req-{{ row.state }}">
+        <td class="num">{{ loop.index }}</td>
+        <td class="method">{{ first.method }}</td>
         {% for r in [row.local, row.live] %}
+        {% set label = "Local" if loop.first else "Live" %}
         {% if r %}
-        <td class="url">{{ r.url }}</td>
+        <td class="url" data-label="{{ label }}">{{ r.url }}</td>
         <td class="status {{ 'bad' if (r.failure or (r.status and r.status >= 400)) else 'ok' }}">{{ r.failure or r.status }}{% if r.duration_ms is not none %} <span class="ms">{{ r.duration_ms|round|int }} ms</span>{% endif %}</td>
         {% else %}
-        <td class="url missing">not requested</td><td></td>
+        <td class="url missing" data-label="{{ label }}">not requested</td><td class="status"></td>
+        {% endif %}
+        {% if loop.first %}
+        <td class="flag">{% if row.state == "cited" %}<span class="flag-text">{{ row.cited|join(', ') }}</span>{% elif row.state == "differs" %}<span class="flag-text">failed on one side</span>{% elif row.state == "one-side" %}<span class="flag-text">one side only</span>{% endif %}</td>
         {% endif %}
         {% endfor %}
       </tr>
       {% else %}
-      <tr><td colspan="5">No requests recorded.</td></tr>
+      <tr><td colspan="7">No requests recorded.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -114,18 +183,25 @@
   {% endfor %}
 
   <h3>Screenshots</h3>
+  {% if v.shots.local or v.shots.live %}
   <div class="shots">
     {% for side in ["local", "live"] %}
+    <div class="shots-side">
     {% for s in v.shots[side] %}
     <figure>
-      <img src="{{ s.src }}" alt="{{ side }} {{ s.name }} screenshot, variant {{ v.name }}">
-      <figcaption>{{ side }}: {{ s.name }}</figcaption>
+      <a href="{{ s.src }}"><img src="{{ s.src }}" alt="{{ side }} {{ s.name }} screenshot, variant {{ v.name }}"></a>
+      <figcaption>{{ side }}: {{ s.name }} <span class="hint">(opens full size)</span></figcaption>
     </figure>
+    {% else %}
+    <p class="empty">No {{ side }} screenshot.</p>
     {% endfor %}
+    </div>
     {% endfor %}
   </div>
+  {% else %}<p class="empty">No screenshots were saved for this variant.</p>{% endif %}
 </section>
 {% endfor %}
 </main>
+{{ footer(version) }}
 </body>
 </html>

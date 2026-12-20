@@ -1,88 +1,199 @@
 /*
-LocalHostage report styles. This file is inlined into report.html, so the report is one file.
+LocalHostage page styles. base.css (tokens, shared parts) is inlined with report.css or index.css,
+so every page stays one file with no scripts and no network requests.
 
-Custom properties (set on :root, change these first)
-  --bg            page background
-  --fg            main text colour
-  --muted         secondary text (confidence, durations, captions)
-  --border        table and card borders
-  --card          background of findings and tables
-  --mono          monospace font stack (URLs, check ids, console text)
-  --sans          body font stack
-  --sev-high, --sev-medium, --sev-low, --sev-info   badge colours by severity
+Concept: one flow, two lanes. Local is the reference lane, live runs beside it, and the places
+where live steps off are what the pages are about.
+
+Colour roles (each colour means one thing; change the tokens, not the rules)
+  paper   --paper, --paper-2, --paper-3   page background, inset blocks, recessed rows
+  ink     --ink, --ink-2, --ink-3         text, rules, lanes, requests that matched
+  cobalt  --cobalt                        something you can act on: links, focus, open disclosures
+  signal  --signal, --signal-fill         live diverged: high/medium findings, fail verdict,
+                                          flagged requests, still-present and new retest items
+  --rule, --rule-strong                   hairlines that separate groups
+
+Older names kept for compatibility (they now point at the roles above)
+  --bg, --fg, --muted, --border, --card, --mono, --sans
+  --sev-high, --sev-medium, --sev-low, --sev-info   severity colours
   --pass, --fail  verdict colours
   --good, --bad   request status colours
 
-Class names used by the template
-  .page-header            top block: title, verdict, meta
-  .verdict                verdict banner; also .verdict-pass / .verdict-fail; .verdict-note is the line under it
-  .meta                   dl with URLs and time
-  section.diff            retest section; ul.diff-list with .diff-fixed, .diff-still-present, .diff-new
-  section.findings        all findings
-  article.finding         one finding; contains .badge, .check-id, .confidence, .summary, .fix
-  .badge                  severity pill; also .sev-high / .sev-medium / .sev-low / .sev-info
-  details.evidence        collapsible evidence; items use .side (.side-local / .side-live), .detail, .ref
-  section.variant         one block per flow variant
-  table.run-summary       local vs live run summary
-  table.requests          request table; cells .url, .url.missing, .status (.ok / .bad), .ms
-  details.problems        console errors and page errors
-  .shots                  screenshot grid; figure > img + figcaption
-  .empty                  "nothing to show" notes
+Type: --display (serif, statements only), --sans (interface), --mono (URLs, ids, statuses, numbers).
+
+Class names used by the templates
+  .masthead, .brand, .mark        top bar and the mark (two lanes, the lower one steps off)
+  .page-header                    verdict block: .verdict-line, h1, .lede, .counts, .meta
+  .verdict                        verdict stamp; also .verdict-pass / .verdict-fail; .verdict-note beside it
+  .meta                           dl with URLs and time
+  figure.trace                    request trace: .trace-variant, .lane-local / .lane-live, .tick-<state>
+  section.diff                    retest section; ul.diff-list with .diff-fixed, .diff-still-present, .diff-new
+  section.findings                all findings
+  article.finding                 one finding; contains .badge, .check-id, .confidence, .summary, .fix
+  .badge                          severity tag; also .sev-high / .sev-medium / .sev-low / .sev-info
+  details.evidence                collapsible evidence; items use .side (.side-local / .side-live), .detail, .ref
+  section.variant                 one block per flow variant
+  table.run-summary               local vs live run summary
+  table.requests                  request table; rows .req-<state>; cells .url, .url.missing, .status (.ok / .bad), .ms, .flag
+  details.problems                console errors and page errors
+  .shots                          screenshot pairs; figure > a > img + figcaption
+  table.runs                      runs index (index.css)
+  .site-footer, details.limits    footer and its limits disclosure
+  .empty                          "nothing to show" notes
+  .vh                             visually hidden, still read by screen readers
 */
 
 :root {
-  --bg: #fafafa;
-  --fg: #1c1c1c;
-  --muted: #666;
-  --border: #d4d4d4;
-  --card: #fff;
-  --mono: ui-monospace, Consolas, monospace;
-  --sans: system-ui, sans-serif;
-  --sev-high: #b3261e;
-  --sev-medium: #b45309;
-  --sev-low: #1d4ed8;
-  --sev-info: #666;
-  --pass: #15803d;
-  --fail: #b3261e;
-  --good: #15803d;
-  --bad: #b3261e;
+  color-scheme: light dark;
+  --paper: #eeede9;
+  --paper-2: #f7f6f3;
+  --paper-3: #e4e2dc;
+  --ink: #17181b;
+  --ink-2: #44464c;
+  --ink-3: #5c5e64;
+  --rule: #cfccc4;
+  --rule-strong: #8d8a83;
+  --cobalt: #1f44c8;
+  --signal: #b13a0b;
+  --signal-fill: #c2410c;
+  --on-signal: #ffffff;
+
+  --display: "Sitka Display", "Sitka Banner", "Iowan Old Style", Charter, "Bitstream Charter", "Source Serif 4", Cambria, Georgia, serif;
+  --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Cascadia Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --fs-0: 0.8125rem;
+  --fs-1: 0.9375rem;
+  --fs-2: 1.0625rem;
+  --fs-3: 1.375rem;
+  --fs-4: clamp(1.6rem, 1.25rem + 1.6vw, 2.25rem);
+  --fs-5: clamp(2.1rem, 1.35rem + 3.4vw, 4.1rem);
+
+  --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem; --s8: 4.5rem;
+  --page: 76rem;
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --measure: 66ch;
+  --radius: 2px;
+  --target: 2.75rem;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --t-fast: 160ms;
+  --t-mid: 240ms;
+
+  --bg: var(--paper);
+  --fg: var(--ink);
+  --muted: var(--ink-3);
+  --border: var(--rule);
+  --card: var(--paper-2);
+  --sev-high: var(--signal-fill);
+  --sev-medium: var(--signal);
+  --sev-low: var(--ink-2);
+  --sev-info: var(--ink-3);
+  --pass: var(--ink);
+  --fail: var(--signal);
+  --good: var(--ink-2);
+  --bad: var(--signal);
 }
 
-body { margin: 0 auto; max-width: 70rem; padding: 1rem; background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.45; }
-code, .url, .ref, .detail { font-family: var(--mono); font-size: 0.9em; overflow-wrap: anywhere; }
-h1, h2, h3 { line-height: 1.2; }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #141517;
+    --paper-2: #1c1d20;
+    --paper-3: #0e0f10;
+    --ink: #eceae4;
+    --ink-2: #c3c1bb;
+    --ink-3: #9d9b95;
+    --rule: #33353a;
+    --rule-strong: #5b5e64;
+    --cobalt: #93a8ff;
+    --signal: #ff8a52;
+    --signal-fill: #ff7a3d;
+    --on-signal: #141517;
+  }
+}
 
-.verdict { font-weight: bold; }
-.page-header > .verdict { display: block; padding: 0.5rem 1rem; border-left: 0.4rem solid currentColor; background: var(--card); font-size: 1.2rem; margin-bottom: 0.25rem; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 400 var(--fs-2)/1.55 var(--sans);
+  font-feature-settings: "kern", "tnum" 0;
+}
+h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+p, ul, ol, dl, figure { margin: 0; }
+code, .mono, .url, .ref, .detail { font-family: var(--mono); font-size: 0.88em; overflow-wrap: anywhere; }
+a { color: var(--cobalt); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 3px; }
+img { max-width: 100%; height: auto; display: block; }
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.empty { color: var(--muted); }
+
+.skip { position: absolute; left: var(--gutter); top: -4rem; padding: var(--s2) var(--s3); background: var(--ink); color: var(--paper); z-index: 2; }
+.skip:focus { top: var(--s2); }
+
+/* masthead */
+.masthead {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s4);
+  max-width: var(--page); margin: 0 auto; padding: var(--s4) var(--gutter);
+  border-bottom: 1px solid var(--rule);
+}
+.brand { display: inline-flex; align-items: center; gap: var(--s3); min-height: var(--target); color: var(--ink); text-decoration: none; }
+a.brand:hover .brand-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.brand-name { font: 600 var(--fs-2)/1 var(--sans); letter-spacing: 0.01em; }
+.mark { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; overflow: visible; }
+.mark-live { stroke: var(--signal-fill); }
+.masthead-run { color: var(--muted); font-size: var(--fs-1); }
+main { max-width: var(--page); margin: 0 auto; padding: 0 var(--gutter); }
+
+/* severity tags and verdict stamps: square, text first, colour second */
+.badge {
+  display: inline-block; padding: 0.1em 0.5em; border: 1px solid currentColor; border-radius: var(--radius);
+  font: 600 var(--fs-0)/1.4 var(--mono); letter-spacing: 0.02em; white-space: nowrap;
+}
+.sev-high { background: var(--sev-high); border-color: var(--sev-high); color: var(--on-signal); }
+.sev-medium { color: var(--sev-medium); }
+.sev-low { color: var(--sev-low); }
+.sev-info { color: var(--sev-info); border-style: dotted; }
 .verdict-pass { color: var(--pass); }
 .verdict-fail { color: var(--fail); }
-.verdict-note { color: var(--muted); margin: 0 0 1rem; }
-.findings > .empty { padding: 0.75rem 1rem; border: 1px dashed var(--border); background: var(--card); }
-.meta { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 1rem; }
-.meta dt { color: var(--muted); }
-.meta dd { margin: 0; font-family: var(--mono); overflow-wrap: anywhere; }
 
-.badge { display: inline-block; padding: 0 0.5rem; border-radius: 0.75rem; color: #fff; font-size: 0.8rem; text-transform: uppercase; }
-.sev-high { background: var(--sev-high); }
-.sev-medium { background: var(--sev-medium); }
-.sev-low { background: var(--sev-low); }
-.sev-info { background: var(--sev-info); }
+/* disclosures: the whole summary row is the target, the content opens below it */
+details > summary {
+  display: flex; align-items: center; gap: var(--s3); min-height: var(--target);
+  cursor: pointer; list-style: none; color: var(--ink);
+}
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before {
+  content: ""; flex: none; width: 0.45rem; height: 0.45rem; margin: 0 0.15rem;
+  border-right: 2px solid var(--cobalt); border-bottom: 2px solid var(--cobalt);
+  transform: rotate(-45deg); transition: transform var(--t-fast) var(--ease);
+}
+details[open] > summary::before { transform: rotate(45deg); }
+details > summary:hover { color: var(--cobalt); }
+details[open] > :not(summary) { animation: reveal var(--t-mid) var(--ease) both; }
+@keyframes reveal { from { opacity: 0; transform: translateY(-0.25rem); } }
 
-.finding { background: var(--card); border: 1px solid var(--border); padding: 0.5rem 1rem; margin-bottom: 1rem; }
-.check-id { font-family: var(--mono); font-size: 0.8rem; font-weight: normal; color: var(--muted); }
-.confidence { color: var(--muted); margin: 0; }
-.side { font-weight: bold; }
-.side-live { color: var(--sev-high); }
-.side-local { color: var(--sev-low); }
+/* footer */
+.site-footer {
+  max-width: var(--page); margin: var(--s8) auto 0; padding: var(--s6) var(--gutter) var(--s7);
+  border-top: 1px solid var(--rule-strong);
+  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s4) var(--s7);
+}
+.footer-statement { display: flex; gap: var(--s4); align-items: flex-start; }
+.footer-statement p { font: 400 var(--fs-3)/1.3 var(--display); max-width: 30ch; }
+.mark-footer { width: 2rem; height: 2rem; flex: none; margin-top: 0.2rem; }
+.footer-runtime { color: var(--muted); font-size: var(--fs-1); align-self: end; }
+.limits { grid-column: 1 / -1; border-top: 1px solid var(--rule); }
+.limits ul { margin: 0 0 var(--s4); padding-left: 1.25rem; max-width: var(--measure); color: var(--ink-2); }
+.limits li + li { margin-top: var(--s2); }
 
-table { border-collapse: collapse; width: 100%; background: var(--card); margin-bottom: 1rem; }
-th, td { border: 1px solid var(--border); padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
-.requests .missing { color: var(--muted); font-style: italic; }
-.status.ok { color: var(--good); }
-.status.bad { color: var(--bad); font-weight: bold; }
-.ms { color: var(--muted); font-weight: normal; }
+@media (max-width: 720px) {
+  .site-footer { grid-template-columns: minmax(0, 1fr); margin-top: var(--s7); }
+  .footer-statement p { font-size: var(--fs-2); }
+  .masthead-run { font-size: var(--fs-0); }
+}
 
-.shots { display: flex; flex-wrap: wrap; gap: 1rem; }
-.shots figure { margin: 0; flex: 1 1 18rem; }
-.shots img { max-width: 100%; border: 1px solid var(--border); }
-figcaption, .empty { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

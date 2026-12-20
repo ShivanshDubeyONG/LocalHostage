@@ -147,7 +147,7 @@ def test_real_run_report_renders_in_chromium(tmp_path: Path, capsys: pytest.Capt
             page.screenshot(path=str(shot), full_page=True)
         finally:
             browser.close()
-    assert heading == "LocalHostage report"
+    assert heading == "Live behaves differently from local."  # the h1 states what the run means
     assert widths and all(w > 0 for w in widths)  # every screenshot image actually loaded
     assert [m for m in messages if m[0] == "error"] == []
     assert page_errors == []
