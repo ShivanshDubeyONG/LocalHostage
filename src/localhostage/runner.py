@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import urljoin
 
 from playwright.sync_api import Error as PlaywrightError
-from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import Page, Response, sync_playwright
 
 from localhostage.capture import ConsoleRecord, Recorder, RequestRecord
 from localhostage.flow import Flow, Step, Variant, expand_steps
@@ -18,11 +18,15 @@ RUN_FILE = "run.json"
 
 @dataclass
 class StepResult:
-    index: int
+    index: int  # 0-based, as stored in run.json; messages show index + 1
     kind: str
     args: dict[str, str]
     ok: bool
     error: str = ""
+    # goto steps only: the main document's final status and URL, after redirects.
+    # Both have defaults so run.json files written before these fields still load.
+    status: int | None = None
+    final_url: str = ""
 
 
 @dataclass
@@ -46,22 +50,23 @@ def _first_line(e: Exception) -> str:
     return (str(e).strip().splitlines() or [type(e).__name__])[0]
 
 
-def _goto(page: Page, url: str) -> None:
+def _goto(page: Page, url: str) -> Response | None:
     # Chromium aborts a load with ERR_NETWORK_CHANGED when the OS reports a
     # network change (seen on Windows). It says nothing about the server, so retry once.
     try:
-        page.goto(url)
+        return page.goto(url)
     except PlaywrightError as e:
         if "ERR_NETWORK_CHANGED" not in str(e):
             raise
-        page.goto(url)
+        return page.goto(url)
 
 
-def _do_step(page: Page, step: Step, base_url: str, captures: dict[str, str]) -> None:
+def _do_step(page: Page, step: Step, base_url: str, captures: dict[str, str]) -> Response | None:
+    """Run one step. A goto returns the main document's response (the last one after redirects)."""
     a = step.args
     if step.kind == "goto":
         # urljoin leaves an absolute goto alone and puts "/x" on the url's origin
-        _goto(page, urljoin(base_url.rstrip("/") + "/", a["value"]))
+        return _goto(page, urljoin(base_url.rstrip("/") + "/", a["value"]))
     elif step.kind == "fill":
         page.fill(a["selector"], a["value"])
     elif step.kind == "click":
@@ -72,6 +77,19 @@ def _do_step(page: Page, step: Step, base_url: str, captures: dict[str, str]) ->
         captures[a["name"]] = page.inner_text(a["selector"]).strip()
     else:
         raise ValueError(f"Unknown step '{step.kind}'.")
+    return None
+
+
+def _goto_result(i: int, step: Step, response: Response | None) -> StepResult:
+    """A goto that got an answer records it. A 5xx answer is a server error page, so the step fails:
+    later steps would only wait on that page until they time out."""
+    result = StepResult(i, step.kind, step.args, True)
+    if response is not None:
+        result.status, result.final_url = response.status, response.url
+        if response.status >= 500:
+            result.ok = False
+            result.error = f"HTTP {response.status} from {response.url}"
+    return result
 
 
 def _screenshot(page: Page, out_dir: Path, name: str, run: Run) -> None:
@@ -132,12 +150,19 @@ def run_flow(
             recorder.attach(page)
             for i, step in enumerate(steps):
                 try:
-                    _do_step(page, step, url, run.captures)
+                    response = _do_step(page, step, url, run.captures)
                 except (PlaywrightError, ValueError) as e:
                     run.steps.append(StepResult(i, step.kind, step.args, False, _first_line(e)))
                     _screenshot(page, out, "failure", run)
                     break  # later steps depend on this one
-                run.steps.append(StepResult(i, step.kind, step.args, True))
+                if step.kind == "goto":
+                    result = _goto_result(i, step, response)
+                else:
+                    result = StepResult(i, step.kind, step.args, True)
+                run.steps.append(result)
+                if not result.ok:
+                    _screenshot(page, out, "failure", run)
+                    break  # a server error page: the steps after it depend on the real page
             _settle(page)
             _screenshot(page, out, "final", run)
             run.requests = recorder.requests
