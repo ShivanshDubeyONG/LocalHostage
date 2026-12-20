@@ -104,7 +104,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P7-T7 — README truth pass
   - Update the README for demo, init, check, retest, history, serve, and the gallery caveat (author-written, a regression suite). Keep "Known limits / future work" accurate. Run every command shown in the README and fix the README or the code if any fails.
   - Done when: every README command was run once with real output checked and the full test suite passes.
-- [ ] P7-T8 — Fresh-copy verification
+- [x] P7-T8 — Fresh-copy verification
   - Use Python (shutil) to copy the project into a folder named `.fvcopy` at the repo root, excluding venv, .venv, .fv, .fvcopy, .git, runs, .loop, __pycache__. Create a fresh venv at `.fv` (python -m venv .fv). Run these from the repo root using the venv's python by relative path (do not chain commands with && or ;): `.fv/Scripts/python -m pip install -e ".fvcopy[dev]"`, then `.fv/Scripts/python -m pytest -q .fvcopy/tests`, then `.fv/Scripts/localhostage demo` and `.fv/Scripts/localhostage demo --broken none`. When finished, remove .fv and .fvcopy with Python shutil.rmtree. Append a "FRESH COPY CHECK" section to PROGRESS.md with exact results.
   - Done when: in the fresh copy the full suite passes and both demo commands behave as in P7-T3, or the exact failure is recorded as BLOCKED with the reason.
 - [ ] P7-T9 — Fix the flaky 400px test

@@ -433,3 +433,19 @@ Earlier known (main venv, P7-T7): 347 passed. Weak points: report-clean-400 flak
 By hand: copy project, `python -m venv .fv`, `.fv/Scripts/python -m pip install -e ".[dev]"`, `.fv/Scripts/python -m pytest -q`, `.fv/Scripts/localhostage demo`.
 
 GATE P7-T8: tests pass, ticked=False, denials=4, cost=0.14778310000000003
+
+## FRESH COPY CHECK (sixth attempt, copy at .fvcopy, venv at .fv inside the repo)
+Copy: shutil.copytree to .fvcopy (excluded venv, .venv, .fv, .fvcopy, .git, runs, .loop, __pycache__). Venv: python -m venv .fv. Install: `.fv/Scripts/python -m pip install -e ".fvcopy[dev]"` succeeded (playwright 1.66.1, pytest 9.2.0, httpx 0.29.0, jinja2 3.1.6, pyyaml 6.0.5).
+Suite: `.fv/Scripts/python -m pytest -q .fvcopy/tests` -> 347 passed in 357.54s. Chromium was found; no missing-browser message appeared.
+`.fv/Scripts/localhostage demo`: exit 1, "1 finding.", [HIGH] wrong_api_host (live called localhost:54305, expected 127.0.0.1:54305), printed report.json and report.html paths.
+`.fv/Scripts/localhostage demo --broken none`: exit 0, "No findings.", printed report.json and report.html paths.
+Both match P7-T3. .fv and .fvcopy removed with shutil.rmtree.
+
+## P7-T8 (sixth attempt) — Fresh-copy verification — DONE
+Changed: PROGRESS.md, PLAN.md (P7-T8 ticked). No source changes.
+Tests: .fv/Scripts/python -m pytest -q .fvcopy/tests: 347 passed in 357.54s
+Verified by: ran both demo commands through the fresh venv's console script and checked exit codes (1 and 0) and output.
+Problems: none with the in-repo layout; no command was refused. Chromium came from the machine-wide Playwright cache, so a machine with no browser install is untested. Demo runs wrote to runs/ (gitignored). Confirmed afterwards that .fv and .fvcopy no longer exist.
+Next-risk: P7-T9 flaky 400px test can fail intermittently in the full suite.
+
+GATE P7-T8: tests pass, ticked=True, denials=1, cost=0.27384790000000003
