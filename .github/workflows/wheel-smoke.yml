@@ -1,0 +1,70 @@
+name: wheel smoke test
+
+# Builds the wheel, installs it into a fresh venv and runs the built-in demo apps
+# from outside the checkout. No secrets, no deploys, demo fixtures only.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheel:
+    name: wheel (${{ matrix.os }}, Python 3.11)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Build the wheel
+        run: python -m pip wheel . --no-deps --wheel-dir "$RUNNER_TEMP/dist"
+
+      - name: Install the wheel into a fresh venv
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          if [ "$RUNNER_OS" = "Windows" ]; then py="$RUNNER_TEMP/venv/Scripts/python.exe"; else py="$RUNNER_TEMP/venv/bin/python"; fi
+          echo "VENV_PY=$py" >> "$GITHUB_ENV"
+          # the exact file, not a name lookup, so pip cannot pick a same-named package from PyPI
+          wheel=$(python -c "import glob, os; print(*glob.glob(os.path.join(os.environ['RUNNER_TEMP'], 'dist', 'localhostage-*.whl')))")
+          echo "wheel: $wheel"
+          "$py" -m pip install --disable-pip-version-check "$wheel"
+
+      - name: Install Chromium
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            "$VENV_PY" -m playwright install --with-deps chromium
+          else
+            "$VENV_PY" -m playwright install chromium
+          fi
+
+      - name: Smoke test the installed wheel from outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir smoke
+          cd smoke
+          "$VENV_PY" -I "$GITHUB_WORKSPACE/.github/scripts/smoke_installed.py" "$RUNNER_TEMP/smoke/runs"
+
+      - name: Keep the demo reports if the smoke test failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-runs-${{ matrix.os }}
+          path: ${{ runner.temp }}/smoke/runs
+          if-no-files-found: ignore
