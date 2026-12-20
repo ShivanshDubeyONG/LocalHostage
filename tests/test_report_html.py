@@ -124,7 +124,7 @@ def test_real_run_report_renders_in_chromium(tmp_path: Path, capsys: pytest.Capt
         assert cli.main(["check", "--config", config, "--out", str(out)]) == 1
     assert "HTML report:" in capsys.readouterr().out
 
-    run_dir = next(out.iterdir())
+    run_dir = next(d for d in out.iterdir() if d.is_dir())  # runs/ also holds index.html; listing order differs by OS
     report = run_dir / "report.html"
     html = report.read_text(encoding="utf-8")
     assert "wrong_api_host" in html and "Verdict: fail" in html
