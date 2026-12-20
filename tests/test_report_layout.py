@@ -1,9 +1,10 @@
 """Renders real reports in Chromium at desktop and phone width and checks the layout."""
 import json
+import shutil
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import Error as PlaywrightError, Page, sync_playwright
 
 from localhostage.capture import RequestRecord
 from localhostage.check_cmd import run_config
@@ -79,19 +80,24 @@ def overflow(page: Page) -> tuple[int, int]:
 @pytest.mark.parametrize("width", WIDTHS)
 @pytest.mark.parametrize("kind", ["broken", "clean"])
 @pytest.mark.parametrize("page_name", ["report", "index"])
-def test_layout_has_no_overflow_or_console_errors(browser, runs: dict[str, Path], kind: str, width: int, page_name: str) -> None:
+def test_layout_has_no_overflow_or_console_errors(browser, runs: dict[str, Path], kind: str, width: int, page_name: str, tmp_path: Path) -> None:
     run_dir = runs[kind]
     target = run_dir / "report.html" if page_name == "report" else run_dir.parent / "index.html"
     SHOT_DIR.mkdir(exist_ok=True)
+    shot = SHOT_DIR / f"layout-{page_name}-{kind}-{width}.png"
     page, problems = open_page(browser, width, target)
     try:
         scroll_width, inner_width = overflow(page)
-        page.screenshot(path=str(SHOT_DIR / f"layout-{page_name}-{kind}-{width}.png"), full_page=True)
+        try:
+            page.screenshot(path=str(tmp_path / "shot.png"), full_page=True)
+        except PlaywrightError as e:
+            pytest.fail(f"screenshot failed for {page_name} {kind} at {width}px: {e}")
     finally:
         page.close()
-    assert problems == []
+    shutil.copyfile(tmp_path / "shot.png", shot)
+    assert problems == [], f"console or page errors for {page_name} {kind} at {width}px: {problems}"
     assert scroll_width <= inner_width, f"{page_name} {kind} overflows at {width}px: {scroll_width} > {inner_width}"
-    assert (SHOT_DIR / f"layout-{page_name}-{kind}-{width}.png").stat().st_size > 0
+    assert shot.stat().st_size > 0, f"empty screenshot {shot}"
 
 
 def test_verdict_banner_and_empty_state(runs: dict[str, Path]) -> None:

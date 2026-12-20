@@ -107,7 +107,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P7-T8 — Fresh-copy verification
   - Use Python (shutil) to copy the project into a folder named `.fvcopy` at the repo root, excluding venv, .venv, .fv, .fvcopy, .git, runs, .loop, __pycache__. Create a fresh venv at `.fv` (python -m venv .fv). Run these from the repo root using the venv's python by relative path (do not chain commands with && or ;): `.fv/Scripts/python -m pip install -e ".fvcopy[dev]"`, then `.fv/Scripts/python -m pytest -q .fvcopy/tests`, then `.fv/Scripts/localhostage demo` and `.fv/Scripts/localhostage demo --broken none`. When finished, remove .fv and .fvcopy with Python shutil.rmtree. Append a "FRESH COPY CHECK" section to PROGRESS.md with exact results.
   - Done when: in the fresh copy the full suite passes and both demo commands behave as in P7-T3, or the exact failure is recorded as BLOCKED with the reason.
-- [ ] P7-T9 — Fix the flaky 400px test
+- [x] P7-T9 — Fix the flaky 400px test
   - The clean-report test at 400px width is flaky. Reproduce it by running that test at least 15 times in a Python loop (subprocess). Find the real cause (for example measuring layout before fonts, images or styles have settled) and fix it with a proper wait on a real condition, not by adding a blind sleep or loosening the assertion. Then prove it.
   - Done when: that test passes 20 times in a row, and the full suite still passes.
 - [ ] P7-T10 — retest on demo runs
