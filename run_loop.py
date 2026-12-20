@@ -36,6 +36,7 @@ EXECUTOR_ALLOWED = [
     "Read", "Edit", "Write", "Glob", "Grep",
     "Bash(python *)", "Bash(python3 *)", "Bash(py *)", "Bash(pip *)",
     "Bash(venv/Scripts/python*)", "Bash(venv/Scripts/pip*)", "Bash(venv/Scripts/pytest*)",
+    "Bash(.fv/Scripts/*)", "Bash(./.fv/Scripts/*)", "Bash(.fv\\Scripts\\*)",
     "Bash(venv/Scripts/localhostage*)", "Bash(./venv/Scripts/*)",
     "Bash(venv\\Scripts\\python*)", "Bash(venv\\Scripts\\pip*)",
     "Bash(.venv/Scripts/python*)", "Bash(.venv/bin/python*)", "Bash(venv/bin/python*)",

@@ -9,3 +9,5 @@ runs/
 build/
 dist/
 .pytest_cache/
+.fv/
+.fvcopy/
