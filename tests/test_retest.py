@@ -94,6 +94,53 @@ def test_retest_report_with_damaged_config_exits_2(tmp_path: Path, capsys: pytes
     assert "damaged" in capsys.readouterr().err
 
 
+def test_old_report_without_demo_field_still_loads(tmp_path: Path) -> None:
+    from localhostage.runs import load_report
+    run = make_run(tmp_path, "20260101-100000", [])
+    assert "demo" not in load_report(str(run))
+
+
+def test_ports_are_ignored_only_for_demo_runs() -> None:
+    a = finding("wrong_api_host", "http://localhost:1111/answer?q=x")
+    b = finding("wrong_api_host", "http://localhost:2222/answer?q=x")
+    assert len(diff_findings([a], [b])["still present"]) == 0
+    assert len(diff_findings([a], [b], ignore_ports=True)["still present"]) == 1
+
+
+def test_build_report_records_demo_only_when_given() -> None:
+    from datetime import datetime
+    from localhostage.config import Config
+    from localhostage.report import build_report
+    cfg = Config(local_url="http://a", live_url="http://b", flow="f.yaml")
+    assert "demo" not in build_report(cfg, [], [], datetime.now())
+    assert build_report(cfg, [], [], datetime.now(), "wrong_host")["demo"] == {"broken": "wrong_host"}
+
+
+def test_retest_demo_run_with_unknown_app_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    run = make_run(tmp_path, "20260101-100000", [])
+    data = json.loads((run / "report.json").read_text(encoding="utf-8"))
+    data["demo"] = {"broken": "nope"}
+    (run / "report.json").write_text(json.dumps(data), encoding="utf-8")
+    assert cli.main(["retest", str(run)]) == 2
+    assert "nope" in capsys.readouterr().err
+
+
+@pytest.mark.browser
+def test_retest_after_demo_wrong_host_still_present(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    out = tmp_path / "runs"
+    assert cli.main(["demo", "--broken", "wrong_host", "--out", str(out)]) == 1
+    capsys.readouterr()
+    first = json.loads(next(out.glob("*/report.json")).read_text(encoding="utf-8"))
+    assert first["demo"] == {"broken": "wrong_host"}
+
+    assert cli.main(["retest", "--out", str(out)]) == 1
+    text = capsys.readouterr().out
+    still = text.split("Still present (")[1].split("New (")[0]
+    assert "wrong_api_host" in still
+    assert "Fixed (0)" in text and "New (0)" in text
+    assert len(list(out.glob("*/report.json"))) == 2
+
+
 class SwitchableApiHandler(GoodApiHandler):
     """Fails every request with a 500 while `broken` is set, like good otherwise."""
 

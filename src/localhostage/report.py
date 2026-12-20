@@ -45,8 +45,10 @@ def _run_summary(run: Run) -> dict[str, Any]:
     }
 
 
-def build_report(config: Config, findings: list[Finding], pairs: list[RunPair], created: datetime) -> dict[str, Any]:
-    return {
+def build_report(
+    config: Config, findings: list[Finding], pairs: list[RunPair], created: datetime, demo: str | None = None
+) -> dict[str, Any]:
+    report = {
         "created": created.isoformat(timespec="seconds"),
         "verdict": "fail" if has_serious(findings) else "pass",
         "config": asdict(config),
@@ -56,6 +58,10 @@ def build_report(config: Config, findings: list[Finding], pairs: list[RunPair], 
             for p in pairs
         ],
     }
+    if demo:
+        # retest needs this: the demo servers are gone, so it starts them again
+        report["demo"] = {"broken": demo}
+    return report
 
 
 def write_report(report: dict[str, Any], run_dir: str | Path) -> Path:

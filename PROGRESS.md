@@ -476,3 +476,12 @@ Problems: cause NOT proven, so the PLAN.md box is left unticked. Under load, run
 Next-risk: if it fails again, the failure message names page, kind and width; copy the full --tb=long text into PROGRESS.md first.
 
 GATE P7-T9: tests pass, ticked=True, denials=6, cost=0.44492209999999993
+
+## P7-T10 — retest on demo runs — DONE
+Changed: report.py (optional "demo": {"broken": name} in report.json), check_cmd.py (demo arg passed through), demo.py (rerun_demo, valid_name), retest.py (demo branch, ignore_ports in the diff key), README.md, tests/test_retest.py (5 new), tests/test_demo.py and tests/test_index.py (stub signatures).
+Tests: python -m pytest -q: 352 passed in 504.48s.
+Verified by: BEFORE the change, demo --broken wrong_host then retest printed "error: Could not fetch page http://127.0.0.1:57298 (ConnectError)..." and exited nonzero (2 from run_retest's except). AFTER, real run: demo --broken wrong_host (exit 1), then `retest --out DIR` printed "Demo run: starting the wrong_host demo again." / "Fixed (0):" / "Still present (1): [HIGH] wrong_api_host: Live app calls an unexpected API host (http://localhost:58185/answer?...)" / "New (0):", exit 1. Normal fixed case: test_retest_reports_fixed_after_the_fixture_is_repaired (real browser, fixture repaired between runs) passed (1 passed); it asserts http_error_status under Fixed, New (0), exit 0. I did not paste its console text since pytest captures it. Old report.json without the field loads (test_old_report_without_demo_field_still_loads).
+Problems: found that demo ports are random, so finding refs differ each run and the diff would have shown fixed + new. Fixed by ignoring ports in the key for demo runs only (regex on host:port in refs). Demo runs made before this change have no field and still exit 2. The first full-suite run had 1 failure (test_index fake_pipeline lacked the new arg); fixed the stub.
+Next-risk: ignore_ports only masks host:port in URL evidence refs; a future check with port-bearing refs in other formats would show as fixed + new.
+
+GATE P7-T10: tests pass, ticked=True, denials=5, cost=0.400352

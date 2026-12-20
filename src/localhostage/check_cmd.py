@@ -33,7 +33,7 @@ DEFAULT_TIMEOUT_S = 10.0
 
 
 def run_pipeline(
-    cfg: Config, out_dir: str, config_path: str = "", timeout_s: float = DEFAULT_TIMEOUT_S
+    cfg: Config, out_dir: str, config_path: str = "", timeout_s: float = DEFAULT_TIMEOUT_S, demo: str | None = None
 ) -> tuple[list[Finding], dict[str, Any], Path]:
     """Scan, run the flow on both sides, run the checks and write a new run folder."""
     flow_file = _flow_path(cfg.flow, config_path)
@@ -50,14 +50,16 @@ def run_pipeline(
     if not has_serious(findings):
         # a step that failed because of a finding already reported (a 500, say) is not listed twice
         findings = sort_findings(findings + step_failure_findings(pairs))
-    report = build_report(cfg, findings, pairs, started)
+    report = build_report(cfg, findings, pairs, started, demo)
     return findings, report, write_report(report, target)
 
 
-def run_config(cfg: Config, out_dir: str, config_path: str = "", timeout_s: float = DEFAULT_TIMEOUT_S) -> int:
+def run_config(
+    cfg: Config, out_dir: str, config_path: str = "", timeout_s: float = DEFAULT_TIMEOUT_S, demo: str | None = None
+) -> int:
     """Run the full check for a loaded config; shared by `check` and `demo`."""
     try:
-        findings, report, report_path = run_pipeline(cfg, out_dir, config_path, timeout_s)
+        findings, report, report_path = run_pipeline(cfg, out_dir, config_path, timeout_s, demo)
         write_html_report(report, report_path.parent)
         write_index(report_path.parent.parent)
     except (FlowError, ScanError, CheckError, OSError) as e:

@@ -28,7 +28,7 @@ localhostage demo
 
 This starts two tiny built-in apps on 127.0.0.1, uses the working one as "local" and a broken one as "live", runs the flow on both and prints the findings. The default broken app is `wrong_host`, which gives one high finding (`wrong_api_host`) and exit code 1. Other choices: `--broken localhost_baked`, `same_answer`, `cors_missing`, `http_500`, `undefined_url`, or `--broken none` (no bug, prints `No findings.`, exit code 0). An unknown name exits with code 2 and lists the valid ones. Results go under `runs` (`--out DIR` to change).
 
-The demo servers stop when the command ends, so `localhostage retest` on a demo run cannot reach them and exits with code 2. Use `history` and `serve` to look at demo runs.
+The demo servers stop when the command ends. The run's `report.json` records that it was a demo and which broken app it used, so `localhostage retest` on a demo run starts the same demo again and prints the fixed / still present / new diff. The built-in apps never change, so a demo retest shows the finding as still present. The servers get new random ports each time, so for demo runs the diff ignores port numbers. Runs made before this field existed are retested the normal way and exit with code 2 because their servers are gone.
 
 ## Quick start
 

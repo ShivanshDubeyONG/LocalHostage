@@ -66,7 +66,7 @@ def test_demo_broken_none_exits_0(tmp_path: Path) -> None:
 def test_servers_stop_when_the_check_fails(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     seen: list[str] = []
 
-    def boom(cfg: demo.Config, out_dir: str) -> int:
+    def boom(cfg: demo.Config, out_dir: str, **kwargs: object) -> int:
         seen.append(cfg.local_url)
         raise RuntimeError("boom")
 

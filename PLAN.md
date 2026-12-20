@@ -110,7 +110,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P7-T9 — Fix the flaky 400px test
   - The clean-report test at 400px width is flaky. Reproduce it by running that test at least 15 times in a Python loop (subprocess). Find the real cause (for example measuring layout before fonts, images or styles have settled) and fix it with a proper wait on a real condition, not by adding a blind sleep or loosening the assertion. Then prove it.
   - Done when: that test passes 20 times in a row, and the full suite still passes.
-- [ ] P7-T10 — retest on demo runs
+- [x] P7-T10 — retest on demo runs
   - `retest` on a run made by `demo` currently exits 2 because the demo servers are gone. Make `demo` store in report.json that it was a demo run and which broken app it used, and make `retest` on such a run re-run the same demo and print the fixed / still present / new diff. Keep the normal retest path unchanged. Update the README text for this.
   - Done when: tests cover retest after `demo --broken wrong_host` (finding still present) and show the normal fixed case still works; run both for real and show the output in your report.
 - [ ] P7-T11 — Final genuine audit

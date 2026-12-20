@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
-from localhostage.check_cmd import run_config
+from localhostage.check_cmd import run_config, run_pipeline
 from localhostage.config import Config
 from localhostage.demo_apps.harness import running_app
 
@@ -37,14 +38,30 @@ def demo_config(live_app: str, local_url: str, live_url: str, live_api: str) -> 
     )
 
 
+def valid_name(broken: str) -> bool:
+    return broken == NONE or broken in BROKEN
+
+
+def unknown_name_message(broken: str) -> str:
+    names = ", ".join([*BROKEN, NONE])
+    return f"unknown demo app {broken!r}. Valid names: {names}."
+
+
+def rerun_demo(broken: str, out_dir: str) -> tuple[list[Any], dict[str, Any], Path]:
+    """Start the demo servers again and run the pipeline once; used by retest."""
+    live_app = "good" if broken == NONE else broken
+    with running_app("good") as local, running_app(live_app) as live:
+        cfg = demo_config(live_app, local.frontend, live.frontend, live.api)
+        return run_pipeline(cfg, out_dir, demo=broken)
+
+
 def run_demo(broken: str, out_dir: str) -> int:
     live_app = "good" if broken == NONE else broken
-    if live_app != "good" and live_app not in BROKEN:
-        names = ", ".join([*BROKEN, NONE])
-        print(f"error: unknown demo app {broken!r}. Valid names: {names}.", file=sys.stderr)
+    if not valid_name(broken):
+        print(f"error: {unknown_name_message(broken)}", file=sys.stderr)
         return 2
     print(f"Demo: local = good app, live = {live_app} app")
     # both servers stop when the block ends, also if the check raises
     with running_app("good") as local, running_app(live_app) as live:
         cfg = demo_config(live_app, local.frontend, live.frontend, live.api)
-        return run_config(cfg, out_dir)
+        return run_config(cfg, out_dir, demo=broken)
