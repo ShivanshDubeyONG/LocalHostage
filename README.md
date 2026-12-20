@@ -1,38 +1,30 @@
 # LocalHostage
 
-LocalHostage runs the same browser flow against your localhost app and your deployed app, then reports where the two behave differently, with evidence (failing requests, response bodies, screenshots).
+LocalHostage runs the same browser flow against your localhost app and your deployed app and reports where the deployed one behaves differently, with the evidence: failing requests, response bodies, page statuses and screenshots.
 
-The usual case it targets: the app works on localhost, but after deploying the frontend calls the wrong API host, a bundle still contains a localhost URL, a request returns 500 or is blocked by CORS, or the live app ignores the user's input.
+The usual case it targets: the app works on localhost, but after deploying the frontend calls the wrong API host, a bundle still contains a localhost URL, a page or request returns 500 or is blocked by CORS, or the live app ignores the user's input.
 
-## Install
+## Try the demo
 
-Needs Python 3.11 or newer.
+Needs Python 3.11 or newer. I have only run it on Windows 11.
 
 ```
+git clone https://github.com/ShivanshDubeyONG/LocalHostage
+cd LocalHostage
 python -m venv venv
-venv\Scripts\activate        # Windows (on macOS/Linux: source venv/bin/activate)
+venv\Scripts\activate        # macOS/Linux: source venv/bin/activate
 pip install -e ".[dev]"
 python -m playwright install chromium
-python -m pytest -q
-```
-
-The Chromium download is needed for `check`, `retest`, `demo` and the tests marked `browser`. To skip the browser tests: `python -m pytest -q -m "not browser"`.
-
-Check the install with `localhostage --version`.
-
-## Try it without setup
-
-```
 localhostage demo
 ```
 
-This starts two tiny built-in apps on 127.0.0.1, uses the working one as "local" and a broken one as "live", runs the flow on both and prints the findings. The default broken app is `wrong_host`, which gives one high finding (`wrong_api_host`) and exit code 1. Other choices: `--broken localhost_baked`, `same_answer`, `cors_missing`, `http_500`, `undefined_url`, or `--broken none` (no bug, prints `No findings.`, exit code 0). An unknown name exits with code 2 and lists the valid ones. Results go under `runs` (`--out DIR` to change).
+`localhostage demo` starts two tiny built-in apps on 127.0.0.1, uses a working one as "local" and a broken one as "live", runs a flow on both and prints the findings. The default broken app calls the wrong API host, so you get one high `wrong_api_host` finding and exit code 1. `localhostage demo --broken none` uses two working apps: `No findings.`, exit code 0. Each run writes `runs/<timestamp>/report.json` and `report.html`; open the HTML file in a browser, or run `localhostage serve` and go to http://127.0.0.1:8000/.
 
-The demo servers stop when the command ends. The run's `report.json` records that it was a demo and which broken app it used, so `localhostage retest` on a demo run starts the same demo again and prints the fixed / still present / new diff. The built-in apps never change, so a demo retest shows the finding as still present. The servers get new random ports each time, so for demo runs the diff ignores port numbers. Runs made before this field existed are retested the normal way and exit with code 2 because their servers are gone.
+More demo options: `--broken localhost_baked`, `same_answer`, `cors_missing`, `http_500` or `undefined_url`. An unknown name exits with code 2 and lists the valid ones. `--out DIR` changes the runs folder. The demo servers stop when the command ends. The run's `report.json` records which demo app it used, so `localhostage retest` on a demo run starts the same demo again; the built-in apps never change, so the finding shows as still present. The servers get new random ports each time, so for demo runs the diff ignores port numbers. Demo runs made before this field existed are retested the normal way and exit with code 2 because their servers are gone.
 
-## Quick start
+## Check your own app
 
-For your own app, `localhostage init` writes a starter `localhostage.yaml` and `flows/example.flow.yaml` into the current folder. It refuses to overwrite either file (exit code 2, nothing written) and prints the next steps. The repo also has `localhostage.example.yaml` and `flows/example.flow.yaml`; the steps below use those. The flow opens `/`, types a question into `#q`, clicks `#ask`, waits for `#answer` and captures its text, once per variant. The selectors `#q`, `#ask` and `#answer` match the gallery apps, not your app, so edit them in the flow file (this also applies to the file `init` writes).
+`localhostage init` writes a starter `localhostage.yaml` and `flows/example.flow.yaml` into the current folder. It refuses to overwrite either file (exit code 2, nothing written) and prints the next steps. The repo also has `localhostage.example.yaml` and `flows/example.flow.yaml`; the steps below use those. The flow opens `/`, types a question into `#q`, clicks `#ask`, waits for `#answer` and captures its text, once per variant. The selectors `#q`, `#ask` and `#answer` match the demo apps, not your app, so edit them in the flow file (this also applies to the file `init` writes).
 
 1. Copy the config and edit it:
 
@@ -76,7 +68,7 @@ For your own app, `localhostage init` writes a starter `localhostage.yaml` and `
    localhostage retest
    ```
 
-   which prints `Fixed`, `Not verified`, `Still present` and `New` lists.
+   which prints `Fixed`, `Not verified`, `Still present` and `New` lists. The exit code comes only from the new run's findings, so a retest can exit 0 and still list a page error under `Not verified`: the page no longer returns a 5xx, but the rerun did not show it loading at the same place (for example it now redirects somewhere else, or an earlier step failed). Read that list before you call the bug fixed.
 
 5. Look at past runs:
 
@@ -86,6 +78,36 @@ For your own app, `localhostage init` writes a starter `localhostage.yaml` and `
    ```
 
    then open http://127.0.0.1:8000/ in a browser.
+
+To run the tests: `python -m pytest -q`. The tests marked `browser` need the Chromium download; to skip them: `python -m pytest -q -m "not browser"`.
+
+## A real run: StayGrid
+
+StayGrid is my own Django app, deployed on Render. On 20 Dec 2026 I ran LocalHostage against it with a flow that does two hotel searches (two cities, as two variants): open the `/hotels/` search page, wait for the heading and the results count, and capture both. Locally both searches returned HTTP 200 and showed 11 and 6 results. On the deployed site both search pages returned HTTP 500.
+
+- Before (commit `8addfc3`, `--timeout 60`): the report had two high `flow_step_failed` findings, "step 4 (wait_for .results-count strong) failed on live: Page.wait_for_selector: Timeout 60000ms exceeded", after each search waited the full 60 seconds. It also compared the live error page's heading, "Server Error (500)", with the local results heading as an info `output_differs_from_local` finding. The 500 itself was not a finding, and the run summary called the failed step "step 3" while the finding said "step 4".
+- After (commit `5cd1ed2`, same config and flow, same day): two high `document_http_error` findings, "The page returned HTTP 500 on live but HTTP 200 on local", each naming the search, step 1 (the `goto`), both URLs and both statuses. The live side stopped at that `goto` instead of waiting for a selector on the error page, and there was no timeout or output-difference finding. Both runs exited with code 1.
+
+![Redacted copy of a real LocalHostage report: a high document_http_error finding, "The page returned HTTP 500 on live but HTTP 200 on local", with evidence lines for live (document returned HTTP 500) and local (document returned HTTP 200). Hosts and search inputs are replaced with placeholders.](docs/images/staygrid-document-500-redacted.png)
+
+*Redacted real run: one of the two findings from the "after" report. Hosts, search inputs and variant names are replaced with placeholders; the statuses and the finding text are as reported.*
+
+What this does not show: I do not know why the deployed search returns 500. The deployed service's logs were not checked, so the root cause is unknown, and no fix to StayGrid was made or tested. It shows LocalHostage pointing at the failing page request, not finding the bug.
+
+## Why I built it
+
+My SecondLook project (a Vite frontend with a FastAPI backend) worked on localhost. Deployed, the site loaded and accepted questions, but every question got the same answer. It could have been a wrong backend URL, old backend code or a fallback mode, and I had no quick way to tell which. I never found out what the cause was. LocalHostage is the tool I wanted then; I have not shown that it would have found that bug.
+
+## Tested install: Windows wheel
+
+LocalHostage is not on PyPI. On 21 Dec 2026 I built a wheel from commit `89f8ec0` (`pip wheel . --no-deps` on a `git archive` export of that commit), installed `localhostage-0.1.0-py3-none-any.whl` with a plain `pip install` into a fresh Python 3.11.9 venv outside the checkout on Windows 11, and installed Chromium with `python -m playwright install chromium` into a separate folder. Run from outside the checkout, `localhostage` was imported from that venv's site-packages, and:
+
+- `localhostage --version` printed `localhostage 0.1.0`.
+- `localhostage demo --broken none` printed `No findings.` and exited 0.
+- `localhostage demo --broken wrong_host` reported one high `wrong_api_host` and exited 1.
+- `localhostage retest` on that run listed `wrong_api_host` as still present and exited 1.
+
+All three `report.json` files parsed, and the runs index and the three reports rendered in Chromium with their bundled CSS. Not tested: macOS or Linux, other Python versions, a wheel built from a later commit.
 
 ## Commands
 
@@ -128,7 +150,7 @@ Keys, as in `localhostage.example.yaml`:
 - `masks`: extra regexes blanked out before outputs are compared.
 - `fallback_signal`: optional. See the limits below.
 
-## Gallery
+## Gallery (regression coverage)
 
 `src/localhostage/demo_apps/` holds a small set of tiny apps, each with one known deployment bug, and `tests/test_gallery.py` checks that LocalHostage reports the bug: wrong API host, localhost baked into a bundle, live app that ignores the input, `undefined` in a URL, HTTP 500, and missing CORS headers. A `good` app should produce no medium or high findings.
 
@@ -149,5 +171,5 @@ I wrote these apps myself, after writing the checks, so this is a regression sui
 - Report pages. The report and the runs index are static HTML with no scripts. They follow the system light or dark setting (there is no toggle, since that would need a script) and play a short load animation every time a page opens, not once per session. The request trace marks requests that a finding cites, or that failed or ran on one side only; it does not compare response bodies. Redirects are followed but are not shown in the report. A non-HTML local page shows up as a failed-step finding, not a dedicated message.
 - The flow that `init` writes uses the same selectors as the gallery (`#q`, `#ask`, `#answer`), not your app's. You have to change them.
 - One layout test (`report-clean-400`) failed once in a full run. The cause was never found and it did not fail again; I suspect a transient Chromium/Windows error but cannot prove it.
-- `--timeout` cannot be passed to `retest` or `demo`; `retest` reuses the original run's timeout. The package data (templates, CSS) is declared in `pyproject.toml`, but a built wheel was not tested; development use is via `pip install -e`.
+- `--timeout` cannot be passed to `retest` or `demo`; `retest` reuses the original run's timeout. The only packaged install that has been tested is the Windows wheel described above; development use is via `pip install -e`.
 - `serve` is a development convenience, not a hardened server.
