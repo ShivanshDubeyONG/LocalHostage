@@ -76,7 +76,7 @@ For your own app, `localhostage init` writes a starter `localhostage.yaml` and `
    localhostage retest
    ```
 
-   which prints `Fixed`, `Still present` and `New` lists.
+   which prints `Fixed`, `Not verified`, `Still present` and `New` lists.
 
 5. Look at past runs:
 
@@ -107,7 +107,7 @@ A `goto` step records the page's final HTTP status and URL, the time the respons
 | `localhostage check [--config FILE] [--out DIR] [--timeout SECONDS]` | Runs the flow on local and live in Chromium and runs all checks (wrong API host, `undefined` in URLs, HTTP errors, failed requests, mixed content, CORS, slow responses, same output for different inputs, fallback signal, output differing from local). Writes `report.json` and `report.html` under `DIR/<timestamp>/`. |
 | `localhostage demo [--broken NAME] [--out DIR]` | Runs the check on built-in apps, no setup. See "Try it without setup". |
 | `localhostage init` | Writes `localhostage.yaml` and `flows/example.flow.yaml` into the current folder; refuses to overwrite. |
-| `localhostage retest [RUN_DIR] [--out DIR]` | Reruns a past run with the config, flow and timeout it used, and prints what is fixed, still present and new. With no `RUN_DIR` it uses the latest run in `runs`. The new run is written beside the old one unless `--out` is given. |
+| `localhostage retest [RUN_DIR] [--out DIR]` | Reruns a past run with the config, flow and timeout it used, and prints what is fixed, not verified (see the limits below), still present and new. With no `RUN_DIR` it uses the latest run in `runs`. The new run is written beside the old one unless `--out` is given. |
 | `localhostage history [--out DIR]` | Lists past runs with date, verdict and finding counts. |
 | `localhostage serve [--port PORT] [--out DIR]` | Serves the runs folder as a small website (index of runs, each report, screenshots). Binds to 127.0.0.1 only. Default port 8000. Stop with Ctrl+C. The pages can also be opened straight from disk: `runs/index.html`, and each `report.html` from its run folder (its screenshots are the image files beside it). |
 
@@ -144,7 +144,7 @@ I wrote these apps myself, after writing the checks, so this is a regression sui
 - Recorder. Flows are written by hand in YAML. There is no recorder.
 - CI. There is no GitHub Action or CI integration. Run it by hand.
 - Remote deploy only partly tested. The wrong-host case in the gallery is simulated by reaching the same server as `localhost` instead of `127.0.0.1`, not a truly separate server.
-- Retest diff. It matches findings by check id and the URLs/files in the evidence. A finding that moves to another URL shows as fixed plus new. The diff is shown in the console and baked into the retest's `report.html`, not stored in `report.json`.
+- Retest diff. It matches findings by check id and the URLs/files in the evidence. A finding that moves to another URL shows as fixed plus new. The two document HTTP checks (`document_http_error`, `document_http_error_both`) are matched by check id, variant and step instead, so two variants whose goto lands on the same URL stay separate, and a new request id or time never changes the match. When one of them disappears, `retest` calls it fixed only if it replayed the saved flow and both sides reached that same step and got a 2xx at the same final URL as before. Otherwise it is listed as "not verified" with the reason: an earlier step failed, the page redirected somewhere else, it got a non-2xx status, or the old run has no saved flow or no variant and step on the finding (made by an older version). Other checks still count as fixed as soon as they are gone. Exit codes do not depend on the diff. The diff is shown in the console and baked into the retest's `report.html`, not stored in `report.json`.
 - Runs index. Any subfolder of the runs folder is listed; one without a valid `report.json` shows "no valid report.json".
 - Report pages. The report and the runs index are static HTML with no scripts. They follow the system light or dark setting (there is no toggle, since that would need a script) and play a short load animation every time a page opens, not once per session. The request trace marks requests that a finding cites, or that failed or ran on one side only; it does not compare response bodies. Redirects are followed but are not shown in the report. A non-HTML local page shows up as a failed-step finding, not a dedicated message.
 - The flow that `init` writes uses the same selectors as the gallery (`#q`, `#ask`, `#answer`), not your app's. You have to change them.

@@ -10,43 +10,62 @@ from localhostage.config import ConfigError, config_from_dict
 from localhostage.demo import rerun_demo, unknown_name_message, valid_name
 from localhostage.flow import FlowError
 from localhostage.index_html import write_index
+from localhostage.recovery import DOCUMENT_CHECKS, document_identity, verify_fixed
 from localhostage.replay import REPLAY_FILE, load_replay
 from localhostage.report import has_serious
 from localhostage.report_html import HTML_FILE, write_html_report
 from localhostage.runs import RunsError, list_run_dirs, load_report
 from localhostage.scanner import ScanError
 
-Key = tuple[str, tuple[str, ...]]
+Key = tuple[Any, ...]
 
 
-def finding_key(f: dict[str, Any], ignore_ports: bool = False) -> Key:
-    """check_id plus the urls/files in its evidence.
-
-    Evidence text is left out on purpose: it holds timings and output text that change between runs.
-    ignore_ports is for demo runs, where the servers get new random ports every time.
-    """
+def _refs_key(f: dict[str, Any], ignore_ports: bool) -> Key:
     refs = {e.get("ref", "") for e in f.get("evidence", []) if e.get("ref")}
     if ignore_ports:
         refs = {re.sub(r"(?<=://)([^/:?#]+):\d+", r"\1:PORT", r) for r in refs}
     return (f["check_id"], tuple(sorted(refs)))
 
 
+def finding_key(f: dict[str, Any], ignore_ports: bool = False) -> Key:
+    """check_id plus the urls/files in its evidence; for a document HTTP finding, check_id plus variant and step.
+
+    Evidence text is left out on purpose: it holds timings, request ids and output text that change between runs.
+    Variant and step keep two variants apart when their goto lands on the same URL.
+    ignore_ports is for demo runs, where the servers get new random ports every time.
+    """
+    identity = document_identity(f)
+    if identity is not None:
+        return (f["check_id"], identity)
+    return _refs_key(f, ignore_ports)
+
+
+def _same(old: dict[str, Any], new: dict[str, Any], ignore_ports: bool) -> bool:
+    if finding_key(old, ignore_ports) == finding_key(new, ignore_ports):
+        return True
+    # a document finding saved before variant and step were recorded: match it by URLs, as before
+    legacy = old.get("check_id") in DOCUMENT_CHECKS and document_identity(old) is None
+    return legacy and _refs_key(old, ignore_ports) == _refs_key(new, ignore_ports)
+
+
 def diff_findings(
     before: list[dict[str, Any]], after: list[dict[str, Any]], ignore_ports: bool = False
 ) -> dict[str, list[dict[str, Any]]]:
-    old = {finding_key(f, ignore_ports): f for f in before}
-    new = {finding_key(f, ignore_ports): f for f in after}
+    old = list({finding_key(f, ignore_ports): f for f in before}.values())
+    new = list({finding_key(f, ignore_ports): f for f in after}.values())
+    seen = [n for n in new if any(_same(o, n, ignore_ports) for o in old)]
     return {
-        "fixed": [f for k, f in old.items() if k not in new],
-        "still present": [f for k, f in new.items() if k in old],
-        "new": [f for k, f in new.items() if k not in old],
+        "fixed": [o for o in old if not any(_same(o, n, ignore_ports) for n in new)],
+        "still present": seen,
+        "new": [n for n in new if n not in seen],
     }
 
 
 def _line(f: dict[str, Any]) -> str:
     refs = [e["ref"] for e in f.get("evidence", []) if e.get("ref")]
     where = f" ({refs[0]})" if refs else ""
-    return f"  [{f['severity'].upper()}] {f['check_id']}: {f['title']}{where}"
+    line = f"  [{f['severity'].upper()}] {f['check_id']}: {f['title']}{where}"
+    return line + (f"\n      why: {f['reason']}" if f.get("reason") else "")
 
 
 def format_diff(diff: dict[str, list[dict[str, Any]]]) -> str:
@@ -79,9 +98,11 @@ def run_retest(run_dir: str | None, out_dir: str | None) -> int:
                 raise RunsError(f"{run_dir} was made by the demo, but {unknown_name_message(str(demo['broken']))}")
             print(f"Demo run: starting the {demo['broken']} demo again.")
             findings, report, report_path = rerun_demo(str(demo["broken"]), out)
+            replayed = False
         else:
             cfg = config_from_dict(before["config"])
             saved = load_replay(run_dir)
+            replayed = saved is not None
             if saved is None:
                 print(_no_replay_warning(run_dir, cfg.flow), file=sys.stderr)
                 findings, report, report_path = run_pipeline(cfg, out)
@@ -89,6 +110,7 @@ def run_retest(run_dir: str | None, out_dir: str | None) -> int:
                 flow, timeout_s = saved
                 findings, report, report_path = run_pipeline(cfg, out, timeout_s=timeout_s, flow=flow)
         diff = diff_findings(before["findings"], report["findings"], ignore_ports=bool(demo))
+        diff = verify_fixed(diff, report_path.parent, replayed)
         # the diff is not stored in report.json; it is recomputed here and baked into the html
         write_html_report(report, report_path.parent, diff, Path(run_dir).name)
         write_index(report_path.parent.parent)

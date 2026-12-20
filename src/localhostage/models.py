@@ -32,14 +32,21 @@ class Evidence:
     detail: str
     side: str = "live"  # local / live
     ref: str = ""  # url or file path
+    # set only by the document HTTP checks, so retest can tell which navigation it was
+    variant: str = ""
+    step_index: int | None = None  # 0-based, like StepResult.index
+    status: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        d: dict[str, Any] = {
             "kind": self.kind,
             "detail": self.detail,
             "side": self.side,
             "ref": self.ref,
         }
+        if self.variant:
+            d.update(variant=self.variant, step_index=self.step_index, status=self.status)
+        return d
 
 
 @dataclass

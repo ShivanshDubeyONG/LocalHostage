@@ -72,10 +72,12 @@
 .variant > h3 { margin: var(--s6) 0 var(--s3); font-size: var(--fs-2); }
 
 /* retest */
-.diff-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5); }
+.diff-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--s5); }
 .diff-group { padding-top: var(--s3); border-top: 2px solid var(--ink); }
 .diff-group-still-present, .diff-group-new { border-top-color: var(--signal); }
 .diff-group-new { border-top-style: dashed; }
+.diff-group-not-verified { border-top-style: dotted; }  /* gone, but the rerun did not show the page loading */
+.diff-reason { display: block; color: var(--ink-2); font-size: var(--fs-0); margin-top: 0.25rem; }
 .diff-group h3 { font-size: var(--fs-2); margin-bottom: var(--s2); }
 .diff-list { padding: 0; list-style: none; }
 .diff-list li { padding: var(--s2) 0; border-bottom: 1px solid var(--rule); }

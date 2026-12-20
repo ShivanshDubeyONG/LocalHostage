@@ -33,9 +33,12 @@ def evidence_detail(step: StepResult) -> str:
     return detail
 
 
-def _evidence(side: str, step: StepResult, run: Run) -> Evidence:
+def _evidence(variant: str, side: str, step: StepResult, run: Run) -> Evidence:
     url = step.final_url or run.url
-    return Evidence(kind="request", detail=evidence_detail(step), side=side, ref=url)
+    return Evidence(
+        kind="request", detail=evidence_detail(step), side=side, ref=url,
+        variant=variant, step_index=step.index, status=step.status,
+    )
 
 
 def _one_side(pair: RunPair, bad_side: str, bad: StepResult, good: StepResult) -> Finding:
@@ -54,7 +57,10 @@ def _one_side(pair: RunPair, bad_side: str, bad: StepResult, good: StepResult) -
             f"The {bad_side} server failed while handling the page itself, so the rest of the flow "
             f"was not run on {bad_side}."
         ),
-        evidence=[_evidence(bad_side, bad, bad_run), _evidence(good_side, good, good_run)],
+        evidence=[
+            _evidence(pair.variant, bad_side, bad, bad_run),
+            _evidence(pair.variant, good_side, good, good_run),
+        ],
         suggested_fix=(
             f"Open {bad.final_url} and read the {bad_side} server log for that request. "
             "Look for what differs there: environment variables, database tables or data, static files."
@@ -74,7 +80,10 @@ def _both_sides(pair: RunPair, local: StepResult, live: StepResult) -> Finding:
             f"HTTP {live.status} from {live.final_url} on live. Both sides fail, so this is not a "
             "difference between local and live, and the rest of the flow was not compared."
         ),
-        evidence=[_evidence("local", local, pair.local), _evidence("live", live, pair.live)],
+        evidence=[
+            _evidence(pair.variant, "local", local, pair.local),
+            _evidence(pair.variant, "live", live, pair.live),
+        ],
         suggested_fix="Fix the error on local first (its server log has the traceback), then run the check again.",
     )
 

@@ -88,7 +88,7 @@
     {% if items %}
     <ul class="diff-list diff-{{ group|replace(' ', '-') }}">
       {% for f in items %}
-      <li><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> <span class="diff-title">{{ f.title }}</span> <code>{{ f.check_id }}</code></li>
+      <li><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> <span class="diff-title">{{ f.title }}</span> <code>{{ f.check_id }}</code>{% if f.reason %}<span class="diff-reason">Why: {{ f.reason }}</span>{% endif %}</li>
       {% endfor %}
     </ul>
     {% else %}<p class="empty">None.</p>{% endif %}
