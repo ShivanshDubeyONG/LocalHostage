@@ -157,6 +157,12 @@ def test_output_differs_quiet_when_a_capture_is_missing_on_one_side() -> None:
     assert check_output_differs_from_local(p, config()) == []
 
 
+def test_output_differs_skips_a_variant_that_did_not_finish() -> None:
+    # live captured the error page heading before a later step failed
+    p = RunPair("a", run("a", {"heading": "Stays"}), run("a", {"heading": "Server Error (500)"}, ok=False))
+    assert check_output_differs_from_local(p, config()) == []
+
+
 # real browser
 
 @pytest.mark.browser

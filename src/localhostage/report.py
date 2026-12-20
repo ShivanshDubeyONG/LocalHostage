@@ -37,7 +37,8 @@ def _run_summary(run: Run) -> dict[str, Any]:
         "url": run.url,
         "ok": run.ok,
         "steps": len(run.steps),
-        "failed_step": f"step {failed[0].index} ({failed[0].kind}): {failed[0].error}" if failed else "",
+        # stored indices are 0-based; people count steps from 1
+        "failed_step": f"step {failed[0].index + 1} ({failed[0].kind}): {failed[0].error}" if failed else "",
         "requests": len(run.requests),
         "console_messages": len(run.console),
         "page_errors": len(run.page_errors),

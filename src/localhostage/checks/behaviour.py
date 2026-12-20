@@ -103,6 +103,9 @@ def check_fallback_signal(pair: RunPair, config: Config) -> list[Finding]:
 
 
 def check_output_differs_from_local(pair: RunPair, config: Config) -> list[Finding]:
+    # a side that stopped early may have captured an error page, not a result
+    if not pair.local.ok or not pair.live.ok:
+        return []
     local = _masked_outputs(pair.local, config)
     live = _masked_outputs(pair.live, config)
     # a name missing on one side means a step failed; the runner already reports that
