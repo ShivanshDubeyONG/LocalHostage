@@ -117,7 +117,8 @@ def check_http_error_status(pair: RunPair, config: Config) -> list[Finding]:
 
 def check_request_failed(pair: RunPair, config: Config) -> list[Finding]:
     cors = _cors_urls(pair.live.console)
-    failed = [r for r in pair.live.requests if r.failure and r.url not in cors]  # cors has its own check
+    # cors has its own check; a request with a status got an answer (resource_failed_live covers those)
+    failed = [r for r in pair.live.requests if r.failure and r.status is None and r.url not in cors]
     if not failed:
         return []
     return [Finding(

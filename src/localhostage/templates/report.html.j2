@@ -26,10 +26,18 @@
   </div>
   <h1 id="headline">{{ headline }}</h1>
   <p class="lede">
-    {%- if report.verdict == "fail" %}At least one high or medium finding. Each names a likely cause, the evidence behind it and a fix to try. It is not proof of the root cause.
+    {%- if report.verdict == "blocked" %}LocalHostage could not open one side, so nothing was compared. The evidence it did collect is below. Fix the problem listed and run it again.
+    {%- elif report.verdict == "incomplete" %}Part of the flow could not be compared on both sides. Findings below cover only what was compared; this is not a pass.
+    {%- elif report.verdict == "fail" %}At least one high or medium finding. Each names a likely cause, the evidence behind it and a fix to try. It is not proof of the root cause.
     {%- elif findings %}Only low or informational findings, listed below in case they matter to you.
     {%- else %}None of the checks found a difference on this flow. That covers what the checks look for, not every way two sites can differ.{% endif -%}
   </p>
+  {% if report.problems %}
+  <div class="run-problems" role="alert">
+    <p class="run-problems-title">Why this run is {{ report.status }}</p>
+    <ul>{% for p in report.problems %}<li>{{ p }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
   {% if counts %}
   <ul class="counts" aria-label="Findings by severity">
     {% for sev, c in counts %}<li><span class="badge sev-{{ sev }}">{{ c }} {{ sev }}</span></li>{% endfor %}
@@ -39,10 +47,12 @@
     <div><dt>Local</dt><dd>{{ report.config.local_url }}</dd></div>
     <div><dt>Live</dt><dd>{{ report.config.live_url }}</dd></div>
     {% if report.config.expected_api_host %}<div><dt>Expected API host</dt><dd>{{ report.config.expected_api_host }}</dd></div>{% endif %}
-    <div><dt>Flow</dt><dd>{{ report.config.flow }}</dd></div>
+    {% if report.quick_check %}<div><dt>Route</dt><dd>{{ report.quick_check.path }} (Quick Check)</dd></div>
+    {% else %}<div><dt>Flow</dt><dd>{{ report.config.flow }}</dd></div>{% endif %}
     <div><dt>Run at</dt><dd>{{ created }}</dd></div>
     {% if demo == "none" %}<div><dt>Demo</dt><dd>both sides are the built-in good app</dd></div>
     {% elif demo %}<div><dt>Demo</dt><dd>live side is the built-in {{ demo }} app</dd></div>{% endif %}
+    {% for c in report.checks or [] %}<div><dt>{{ c.name|capitalize }}</dt><dd><span class="check-state check-{{ c.state }}">{{ c.state }}</span> {{ c.detail }}</dd></div>{% endfor %}
   </dl>
 
   {% if variants %}

@@ -4,6 +4,23 @@ LocalHostage runs the same browser flow against your localhost app and your depl
 
 The usual case it targets: the app works on localhost, but after deploying the frontend calls the wrong API host, a bundle still contains a localhost URL, a page or request returns 500 or is blocked by CORS, or the live app ignores the user's input.
 
+## Quick Check: one route, no config
+
+Start your app locally, then point LocalHostage at it and at the deployed copy:
+
+```
+localhostage check --local http://localhost:5173 --live https://your-app.onrender.com --path /search
+```
+
+It opens `--path` (default `/`) on both in Chromium and records each side's final status and URL, redirects, failed requests and console errors, then prints the clearest difference first. Local 200 and live 500 on `/search`, for example, is a high `document_http_error` that names the route, shows both statuses and points you at the live server's log for that request. LocalHostage does not see your server, so it does not guess why the server failed.
+
+- `--local` and `--live` are base URLs (`http://localhost:5173`, not `http://localhost:5173/search`); the route goes in `--path`. Both are required.
+- Quick Check reads no YAML and writes nothing outside the run folder. If a `localhostage.yaml` is in the folder it says so and ignores it. `--config` together with `--local`/`--live` is refused (exit 2), and so is `--path` without them, so a run never quietly uses the wrong target.
+- The static scan of the live page and its scripts is extra evidence. If it cannot fetch something (a missing bundle, a 500 page) the run still compares the two pages, and the output says `static scan skipped` with the reason.
+- If a side cannot be opened at all (server not running, wrong port, timeout) the run is **blocked**: the error names the side and URL, the evidence that was collected is still saved, and the report says blocked instead of pass. Exit code 2.
+- `localhostage retest` on a Quick Check run repeats the same targets, route and timeout, no YAML needed.
+- In Git Bash, prefix the command with `MSYS_NO_PATHCONV=1`; otherwise Git Bash turns `/search` into a Windows path before LocalHostage sees it.
+
 ## Try the demo
 
 Needs Python 3.11 or newer. I develop and run the full test suite on Windows 11; the installed wheel is also smoke-tested on Linux in CI (see "Tested install" below).
@@ -46,7 +63,7 @@ More demo options: `--broken localhost_baked`, `same_answer`, `cors_missing`, `h
    localhostage check
    ```
 
-   With the placeholder URLs `scan` and `check` stop with `error: Could not fetch page https://my-app.example.com (ConnectError). Check the URL and that the server is running.` and exit code 2. That is expected until you edit the config.
+   With the placeholder URLs `scan` stops with `error: Could not fetch page https://my-app.example.com (ConnectError). Check the URL and that the server is running.` and exit code 2. `check` prints `error: Could not open the local URL http://localhost:5173: ... ERR_CONNECTION_REFUSED ...` and the same for the live URL, saves a run with the verdict `blocked` and exits with code 2. That is expected until you edit the config.
 
    Example output from a real run where the live frontend called `localhost:58008` instead of the expected `127.0.0.1:58008`:
 
@@ -68,7 +85,7 @@ More demo options: `--broken localhost_baked`, `same_answer`, `cors_missing`, `h
    localhostage retest
    ```
 
-   which prints `Fixed`, `Not verified`, `Still present` and `New` lists. The exit code comes only from the new run's findings, so a retest can exit 0 and still list a page error under `Not verified`: the page no longer returns a 5xx, but the rerun did not show it loading at the same place (for example it now redirects somewhere else, or an earlier step failed). Read that list before you call the bug fixed.
+   which prints `Fixed`, `Not verified`, `Still present` and `New` lists. The exit code comes only from the new run's findings, so a retest can exit 0 and still list a page error under `Not verified`: the page no longer returns a 5xx, but the rerun did not show it loading at the same place (for example an earlier step failed). If live now redirects somewhere else, the old error is listed under `Not verified` and the redirect shows up as a new medium `redirect_differs`, so that retest exits 1. Read that list before you call the bug fixed.
 
 5. Look at past runs:
 
@@ -121,7 +138,9 @@ Exit codes (`scan`, `check`, `retest`, `demo`):
 
 - 0: no high or medium findings.
 - 1: at least one high or medium finding.
-- 2: usage or config problem, or something that stopped the run: missing config or flow file, unreachable or non-HTML live page, redirect loop, timeout, a flow step failing on both local and live, an unknown `demo` app, `init` refusing to overwrite. The message after `error:` says what to fix and no traceback is printed.
+- 2: the run could not compare local and live fully, or never started: a usage or config problem (missing config or flow file, `--config` mixed with `--local`/`--live`, an unknown `demo` app, `init` refusing to overwrite), a **blocked** run (a side could not be opened: not running, refused, timeout) or an **incomplete** run (a flow step failed on both local and live, so the rest was not compared). The message after `error:` says what to fix and no traceback is printed. Blocked and incomplete runs still write `report.json` and `report.html` with what was collected; their verdict is `blocked` or `incomplete`, never `pass`. Exit 2 wins over 1: findings from an incomplete run are listed but do not cover the whole flow.
+
+The static scan never causes exit 2 for `check`: when it fails the run goes on and the scan is listed as skipped (`report.json` has a `checks` list with what ran and what was skipped). `scan` on its own still exits 2 when it cannot fetch the page.
 
 `history` and `serve` return 0, or 2 when the runs folder does not exist. A flow step that fails on only one side is not exit 2; it is reported as a `flow_step_failed` finding.
 
@@ -130,7 +149,8 @@ A `goto` step records the page's final HTTP status and URL, the time the respons
 | Command | What it does |
 | --- | --- |
 | `localhostage scan [--config FILE] [--timeout SECONDS]` | Fetches the live page and its JS bundles and looks for localhost URLs baked into them (`localhost_in_bundle`) and API hosts other than `expected_api_host` (`unexpected_api_host`). Default config: `localhostage.yaml`. |
-| `localhostage check [--config FILE] [--out DIR] [--timeout SECONDS]` | Runs the flow on local and live in Chromium and runs all checks (wrong API host, `undefined` in URLs, HTTP errors, failed requests, mixed content, CORS, slow responses, same output for different inputs, fallback signal, output differing from local). Writes `report.json` and `report.html` under `DIR/<timestamp>/`. |
+| `localhostage check --local URL --live URL [--path /ROUTE] [--out DIR] [--timeout SECONDS]` | Quick Check: opens one route on both sides, no config (see the top of this file). |
+| `localhostage check [--config FILE] [--out DIR] [--timeout SECONDS]` | Runs the flow on local and live in Chromium and runs all checks (page status and redirects that differ, static files failing on live, live-only page and console errors, wrong API host, `undefined` in URLs, HTTP errors, failed requests, mixed content, CORS, slow responses, same output for different inputs, fallback signal, output differing from local). Writes `report.json` and `report.html` under `DIR/<timestamp>/`. |
 | `localhostage demo [--broken NAME] [--out DIR]` | Runs the check on built-in apps, no setup. See "Try it without setup". |
 | `localhostage init` | Writes `localhostage.yaml` and `flows/example.flow.yaml` into the current folder; refuses to overwrite. |
 | `localhostage retest [RUN_DIR] [--out DIR]` | Reruns a past run with the config, flow and timeout it used, and prints what is fixed, not verified (see the limits below), still present and new. With no `RUN_DIR` it uses the latest run in `runs`. The new run is written beside the old one unless `--out` is given. |
@@ -172,7 +192,7 @@ I wrote these apps myself, after writing the checks, so this is a regression sui
 - Remote deploy only partly tested. The wrong-host case in the gallery is simulated by reaching the same server as `localhost` instead of `127.0.0.1`, not a truly separate server.
 - Retest diff. It matches findings by check id and the URLs/files in the evidence. A finding that moves to another URL shows as fixed plus new. The two document HTTP checks (`document_http_error`, `document_http_error_both`) are matched by check id, variant and step instead, so two variants whose goto lands on the same URL stay separate, and a new request id or time never changes the match. When one of them disappears, `retest` calls it fixed only if it replayed the saved flow and both sides reached that same step and got a 2xx at the same final URL as before. Otherwise it is listed as "not verified" with the reason: an earlier step failed, the page redirected somewhere else, it got a non-2xx status, or the old run has no saved flow or no variant and step on the finding (made by an older version). Other checks still count as fixed as soon as they are gone. Exit codes do not depend on the diff. The diff is shown in the console and baked into the retest's `report.html`, not stored in `report.json`.
 - Runs index. Any subfolder of the runs folder is listed; one without a valid `report.json` shows "no valid report.json".
-- Report pages. The report and the runs index are static HTML with no scripts. They follow the system light or dark setting (there is no toggle, since that would need a script) and play a short load animation every time a page opens, not once per session. The request trace marks requests that a finding cites, or that failed or ran on one side only; it does not compare response bodies. Redirects are followed but are not shown in the report. A non-HTML local page shows up as a failed-step finding, not a dedicated message.
+- Report pages. The report and the runs index are static HTML with no scripts. They follow the system light or dark setting (there is no toggle, since that would need a script) and play a short load animation every time a page opens, not once per session. The request trace marks requests that a finding cites, or that failed or ran on one side only; it does not compare response bodies. A goto step records its redirect chain (in `run.json`), and `redirect_differs` shows it when local and live end on different paths; the request table lists each hop as its own request. A non-HTML local page shows up as a failed-step finding, not a dedicated message.
 - The flow that `init` writes uses the same selectors as the gallery (`#q`, `#ask`, `#answer`), not your app's. You have to change them.
 - One layout test (`report-clean-400`) failed once in a full run. The cause was never found and it did not fail again; I suspect a transient Chromium/Windows error but cannot prove it.
 - `--timeout` cannot be passed to `retest` or `demo`; `retest` reuses the original run's timeout. Packaged installs are tested only as described in "Tested install" (a wheel on Windows by hand, and on Windows and Linux in CI); development use is via `pip install -e`.

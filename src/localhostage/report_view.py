@@ -24,8 +24,12 @@ def severity_counts(findings: list[dict[str, Any]]) -> list[tuple[str, int]]:
     return [(s.value, counts[s.value]) for s in Severity if counts[s.value]]
 
 
-def headline(findings: list[dict[str, Any]]) -> str:
+def headline(findings: list[dict[str, Any]], status: str = "complete") -> str:
     """The report's h1: what the run means, in one line."""
+    if status == "blocked":
+        return "Comparison blocked: one side could not be opened."
+    if status == "incomplete":
+        return "Comparison incomplete: part of the flow was not compared."
     if any(f.get("severity") in SERIOUS for f in findings):
         return "Live behaves differently from local."
     if findings:

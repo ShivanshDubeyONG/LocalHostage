@@ -10,6 +10,7 @@ from localhostage.models import Severity
 from localhostage.history import run_history
 from localhostage.init_cmd import run_init
 from localhostage.pair import DEFAULT_OUT_DIR
+from localhostage.quick_check import DEFAULT_PATH, run_quick_check
 from localhostage.retest import run_retest
 from localhostage.scan_checks import scan_to_findings
 from localhostage.scanner import ScanError, scan
@@ -45,8 +46,15 @@ def build_parser() -> argparse.ArgumentParser:
     scan_cmd = sub.add_parser("scan", help="static scan of the live page and its JS bundles")
     scan_cmd.add_argument("--config", default=DEFAULT_CONFIG, help=f"config file (default: {DEFAULT_CONFIG})")
     _add_timeout(scan_cmd)
-    check_cmd = sub.add_parser("check", help="run the flow on local and live, then run all checks")
-    check_cmd.add_argument("--config", default=DEFAULT_CONFIG, help=f"config file (default: {DEFAULT_CONFIG})")
+    check_cmd = sub.add_parser(
+        "check", help="compare one route (--local/--live/--path) or a saved flow (--config) on local and live",
+        description="Quick Check: --local URL --live URL [--path /route]. Saved flow: --config FILE. "
+        "Use one or the other, not both.",
+    )
+    check_cmd.add_argument("--local", help="Quick Check: base URL of your running local app, like http://localhost:5173")
+    check_cmd.add_argument("--live", help="Quick Check: base URL of the deployed app")
+    check_cmd.add_argument("--path", help=f"Quick Check: route to open on both (default: {DEFAULT_PATH})")
+    check_cmd.add_argument("--config", default=None, help=f"config file for a saved flow (default: {DEFAULT_CONFIG})")
     check_cmd.add_argument("--out", default=DEFAULT_OUT_DIR, help=f"folder for run results (default: {DEFAULT_OUT_DIR})")
     _add_timeout(check_cmd)
     retest_cmd = sub.add_parser("retest", help="rerun a past run's config and show what was fixed")
@@ -77,13 +85,32 @@ def run_scan(config_path: str, timeout_s: float = DEFAULT_TIMEOUT_S) -> int:
     return 1 if any(f.severity in serious for f in findings) else 0
 
 
+def _usage_error(message: str) -> int:
+    print(f"error: {message}", file=sys.stderr)
+    return 2
+
+
+def _check(args: argparse.Namespace) -> int:
+    # a URL flag means Quick Check; mixing it with --config could silently pick the wrong target
+    quick = args.local is not None or args.live is not None
+    if quick and args.config is not None:
+        return _usage_error("Use --config or --local/--live, not both.")
+    if args.path is not None and not quick:
+        return _usage_error("--path only works with --local and --live (Quick Check). A saved flow sets its own pages.")
+    if quick:
+        if args.local is None or args.live is None:
+            return _usage_error("Quick Check needs both --local and --live.")
+        return run_quick_check(args.local, args.live, args.path or DEFAULT_PATH, args.out, args.timeout, DEFAULT_CONFIG)
+    return run_check(args.config or DEFAULT_CONFIG, args.out, args.timeout)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command == "scan":
         return run_scan(args.config, args.timeout)
     if args.command == "check":
-        return run_check(args.config, args.out, args.timeout)
+        return _check(args)
     if args.command == "retest":
         return run_retest(args.run_dir, args.out)
     if args.command == "history":

@@ -4,6 +4,7 @@ import json
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 from urllib.parse import urljoin
 
 from playwright.sync_api import Error as PlaywrightError
@@ -32,6 +33,8 @@ class StepResult:
     # and the final response's x-request-id header, if it had one
     responded_at: str = ""
     request_id: str = ""
+    # redirects before the final response, oldest first: [{"url": ..., "status": 301}, ...]
+    redirects: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -99,6 +102,16 @@ def _responded_at(response: Response) -> str:
     return _utc_text(datetime.now(timezone.utc))
 
 
+def _redirect_chain(response: Response) -> list[dict[str, Any]]:
+    chain = []
+    request = response.request.redirected_from
+    while request is not None:
+        hop = request.response()
+        chain.append({"url": request.url, "status": hop.status if hop else None})
+        request = request.redirected_from
+    return chain[::-1]
+
+
 def _goto_result(i: int, step: Step, response: Response | None) -> StepResult:
     """A goto that got an answer records it. A 5xx answer is a server error page, so the step fails:
     later steps would only wait on that page until they time out."""
@@ -107,6 +120,7 @@ def _goto_result(i: int, step: Step, response: Response | None) -> StepResult:
         result.status, result.final_url = response.status, response.url
         result.responded_at = _responded_at(response)
         result.request_id = response.header_value("x-request-id") or ""
+        result.redirects = _redirect_chain(response)
         if response.status >= 500:
             result.ok = False
             result.error = f"HTTP {response.status} from {response.url}"

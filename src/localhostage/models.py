@@ -26,6 +26,20 @@ def severity_rank(severity: Severity) -> int:
     return _SEVERITY_ORDER.index(severity)
 
 
+# within one severity these come first: they say most directly what broke on the page
+LEAD_CHECKS = [
+    "document_http_error",
+    "document_status_differs",
+    "redirect_differs",
+    "resource_failed_live",
+    "document_http_error_both",
+]
+
+
+def lead_rank(check_id: str) -> int:
+    return LEAD_CHECKS.index(check_id) if check_id in LEAD_CHECKS else len(LEAD_CHECKS)
+
+
 @dataclass
 class Evidence:
     kind: str  # request / console / bundle / screenshot / output
@@ -71,8 +85,8 @@ class Finding:
             "suggested_fix": self.suggested_fix,
         }
 
-    def sort_key(self) -> tuple[int, str]:
-        return (severity_rank(self.severity), self.check_id)
+    def sort_key(self) -> tuple[int, int, str]:
+        return (severity_rank(self.severity), lead_rank(self.check_id), self.check_id)
 
 
 def sort_findings(findings: list[Finding]) -> list[Finding]:

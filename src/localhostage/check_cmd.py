@@ -5,6 +5,7 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urljoin
 
 from playwright.sync_api import Error as PlaywrightError
 
@@ -19,8 +20,9 @@ from localhostage.index_html import write_index
 from localhostage.report import build_report, has_serious, new_run_dir, write_report
 from localhostage.replay import save_replay
 from localhostage.report_html import HTML_FILE, write_html_report
-from localhostage.scanner import ScanError, scan
-from localhostage.step_failures import CheckError, check_first_steps, check_shared_failures, step_failure_findings
+from localhostage.run_status import BLOCKED, COMPLETE, INCOMPLETE, check_list, format_checks, run_status, verdict
+from localhostage.scanner import ScanError, ScanResult, scan
+from localhostage.step_failures import CheckError, shared_failure_message, step_failure_findings
 
 
 def _flow_path(flow: str, config_path: str) -> Path:
@@ -34,6 +36,13 @@ def _flow_path(flow: str, config_path: str) -> Path:
 DEFAULT_TIMEOUT_S = 10.0
 
 
+def _scan(url: str, timeout_s: float) -> tuple[ScanResult | None, str | None]:
+    try:
+        return scan(url, timeout_s), None
+    except ScanError as e:
+        return None, str(e)
+
+
 def run_pipeline(
     cfg: Config,
     out_dir: str,
@@ -41,42 +50,84 @@ def run_pipeline(
     timeout_s: float = DEFAULT_TIMEOUT_S,
     demo: str | None = None,
     flow: Flow | None = None,
+    quick_path: str | None = None,
 ) -> tuple[list[Finding], dict[str, Any], Path]:
-    """Scan, run the flow on both sides, run the checks and write a new run folder.
+    """Run the flow on both sides, run the checks and write a new run folder.
 
-    `flow` is given by retest (the flow saved with the old run); otherwise cfg.flow is read.
+    `flow` is given by Quick Check and retest; otherwise cfg.flow is read.
+    The report is written even when a side could not be opened; report["status"] says so.
     """
     if flow is None:
         flow_file = _flow_path(cfg.flow, config_path)
         flow = load_flow(flow_file)
         # store an absolute flow path; runs from before replay.json still need it for retest
         cfg = replace(cfg, flow=str(flow_file.resolve()))
-    scan_result = scan(cfg.live_url, timeout_s)
+    scan_url = urljoin(cfg.live_url.rstrip("/") + "/", quick_path) if quick_path else cfg.live_url
+    scan_result, scan_error = _scan(scan_url, timeout_s)
     started = datetime.now()
     target = new_run_dir(out_dir, started)
     pairs = run_pair(cfg, flow, target, int(timeout_s * 1000))
-    check_first_steps(pairs)
-    check_shared_failures(pairs)
-    findings = run_checks(pairs, scan_result, cfg)
+    status = run_status(pairs)
+    findings = run_checks(status.compared, scan_result, cfg)
     if not has_serious(findings):
         # a step that failed because of a finding already reported (a 500, say) is not listed twice
-        findings = findings + step_failure_findings(pairs)
-    findings = sort_findings(findings + document_findings(pairs))
+        findings = findings + step_failure_findings([p for p in status.compared if not shared_failure_message(p)])
+    findings = sort_findings(findings + document_findings(status.compared))
     report = build_report(cfg, findings, pairs, started, demo)
+    report.update(
+        status=status.state,
+        verdict=verdict(status.state, findings),
+        problems=status.problems,
+        checks=check_list(status.state, scan_url, scan_error),
+    )
+    if quick_path:
+        report["quick_check"] = {"path": quick_path}
     if demo is None:
         save_replay(flow, timeout_s, target)  # demo retest starts the built-in demo instead
     return findings, report, write_report(report, target)
 
 
+def exit_code(report: dict[str, Any], findings: list[Finding]) -> int:
+    """0 no high/medium finding, 1 high/medium finding, 2 the run could not compare everything."""
+    if report.get("status", COMPLETE) != COMPLETE:
+        return 2
+    return 1 if has_serious(findings) else 0
+
+
+def print_result(findings: list[Finding], report: dict[str, Any], report_path: Path) -> None:
+    state = report.get("status", COMPLETE)
+    for problem in report.get("problems", []):
+        print(f"error: {problem}", file=sys.stderr)
+    if state != COMPLETE:
+        print(f"Comparison {state}. The evidence collected so far is in the report listed below. "
+              "Fix the problem above and run it again.\n")
+    if state == BLOCKED and not findings:
+        print("Nothing was compared, so there are no findings.")
+    elif state == INCOMPLETE and not findings:
+        print("No findings in the part that was compared.")
+    else:
+        print(format_findings(findings))
+    if report.get("checks"):
+        print("\n" + format_checks(report["checks"]))
+    print(f"\nReport written to {report_path}")
+    print(f"HTML report: {report_path.with_name(HTML_FILE)}")
+
+
 def run_config(
-    cfg: Config, out_dir: str, config_path: str = "", timeout_s: float = DEFAULT_TIMEOUT_S, demo: str | None = None
+    cfg: Config,
+    out_dir: str,
+    config_path: str = "",
+    timeout_s: float = DEFAULT_TIMEOUT_S,
+    demo: str | None = None,
+    flow: Flow | None = None,
+    quick_path: str | None = None,
 ) -> int:
-    """Run the full check for a loaded config; shared by `check` and `demo`."""
+    """Run the full check for a loaded config; shared by `check`, Quick Check and `demo`."""
     try:
-        findings, report, report_path = run_pipeline(cfg, out_dir, config_path, timeout_s, demo)
+        findings, report, report_path = run_pipeline(cfg, out_dir, config_path, timeout_s, demo, flow, quick_path)
         write_html_report(report, report_path.parent)
         write_index(report_path.parent.parent)
-    except (FlowError, ScanError, CheckError, OSError) as e:
+    except (FlowError, CheckError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     except PlaywrightError as e:
@@ -84,10 +135,8 @@ def run_config(
         first = (str(e).strip().splitlines() or ["browser error"])[0]
         print(f"error: The browser failed ({first}). Run `playwright install chromium` and try again.", file=sys.stderr)
         return 2
-    print(format_findings(findings))
-    print(f"\nReport written to {report_path}")
-    print(f"HTML report: {report_path.with_name(HTML_FILE)}")
-    return 1 if has_serious(findings) else 0
+    print_result(findings, report, report_path)
+    return exit_code(report, findings)
 
 
 def run_check(config_path: str, out_dir: str = DEFAULT_OUT_DIR, timeout_s: float = DEFAULT_TIMEOUT_S) -> int:

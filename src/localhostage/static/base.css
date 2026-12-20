@@ -24,7 +24,7 @@ Type: --display (serif, statements only), --sans (interface), --mono (URLs, ids,
 Class names used by the templates
   .masthead, .brand, .mark        top bar and the mark (two lanes, the lower one steps off)
   .page-header                    verdict block: .verdict-line, h1, .lede, .counts, .meta
-  .verdict                        verdict stamp; also .verdict-pass / .verdict-fail; .verdict-note beside it
+  .verdict                        verdict stamp; also .verdict-pass / -fail / -blocked / -incomplete; .verdict-note beside it
   .meta                           dl with URLs and time
   figure.trace                    request trace: .trace-variant, .lane-local / .lane-live, .tick-<state>
   section.diff                    retest section; ul.diff-list with .diff-fixed, .diff-still-present, .diff-new
@@ -157,6 +157,8 @@ main { max-width: var(--page); margin: 0 auto; padding: 0 var(--gutter); }
 .sev-info { color: var(--sev-info); border-style: dotted; }
 .verdict-pass { color: var(--pass); }
 .verdict-fail { color: var(--fail); }
+/* blocked / incomplete: never green, never the same as a fail */
+.verdict-blocked, .verdict-incomplete { color: var(--ink); border-style: dashed; }
 
 /* disclosures: the whole summary row is the target, the content opens below it */
 details > summary {

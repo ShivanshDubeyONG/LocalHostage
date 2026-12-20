@@ -93,7 +93,7 @@ def build_context(report: dict[str, Any], run_dir: str | Path, diff: Diff | None
         "variants": [_variant_context(e, run_dir, refs) for e in report.get("runs", [])],
         "diff": diff,
         "compared_to": compared_to,
-        "headline": headline(findings),
+        "headline": headline(findings, str(report.get("status", "complete"))),
         "counts": severity_counts(findings),
         "created": nice_time(report.get("created", "")),
         "run_name": run_dir.name,

@@ -5,15 +5,15 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from localhostage.check_cmd import DEFAULT_TIMEOUT_S, CheckError, run_pipeline
+from localhostage.check_cmd import DEFAULT_TIMEOUT_S, CheckError, exit_code, run_pipeline
 from localhostage.config import ConfigError, config_from_dict
 from localhostage.demo import rerun_demo, unknown_name_message, valid_name
 from localhostage.flow import FlowError
 from localhostage.index_html import write_index
-from localhostage.recovery import DOCUMENT_CHECKS, document_identity, verify_fixed
+from localhostage.recovery import DOCUMENT_CHECKS, NOT_VERIFIED, Diff, document_identity, verify_fixed
 from localhostage.replay import REPLAY_FILE, load_replay
-from localhostage.report import has_serious
 from localhostage.report_html import HTML_FILE, write_html_report
+from localhostage.run_status import COMPLETE, format_checks
 from localhostage.runs import RunsError, list_run_dirs, load_report
 from localhostage.scanner import ScanError
 
@@ -76,6 +76,16 @@ def format_diff(diff: dict[str, list[dict[str, Any]]]) -> str:
     return "\n".join(parts)
 
 
+def unverified_when_incomplete(diff: Diff, report: dict[str, Any]) -> Diff:
+    """A finding that vanished from a blocked or incomplete run may just not have been reached."""
+    state = report.get("status", COMPLETE)
+    if state == COMPLETE or not diff["fixed"]:
+        return diff
+    reason = f"this retest was {state}: {'; '.join(report.get('problems', [])) or 'not every step was compared'}"
+    moved = [{**f, "reason": reason} for f in diff["fixed"]]
+    return {**diff, "fixed": [], NOT_VERIFIED: diff.get(NOT_VERIFIED, []) + moved}
+
+
 def _no_replay_warning(run_dir: str, flow_file: str) -> str:
     return (
         f"warning: {run_dir} was made before LocalHostage saved the flow and timeout it ran with "
@@ -108,9 +118,14 @@ def run_retest(run_dir: str | None, out_dir: str | None) -> int:
                 findings, report, report_path = run_pipeline(cfg, out)
             else:
                 flow, timeout_s = saved
-                findings, report, report_path = run_pipeline(cfg, out, timeout_s=timeout_s, flow=flow)
+                quick = before.get("quick_check")
+                quick_path = quick.get("path") if isinstance(quick, dict) else None
+                findings, report, report_path = run_pipeline(
+                    cfg, out, timeout_s=timeout_s, flow=flow, quick_path=quick_path
+                )
         diff = diff_findings(before["findings"], report["findings"], ignore_ports=bool(demo))
         diff = verify_fixed(diff, report_path.parent, replayed)
+        diff = unverified_when_incomplete(diff, report)
         # the diff is not stored in report.json; it is recomputed here and baked into the html
         write_html_report(report, report_path.parent, diff, Path(run_dir).name)
         write_index(report_path.parent.parent)
@@ -118,7 +133,11 @@ def run_retest(run_dir: str | None, out_dir: str | None) -> int:
         print(f"error: {e}", file=sys.stderr)
         return 2
     print(f"Retesting against {run_dir}\n")
+    for problem in report.get("problems", []):
+        print(f"error: {problem}", file=sys.stderr)
     print(format_diff(diff))
+    if report.get("checks"):
+        print("\n" + format_checks(report["checks"]))
     print(f"\nReport written to {report_path}")
     print(f"HTML report: {report_path.with_name(HTML_FILE)}")
-    return 1 if has_serious(findings) else 0
+    return exit_code(report, findings)

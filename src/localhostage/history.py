@@ -17,7 +17,7 @@ def _row(run_dir: Path) -> str:
     detail = ", ".join(f"{counts[s.value]} {s.value}" for s in Severity if counts[s.value]) or "none"
     created = str(report.get("created", "?")).replace("T", " ")
     verdict = str(report.get("verdict", "?"))
-    return f"{run_dir.name:<20} {created:<20} {verdict:<7} {len(report['findings'])} ({detail})"
+    return f"{run_dir.name:<20} {created:<20} {verdict:<10} {len(report['findings'])} ({detail})"
 
 
 def run_history(out_dir: str) -> int:
@@ -26,7 +26,7 @@ def run_history(out_dir: str) -> int:
     except RunsError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
-    print(f"{'run':<20} {'date':<20} {'verdict':<7} findings")
+    print(f"{'run':<20} {'date':<20} {'verdict':<10} findings")
     for d in dirs:
         print(_row(d))
     return 0

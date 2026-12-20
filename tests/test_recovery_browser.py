@@ -94,9 +94,12 @@ def test_retest_calls_a_document_500_fixed_only_after_the_page_loads_at_the_same
 
     # live now redirects the search to another page that loads: the error is gone, but not proven fixed
     live_state["search"] = "redirect"
-    assert cli.main(["retest", first]) == 0  # exit code still comes from the new findings only
+    # exit code comes from the new findings only: the redirect itself is a new medium difference
+    assert cli.main(["retest", first]) == 1
     text = capsys.readouterr().out
     assert group(text, "Fixed")[0] == 0
+    new_count, new_body = group(text, "New")
+    assert new_count == 1 and "redirect_differs" in new_body
     count, body = group(text, "Not verified")
     reason = f"live step 1 ended at {live}/other?city=Mumbai, not at {live}/search?city=Mumbai as before"
     assert count == 1 and "document_http_error" in body and f"why: {reason}" in body

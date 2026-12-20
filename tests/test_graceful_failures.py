@@ -103,11 +103,15 @@ def test_scan_unreachable_url(tmp_path: Path, closed_url: str, capsys: pytest.Ca
     assert_plain_error(capsys, closed_url)
 
 
+@pytest.mark.browser
 def test_check_unreachable_live_url(tmp_path: Path, closed_url: str, capsys: pytest.CaptureFixture[str]) -> None:
     flow = write_flow(tmp_path, "  - goto: /\n")
     config = write_config(tmp_path, "http://localhost:1", closed_url, flow)
     assert run_check(tmp_path, config, "--timeout", "3") == 2
-    assert_plain_error(capsys, closed_url)
+    err = assert_plain_error(capsys, closed_url, "Could not open the live URL")
+    assert "Could not open the local URL" in err  # both sides are named, not just the first
+    report = json.loads(next((tmp_path / "runs").glob("*/report.json")).read_text(encoding="utf-8"))
+    assert report["status"] == "blocked" and report["verdict"] == "blocked"
 
 
 @pytest.mark.browser
@@ -164,11 +168,20 @@ def test_scan_non_html_response(
     assert_plain_error(capsys, "did not return an HTML page", content_type, "live_url")
 
 
-def test_check_non_html_live_response(tmp_path: Path, site: str, capsys: pytest.CaptureFixture[str]) -> None:
+@pytest.mark.browser
+def test_check_non_html_live_response_skips_the_scan_only(
+    tmp_path: Path, site: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # the static scan is extra evidence: its failure is reported but the browser comparison still runs
     flow = write_flow(tmp_path, "  - goto: /\n")
     config = write_config(tmp_path, site, site + "/json", flow)
-    assert run_check(tmp_path, config) == 2
-    assert_plain_error(capsys, "did not return an HTML page")
+    assert run_check(tmp_path, config) == 0
+    out = capsys.readouterr().out
+    assert "static scan skipped" in out and "did not return an HTML page" in out
+    assert "browser comparison ran" in out
+    report = json.loads(next((tmp_path / "runs").glob("*/report.json")).read_text(encoding="utf-8"))
+    assert report["status"] == "complete" and report["verdict"] == "pass"
+    assert [c["state"] for c in report["checks"]] == ["ran", "skipped"]
 
 
 # missing config or flow file

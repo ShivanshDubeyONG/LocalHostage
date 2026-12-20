@@ -65,6 +65,7 @@ def test_check_bad_config_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert not (tmp_path / "runs").exists()
 
 
+@pytest.mark.browser
 def test_check_unreachable_live_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     config = write_config(tmp_path, "http://127.0.0.1:9", "http://127.0.0.1:9")
     code = cli.main(["check", "--config", config, "--out", str(tmp_path / "runs")])

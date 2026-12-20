@@ -3,7 +3,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
-from playwright.sync_api import ConsoleMessage, Page, Request
+from playwright.sync_api import ConsoleMessage, Page, Request, Response
 from playwright.sync_api import Error as PlaywrightError
 
 PREVIEW_BYTES = 2048
@@ -56,6 +56,7 @@ class Recorder:
 
     def attach(self, page: Page) -> None:
         page.on("request", self._on_request)
+        page.on("response", self._on_response)
         page.on("requestfinished", self._on_finished)
         page.on("requestfailed", self._on_failed)
         page.on("console", self._on_console)
@@ -65,6 +66,13 @@ class Recorder:
         rec = RequestRecord(req.method, req.url, req.resource_type)
         self.requests.append(rec)
         self._by_request[req] = (rec, time.monotonic())
+
+    def _on_response(self, resp: Response) -> None:
+        # Chromium can abort a request after its response arrived (a 404 script, say);
+        # keep the status, requestfailed only says net::ERR_ABORTED
+        entry = self._by_request.get(resp.request)
+        if entry is not None:
+            entry[0].status = resp.status
 
     def _finish(self, req: Request) -> RequestRecord | None:
         entry = self._by_request.get(req)

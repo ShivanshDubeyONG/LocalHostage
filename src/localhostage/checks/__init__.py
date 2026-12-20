@@ -3,15 +3,16 @@ from __future__ import annotations
 from typing import Callable
 
 from localhostage.config import Config
-from localhostage.models import Confidence, Finding, Severity, severity_rank
+from localhostage.models import Confidence, Finding, Severity, lead_rank, severity_rank
 from localhostage.pair import RunPair
 from localhostage.scan_checks import scan_to_findings
 from localhostage.scanner import ScanResult
 
 from .behaviour import ACROSS_VARIANTS_CHECKS, PER_PAIR_BEHAVIOUR_CHECKS
 from .network import MAX_EVIDENCE, NETWORK_CHECKS
+from .page import PAGE_CHECKS
 
-PER_PAIR_CHECKS = NETWORK_CHECKS + PER_PAIR_BEHAVIOUR_CHECKS
+PER_PAIR_CHECKS = PAGE_CHECKS + NETWORK_CHECKS + PER_PAIR_BEHAVIOUR_CHECKS
 
 _CONFIDENCE_ORDER = [Confidence.HIGH, Confidence.MEDIUM, Confidence.LOW]
 
@@ -49,8 +50,8 @@ def _merge(findings: list[Finding]) -> list[Finding]:
     return list(merged.values())
 
 
-def _sort_key(f: Finding) -> tuple[int, int, str]:
-    return (severity_rank(f.severity), _CONFIDENCE_ORDER.index(f.confidence), f.check_id)
+def _sort_key(f: Finding) -> tuple[int, int, int, str]:
+    return (severity_rank(f.severity), lead_rank(f.check_id), _CONFIDENCE_ORDER.index(f.confidence), f.check_id)
 
 
 def run_checks(pairs: list[RunPair], scan: ScanResult | None, config: Config) -> list[Finding]:
