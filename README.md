@@ -21,6 +21,38 @@ It opens `--path` (default `/`) on both in Chromium and records each side's fina
 - `localhostage retest` on a Quick Check run repeats the same targets, route and timeout, no YAML needed.
 - In Git Bash, prefix the command with `MSYS_NO_PATHCONV=1`; otherwise Git Bash turns `/search` into a Windows path before LocalHostage sees it.
 
+## Save a check for the broken interaction
+
+When Quick Check shows a difference, save the interaction you care about as a flow so you can repeat it after every deploy. `save-flow` asks for each part on a terminal, or takes flags:
+
+```
+localhostage save-flow --from-run runs/20261221-022755 --name search \
+  --input "#q" --value "rice" --submit click --button "#go" \
+  --result "#results" --expect "Results for rice"
+```
+
+`--from-run` takes the local URL, live URL and route from a Quick Check run; without it, give `--local`, `--live` and `--path`. `--submit` is `click` (needs `--button`), `enter` (presses Enter in the input) or `none`. `--expect` is text the result element must contain; leave it out to only wait for the element. It writes `flows/search.flow.yaml` (plain YAML with a comment saying what it does) and `localhostage.yaml`, or `localhostage.search.yaml` if a config is already there. It never overwrites a file.
+
+The expected text is a real assertion: a page that answers 200 but shows the wrong result fails that step. If it fails on live and not on local, that is a high `flow_step_failed` finding with the expected and the actual text; if it fails on both, the run is incomplete (exit 2), since the flow itself is probably wrong.
+
+Only save public interactions: no logins, no forms that create, change or delete data. LocalHostage runs the steps on your production site exactly as written.
+
+### The loop: deploy, check, save, retest
+
+1. Deploy. Something looks wrong.
+2. `localhostage check --local http://localhost:5173 --live https://your-app.onrender.com --path /search` to see where the two differ.
+3. `localhostage save-flow --from-run runs/<that run> ...` to keep the interaction that broke.
+4. Fix and redeploy, then `localhostage retest` (repeats the latest run) or `localhostage check --config localhostage.yaml` (runs the saved flow again).
+
+To run the saved check after a deploy without thinking about it, add it to your own deploy script, for example:
+
+```
+# after the deploy finishes and your local app is running
+localhostage check --config localhostage.yaml --timeout 60 || echo "live differs from local, see runs/"
+```
+
+Exit code 0 means no high or medium difference, 1 means a difference, 2 means the check could not compare everything (see Exit codes below). A Render free instance can take close to a minute to wake up, so give it a long `--timeout`.
+
 ## Try the demo
 
 Needs Python 3.11 or newer. I develop and run the full test suite on Windows 11; the installed wheel is also smoke-tested on Linux in CI (see "Tested install" below).
@@ -152,6 +184,7 @@ A `goto` step records the page's final HTTP status and URL, the time the respons
 | `localhostage check --local URL --live URL [--path /ROUTE] [--out DIR] [--timeout SECONDS]` | Quick Check: opens one route on both sides, no config (see the top of this file). |
 | `localhostage check [--config FILE] [--out DIR] [--timeout SECONDS]` | Runs the flow on local and live in Chromium and runs all checks (page status and redirects that differ, static files failing on live, live-only page and console errors, wrong API host, `undefined` in URLs, HTTP errors, failed requests, mixed content, CORS, slow responses, same output for different inputs, fallback signal, output differing from local). Writes `report.json` and `report.html` under `DIR/<timestamp>/`. |
 | `localhostage demo [--broken NAME] [--out DIR]` | Runs the check on built-in apps, no setup. See "Try it without setup". |
+| `localhostage save-flow [--from-run RUN_DIR] [--name ...] [--result SELECTOR] [--expect TEXT] ...` | Saves one public interaction as `flows/NAME.flow.yaml` plus a config, asking on a terminal for anything missing. See "Save a check for the broken interaction". |
 | `localhostage init` | Writes `localhostage.yaml` and `flows/example.flow.yaml` into the current folder; refuses to overwrite. |
 | `localhostage retest [RUN_DIR] [--out DIR]` | Reruns a past run with the config, flow and timeout it used, and prints what is fixed, not verified (see the limits below), still present and new. With no `RUN_DIR` it uses the latest run in `runs`. The new run is written beside the old one unless `--out` is given. |
 | `localhostage history [--out DIR]` | Lists past runs with date, verdict and finding counts. |
@@ -173,6 +206,16 @@ Keys, as in `localhostage.example.yaml`:
 - `slow_ms`: live API calls slower than this get flagged (default 5000).
 - `masks`: extra regexes blanked out before outputs are compared.
 - `fallback_signal`: optional. See the limits below.
+
+Flow steps (one per list item, run in order; `${name}` is replaced by the variant's value):
+
+- `goto: /path`: open a page on the side's base URL.
+- `fill: {selector: "#q", value: "text"}`: type into a field.
+- `click: "#go"`: click an element.
+- `press: {selector: "#q", key: Enter}`: press a key in an element.
+- `wait_for: "#results"`: wait until the element appears.
+- `expect_text: {selector: "#results", text: "rice"}`: fail the step unless the element contains the text (within `--timeout`). The failure message shows what it contained instead.
+- `capture: {name: answer, selector: "#answer"}`: save the element's text so local and live outputs can be compared.
 
 ## Gallery (regression coverage)
 

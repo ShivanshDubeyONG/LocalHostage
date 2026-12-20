@@ -14,6 +14,8 @@ STEP_FIELDS: dict[str, tuple[str, ...] | None] = {
     "click": None,
     "wait_for": None,
     "capture": ("name", "selector"),
+    "press": ("selector", "key"),
+    "expect_text": ("selector", "text"),  # fails the step unless the element contains the text
 }
 DEFAULT_VARIANT = "default"
 _PLACEHOLDER = re.compile(r"\$\{([^}]*)\}")

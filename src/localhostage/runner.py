@@ -8,7 +8,7 @@ from typing import Any
 from urllib.parse import urljoin
 
 from playwright.sync_api import Error as PlaywrightError
-from playwright.sync_api import Page, Response, sync_playwright
+from playwright.sync_api import Page, Response, expect, sync_playwright
 
 from localhostage.capture import ConsoleRecord, Recorder, RequestRecord
 from localhostage.flow import Flow, Step, Variant, expand_steps
@@ -69,7 +69,21 @@ def _goto(page: Page, url: str) -> Response | None:
         return page.goto(url)
 
 
-def _do_step(page: Page, step: Step, base_url: str, captures: dict[str, str]) -> Response | None:
+def _expect_text(page: Page, selector: str, text: str, timeout_ms: float) -> None:
+    target = page.locator(selector).first
+    try:
+        expect(target).to_contain_text(text, timeout=timeout_ms, use_inner_text=True)
+    except AssertionError:
+        try:
+            actual = target.inner_text(timeout=1000).strip()
+        except PlaywrightError:
+            raise ValueError(f"expected {selector} to contain {text!r}, but {selector} was not found") from None
+        raise ValueError(f"expected {selector} to contain {text!r}, found {actual[:200]!r}") from None
+
+
+def _do_step(
+    page: Page, step: Step, base_url: str, captures: dict[str, str], timeout_ms: float = STEP_TIMEOUT_MS
+) -> Response | None:
     """Run one step. A goto returns the main document's response (the last one after redirects)."""
     a = step.args
     if step.kind == "goto":
@@ -83,6 +97,10 @@ def _do_step(page: Page, step: Step, base_url: str, captures: dict[str, str]) ->
         page.wait_for_selector(a["value"])
     elif step.kind == "capture":
         captures[a["name"]] = page.inner_text(a["selector"]).strip()
+    elif step.kind == "press":
+        page.press(a["selector"], a["key"])
+    elif step.kind == "expect_text":
+        _expect_text(page, a["selector"], a["text"], timeout_ms)
     else:
         raise ValueError(f"Unknown step '{step.kind}'.")
     return None
@@ -185,7 +203,7 @@ def run_flow(
             recorder.attach(page)
             for i, step in enumerate(steps):
                 try:
-                    response = _do_step(page, step, url, run.captures)
+                    response = _do_step(page, step, url, run.captures, timeout_ms)
                 except (PlaywrightError, ValueError) as e:
                     run.steps.append(StepResult(i, step.kind, step.args, False, _first_line(e)))
                     _screenshot(page, out, "failure", run)

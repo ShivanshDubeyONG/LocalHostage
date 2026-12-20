@@ -12,6 +12,7 @@ from localhostage.init_cmd import run_init
 from localhostage.pair import DEFAULT_OUT_DIR
 from localhostage.quick_check import DEFAULT_PATH, run_quick_check
 from localhostage.retest import run_retest
+from localhostage.save_flow import run_save_flow
 from localhostage.scan_checks import scan_to_findings
 from localhostage.scanner import ScanError, scan
 from localhostage.serve import DEFAULT_PORT, run_serve
@@ -69,6 +70,21 @@ def build_parser() -> argparse.ArgumentParser:
     demo_cmd.add_argument("--broken", default=DEFAULT_BROKEN, help=f"broken app to use as the live side, or 'none' (default: {DEFAULT_BROKEN})")
     demo_cmd.add_argument("--out", default=DEFAULT_OUT_DIR, help=f"folder for run results (default: {DEFAULT_OUT_DIR})")
     sub.add_parser("init", help="write an example config and flow into the current folder")
+    save_cmd = sub.add_parser(
+        "save-flow", help="save one public interaction as a flow and config, asking for what is missing",
+        description="Writes flows/NAME.flow.yaml and a config. Only for public pages: no logins, no forms that change data.",
+    )
+    save_cmd.add_argument("--from-run", help="Quick Check run folder to take --local, --live and --path from")
+    save_cmd.add_argument("--name", help="short name for the check, like search")
+    save_cmd.add_argument("--local", dest="local_url", help="local base URL")
+    save_cmd.add_argument("--live", dest="live_url", help="live base URL")
+    save_cmd.add_argument("--path", help="page to open, like /search")
+    save_cmd.add_argument("--input", dest="input_selector", help="CSS selector of the field to type into")
+    save_cmd.add_argument("--value", dest="input_value", help="text to type into --input")
+    save_cmd.add_argument("--submit", choices=["click", "enter", "none"], help="how to send it (default: none)")
+    save_cmd.add_argument("--button", help="CSS selector of the button for --submit click")
+    save_cmd.add_argument("--result", help="CSS selector of the element that shows the result")
+    save_cmd.add_argument("--expect", help="text the result must contain")
     return parser
 
 
@@ -121,6 +137,9 @@ def main(argv: list[str] | None = None) -> int:
         return run_demo(args.broken, args.out)
     if args.command == "init":
         return run_init()
+    if args.command == "save-flow":
+        fields = ["name", "local_url", "live_url", "path", "input_selector", "input_value", "submit", "button", "result", "expect"]
+        return run_save_flow({f: getattr(args, f) or "" for f in fields}, args.from_run)
     parser.print_help()
     return 0
 
