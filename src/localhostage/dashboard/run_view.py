@@ -7,8 +7,9 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from localhostage.report_html import SIDES, load_side, request_rows, sorted_findings
-from localhostage.report_view import cited_by, headline, nice_time, row_state
+from localhostage.report_html import SIDES, load_side, request_rows, sorted_findings, variant_runs
+from localhostage.run_scope import browser_errors
+from localhostage.report_view import cited_by, headline, report_scope, nice_time, row_state
 from localhostage.retest import RETEST_FILE
 from localhostage.runner import Run
 
@@ -128,7 +129,9 @@ def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, An
         "run_state": report.get("status", "complete"),
         "findings": findings,
         "strongest": findings[0] if findings else None,
-        "headline": headline(findings, str(report.get("status", "complete"))),
+        "headline": headline(findings, str(report.get("status", "complete")), report_scope(report)),
+        "scope": report.get("scope") if isinstance(report.get("scope"), dict) else None,
+        "browser_errors": browser_errors(variant_runs(report, run_dir), (report.get("config") or {}).get("masks")),
         "created": nice_time(report.get("created", "")),
         "demo": demo.get("broken", ""),
         "environments": [{"name": v["name"], **{s: _first_goto(v["runs"][s]) for s in SIDES}} for v in variants],

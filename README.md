@@ -34,6 +34,12 @@ It opens `--path` (default `/`) on both in Chromium and records each side's fina
 - `localhostage retest` on a Quick Check run repeats the same targets, route and timeout, no YAML needed.
 - In Git Bash, prefix the command with `MSYS_NO_PATHCONV=1`; otherwise Git Bash turns `/search` into a Windows path before LocalHostage sees it.
 
+### What a pass covers
+
+A pass is only about what ran, and every run says what that was. In the dashboard and `report.html` a Quick Check with no findings is headed `No findings on /` and shows `1 route checked · 0 interactions executed` and "Other routes and flows were outside this run."; the CLI prints the same as a `Scope:` line, with a comma instead of the dot. For a saved flow the counts come from the steps that ran on both sides, and steps that never ran (because an earlier one failed) are listed as `Not run: ...`.
+
+Page errors and console errors are listed on every run, passing or not, under "Browser errors". Each one says whether it was seen on both sides (so it is not a local/live difference), on one side only, or cannot be compared because the other side never got past its first step, and links to the side's error list in the report. Origins are left out when matching, since local and live run on different hosts. These errors are shown for information: an error on both sides adds no finding and does not change the verdict or the exit code. A page error on live only is still the medium `page_error_live` finding.
+
 ## Save a check for the broken interaction
 
 When Quick Check shows a difference, save the interaction you care about as a flow so you can repeat it after every deploy. `save-flow` asks for each part on a terminal, or takes flags:
@@ -73,7 +79,7 @@ Exit code 0 means no high or medium difference, 1 means a difference, 2 means th
 - **New check**: localhost URL, live URL and route fields and a Run comparison button (a Quick Check), plus the saved flows it finds next to where you started it (`localhostage.yaml` and `localhostage.<name>.yaml`), each with a Run button.
 - **History**: your project runs and the demo runs in separate tables, with the latest project run linked at the top.
 - **Demo gallery**: the built-in demo apps, each with a Run button. Demo runs never mix with your own runs in History.
-- **A run**: tabs for Overview (verdict, the strongest difference, both environments side by side and the next thing to do), Requests (local and live in two columns, flagged rows highlighted), Steps & Console (each step on both sides, console and page errors, screenshots) and Retest (rerun it and see what was fixed, not verified, still present or new). Evidence in a finding links to its request or step.
+- **A run**: tabs for Overview (verdict, what the run covered, the strongest difference, both environments side by side, browser errors and the next thing to do), Requests (local and live in two columns, flagged rows highlighted), Steps & Console (each step on both sides, console and page errors, screenshots) and Retest (rerun it and see what was fixed, not verified, still present or new). Evidence in a finding links to its request or step.
 
 While a run is going, its page reloads every 2 seconds and then opens the result. A blocked or incomplete run shows that state and its reason, never a pass. Each run still writes the standalone `report.html`, which is one file with inlined CSS and no network requests; the dashboard links to it.
 
@@ -164,6 +170,8 @@ StayGrid is my own Django app, deployed on Render. On 20 Dec 2026 I ran LocalHos
 *Redacted real run: one of the two findings from the "after" report. Hosts, search inputs and variant names are replaced with placeholders; the statuses and the finding text are as reported.*
 
 What this does not show: I do not know why the deployed search returns 500. The deployed service's logs were not checked, so the root cause is unknown, and no fix to StayGrid was made or tested. It shows LocalHostage pointing at the failing page request, not finding the bug.
+
+Short notes on later real runs (StayGrid and my other app, Indexora), including what each run did not cover, are in [case-studies/](case-studies/).
 
 ## Why I built it
 

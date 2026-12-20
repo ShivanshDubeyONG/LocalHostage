@@ -24,8 +24,8 @@ def severity_counts(findings: list[dict[str, Any]]) -> list[tuple[str, int]]:
     return [(s.value, counts[s.value]) for s in Severity if counts[s.value]]
 
 
-def headline(findings: list[dict[str, Any]], status: str = "complete") -> str:
-    """The report's h1: what the run means, in one line."""
+def headline(findings: list[dict[str, Any]], status: str = "complete", scope: dict[str, Any] | None = None) -> str:
+    """The report's h1: what the run means, in one line. A pass names what was checked, not more."""
     if status == "blocked":
         return "Comparison blocked: one side could not be opened."
     if status == "incomplete":
@@ -34,7 +34,17 @@ def headline(findings: list[dict[str, Any]], status: str = "complete") -> str:
         return "Live behaves differently from local."
     if findings:
         return "No serious differences between local and live."
-    return "Live matched local on this flow."
+    if scope and scope.get("kind") == "quick" and scope.get("routes"):
+        return f"No findings on {scope['routes'][0]}"
+    return "No findings on this flow."
+
+
+def report_scope(report: dict[str, Any]) -> dict[str, Any] | None:
+    """The stored scope; a Quick Check run from before scope was stored still knows its route."""
+    if isinstance(report.get("scope"), dict):
+        return report["scope"]
+    quick = report.get("quick_check")
+    return {"kind": "quick", "routes": [quick["path"]]} if isinstance(quick, dict) and quick.get("path") else None
 
 
 def cited_by(findings: list[dict[str, Any]]) -> dict[str, list[str]]:

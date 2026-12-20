@@ -90,7 +90,8 @@ def test_quick_check_from_the_form_then_follow_the_finding_and_retest(env: dict)
     page.click("nav.tabs >> text=Retest")
     page.click("button:has-text('Retest')")
     page.wait_for_url("**/overview", timeout=60_000)
-    assert page.inner_text("h1") == "Live matched local on this flow."
+    assert page.inner_text("h1") == "No findings on /search"
+    assert "1 route checked · 0 interactions executed" in page.inner_text(".scope")
     page.click("nav.tabs >> text=Retest")
     diff = page.inner_text("main")
     assert "Fixed (1)" in diff and "document_http_error" in diff
@@ -128,7 +129,8 @@ def test_keyboard_order_reaches_the_form_and_submits_with_enter(env: dict) -> No
     page.keyboard.type(env["live"])
     page.keyboard.press("Enter")
     page.wait_for_url("**/overview", timeout=60_000)
-    assert "Live matched local" in page.inner_text("h1")  # "/" is 200 on both
+    assert page.inner_text("h1") == "No findings on /"  # "/" is 200 on both
+    assert "Other routes and flows were outside this run." in page.inner_text(".scope")
 
 
 def test_narrow_screen_has_no_sideways_scroll(env: dict) -> None:

@@ -59,7 +59,10 @@ def test_cited_by_collects_check_ids_per_ref() -> None:
 def test_headline_and_time() -> None:
     assert headline([{"severity": "medium"}]) == "Live behaves differently from local."
     assert headline([{"severity": "low"}]) == "No serious differences between local and live."
-    assert headline([]) == "Live matched local on this flow."
+    assert headline([]) == "No findings on this flow."
+    assert headline([], scope={"kind": "quick", "routes": ["/"]}) == "No findings on /"
+    assert headline([{"severity": "info"}], scope={"kind": "quick", "routes": ["/"]}) == "No serious differences between local and live."
+    assert headline([], "incomplete") == "Comparison incomplete: part of the flow was not compared."
     assert nice_time("2026-12-20T16:31:05") == "20 Dec 2026, 16:31:05"
     assert nice_time("garbage") == "garbage"
 

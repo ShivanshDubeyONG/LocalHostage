@@ -1,0 +1,33 @@
+{# Scope of a run and the browser errors each side logged. Shared by report.html and the dashboard.
+   link_base is where an error's evidence lives: "#problems-" in report.html, "steps#console-" in the dashboard. #}
+{% macro scope_block(scope) -%}
+{% if scope %}
+<div class="scope" aria-label="What this run covered">
+  <p class="scope-summary"><strong>{{ scope.summary }}</strong>{% if scope.routes %}: <span class="mono">{{ scope.routes|join(", ") }}</span>{% endif %}</p>
+  <p class="scope-outside">{{ scope.outside }}</p>
+  {% if scope.skipped %}
+  <ul class="scope-skipped">{% for s in scope.skipped %}<li>Not run: {{ s }}</li>{% endfor %}</ul>
+  {% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro errors_block(errors, link_base) -%}
+<section class="browser-errors" aria-labelledby="browser-errors-h">
+  <h2 id="browser-errors-h">Browser errors ({{ errors|length }})</h2>
+  {% if errors %}
+  <p class="error-intro">Page errors and console errors from both sides. They are listed even when the run passes; they do not change the verdict.</p>
+  <ul class="error-list">
+    {% for e in errors %}
+    <li class="error-{{ 'both' if e.where == 'both' else 'one' }}">
+      <span class="where">{{ "both sides" if e.where == "both" else e.where }}</span>
+      <span class="mono">{{ e.kind }}</span>: <code>{{ e.text }}</code>
+      <br><span class="error-note">{{ e.note }} Evidence:{% for side in e.sides %} <a href="{{ link_base }}{{ e.variant }}-{{ side }}">{{ side }}</a>{% endfor %}{% if e.variant != "default" %} (variant {{ e.variant }}){% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">None logged on either side.</p>
+  {% endif %}
+</section>
+{%- endmacro %}

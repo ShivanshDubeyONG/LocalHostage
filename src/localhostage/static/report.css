@@ -174,3 +174,15 @@ details.problems ul { margin: 0 0 var(--s3); padding-left: 1.25rem; }
   .lane { grid-template-columns: 2.75rem minmax(0, 1fr); }
   .shots { gap: var(--s3); }
 }
+
+/* what the run covered, and browser errors shown even on a pass */
+.scope { max-width: var(--measure); margin-top: var(--s3); }
+.scope p { margin: 0 0 var(--s1); }
+.scope-outside, .scope-skipped { color: var(--ink-2); }
+.scope-skipped { margin: var(--s2) 0 0; padding-left: 1.2em; overflow-wrap: anywhere; }
+.browser-errors { margin-top: var(--s6); }
+.error-intro { max-width: var(--measure); color: var(--ink-2); }
+.error-list { padding-left: 1.2em; max-width: var(--measure); overflow-wrap: anywhere; }
+.error-list li { margin-bottom: var(--s3); }
+.error-list .where { font-weight: 600; }
+.error-note { color: var(--ink-2); font-size: var(--fs-0); }

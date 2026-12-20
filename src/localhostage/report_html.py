@@ -9,7 +9,8 @@ from jinja2 import Environment, FileSystemLoader
 from localhostage import __version__
 from localhostage.compare import pair_requests
 from localhostage.models import Severity
-from localhostage.report_view import cited_by, headline, nice_time, row_state, severity_counts, trace
+from localhostage.report_view import cited_by, headline, report_scope, nice_time, row_state, severity_counts, trace
+from localhostage.run_scope import browser_errors
 from localhostage.runner import Run, load_run
 
 HTML_FILE = "report.html"
@@ -40,6 +41,13 @@ def _screenshots(run: Run | None, run_dir: Path, variant: str, side: str) -> lis
         if (run_dir / variant / side / file).is_file():
             shots.append({"name": name, "src": f"{quote(variant)}/{side}/{quote(file)}"})
     return shots
+
+
+def variant_runs(report: dict[str, Any], run_dir: str | Path) -> list[tuple[str, Run | None, Run | None]]:
+    """(variant, local run, live run) for every variant in the report; a missing run.json gives None."""
+    run_dir = Path(run_dir)
+    names = [e["variant"] for e in report.get("runs", []) if isinstance(e, dict) and "variant" in e]
+    return [(n, load_side(run_dir, n, "local"), load_side(run_dir, n, "live")) for n in names]
 
 
 def request_rows(local: Run | None, live: Run | None) -> list[dict[str, Any]]:
@@ -93,7 +101,9 @@ def build_context(report: dict[str, Any], run_dir: str | Path, diff: Diff | None
         "variants": [_variant_context(e, run_dir, refs) for e in report.get("runs", [])],
         "diff": diff,
         "compared_to": compared_to,
-        "headline": headline(findings, str(report.get("status", "complete"))),
+        "headline": headline(findings, str(report.get("status", "complete")), report_scope(report)),
+        "scope": report.get("scope") if isinstance(report.get("scope"), dict) else None,
+        "browser_errors": browser_errors(variant_runs(report, run_dir), (report.get("config") or {}).get("masks")),
         "counts": severity_counts(findings),
         "created": nice_time(report.get("created", "")),
         "run_name": run_dir.name,

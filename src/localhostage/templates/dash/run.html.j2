@@ -1,4 +1,5 @@
 {% extends "dash/base.html.j2" %}
+{% from "_scope.html.j2" import scope_block, errors_block %}
 {% set section = "history" %}
 {% block title %}Run {{ run_name }}: {{ dict(tabs)[tab] }}{% endblock %}
 {% macro status_text(code) %}{% if code is none %}no answer{% else %}HTTP {{ code }}{% endif %}{% endmacro %}
@@ -7,6 +8,7 @@
   <p class="verdict-line"><span class="verdict verdict-{{ report.verdict }}">{{ report.verdict }}</span>
     <span class="hint">Run <span class="mono">{{ run_name }}</span>, {{ created }}{% if demo %}, demo app <span class="mono">{{ demo }}</span>{% endif %}{% if report.quick_check %}, Quick Check of <span class="mono">{{ report.quick_check.path }}</span>{% endif %}</span></p>
   <h1>{{ headline }}</h1>
+  {{ scope_block(scope) }}
   <p class="hint"><a href="/runs/{{ run_name }}/report.html">Standalone report</a> (one file, works offline)</p>
 </div>
 <nav class="tabs" aria-label="Run sections">
@@ -49,6 +51,7 @@
   </div>
   {% endfor %}
 </section>
+{{ errors_block(browser_errors, "steps#console-") }}
 {% if report.checks %}
 <section aria-labelledby="h-checks"><h2 id="h-checks">What ran</h2>
   <ul class="checks">{% for c in report.checks %}<li><span class="check-state check-{{ c.state }}">{{ c.state }}</span> {{ c.name }}: {{ c.detail }}</li>{% endfor %}</ul>
@@ -110,7 +113,7 @@
   </table></div>
   <div class="lanes-2">
     {% for side in ["local", "live"] %}{% set d = v.sides[side] %}
-    <div class="lane-card lane-card-{{ side }}">
+    <div class="lane-card lane-card-{{ side }}" id="console-{{ v.name }}-{{ side }}">
       <h3>{{ side|capitalize }} console and page errors</h3>
       {% if d.console or d.page_errors %}<ul class="console">
         {% for c in d.console %}<li><span class="mono">{{ c.type }}</span> <span class="detail">{{ c.text }}</span></li>{% endfor %}

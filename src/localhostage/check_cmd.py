@@ -19,7 +19,8 @@ from localhostage.pair import DEFAULT_OUT_DIR, run_pair
 from localhostage.index_html import write_index
 from localhostage.report import build_report, has_serious, new_run_dir, write_report
 from localhostage.replay import save_replay
-from localhostage.report_html import HTML_FILE, write_html_report
+from localhostage.report_html import HTML_FILE, variant_runs, write_html_report
+from localhostage.run_scope import browser_errors, build_scope, format_errors, format_scope
 from localhostage.run_status import BLOCKED, COMPLETE, INCOMPLETE, check_list, format_checks, run_status, verdict
 from localhostage.scanner import ScanError, ScanResult, scan
 from localhostage.step_failures import CheckError, shared_failure_message, step_failure_findings
@@ -80,6 +81,7 @@ def run_pipeline(
         problems=status.problems,
         checks=check_list(status.state, scan_url, scan_error),
     )
+    report["scope"] = build_scope(flow, pairs, quick_path)
     if quick_path:
         report["quick_check"] = {"path": quick_path}
     if demo is None:
@@ -107,6 +109,9 @@ def print_result(findings: list[Finding], report: dict[str, Any], report_path: P
         print("No findings in the part that was compared.")
     else:
         print(format_findings(findings))
+    if report.get("scope"):
+        print("\n" + format_scope(report["scope"]))
+    print("\n" + format_errors(browser_errors(variant_runs(report, report_path.parent), report["config"].get("masks"))))
     if report.get("checks"):
         print("\n" + format_checks(report["checks"]))
     print(f"\nReport written to {report_path}")

@@ -1,4 +1,5 @@
 {% from "_brand.html.j2" import mark, favicon, footer %}
+{%- from "_scope.html.j2" import scope_block, errors_block %}
 {%- set n = findings|length -%}
 <!DOCTYPE html>
 <html lang="en">
@@ -25,12 +26,14 @@
     <p class="verdict-note">{% if findings %}{{ n }} finding{{ '' if n == 1 else 's' }}, most severe first.{% else %}No checks fired.{% endif %}</p>
   </div>
   <h1 id="headline">{{ headline }}</h1>
+  {{ scope_block(scope) }}
   <p class="lede">
     {%- if report.verdict == "blocked" %}LocalHostage could not open one side, so nothing was compared. The evidence it did collect is below. Fix the problem listed and run it again.
     {%- elif report.verdict == "incomplete" %}Part of the flow could not be compared on both sides. Findings below cover only what was compared; this is not a pass.
     {%- elif report.verdict == "fail" %}At least one high or medium finding. Each names a likely cause, the evidence behind it and a fix to try. It is not proof of the root cause.
     {%- elif findings %}Only low or informational findings, listed below in case they matter to you.
-    {%- else %}None of the checks found a difference on this flow. That covers what the checks look for, not every way two sites can differ.{% endif -%}
+    {%- else %}None of the checks found a difference in what was run. That covers what the checks look for, not every way two sites can differ.{% endif -%}
+    {%- if browser_errors and report.verdict in ("pass", "fail") %} The browser logged {{ browser_errors|length }} distinct error{{ "" if browser_errors|length == 1 else "s" }} during this run; see <a href="#browser-errors-h">Browser errors</a>.{% endif -%}
   </p>
   {% if report.problems %}
   <div class="run-problems" role="alert">
@@ -107,6 +110,8 @@
   </div>
 </section>
 {% endif %}
+
+{{ errors_block(browser_errors, "#problems-") }}
 
 <section class="findings" id="findings" aria-labelledby="findings-h">
   <h2 id="findings-h">Findings ({{ n }})</h2>
@@ -185,7 +190,7 @@
 
   {% for side in ["local", "live"] %}
   {% if v.problems[side] %}
-  <details class="problems">
+  <details class="problems" id="problems-{{ v.name }}-{{ side }}" open>
     <summary>Console errors and page errors, {{ side }} ({{ v.problems[side]|length }})</summary>
     <ul>{% for p in v.problems[side] %}<li><code>{{ p }}</code></li>{% endfor %}</ul>
   </details>

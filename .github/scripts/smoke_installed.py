@@ -16,7 +16,7 @@ from importlib import resources
 from pathlib import Path
 
 ASSETS = [
-    "templates/report.html.j2", "templates/index.html.j2", "templates/_brand.html.j2",
+    "templates/report.html.j2", "templates/index.html.j2", "templates/_brand.html.j2", "templates/_scope.html.j2",
     "templates/dash/base.html.j2", "templates/dash/run.html.j2", "templates/dash/home.html.j2",
     "static/base.css", "static/report.css", "static/index.css", "static/dashboard.css", "demo_apps/demo.flow.yaml",
 ]

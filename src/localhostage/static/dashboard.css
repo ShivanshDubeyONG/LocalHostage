@@ -98,3 +98,12 @@
   .panel { padding: var(--s3); }
   .lane-table td { width: auto; }
 }
+
+/* run scope and browser errors */
+.scope { margin-top: var(--s2); }
+.scope p { margin: 0 0 var(--s1); }
+.scope-outside, .scope-skipped, .error-intro, .error-note { color: var(--muted); }
+.scope-skipped, .error-list { padding-left: 1.2em; overflow-wrap: anywhere; }
+.error-list li { margin-bottom: var(--s3); }
+.error-list .where { font-weight: 600; }
+.error-note { font-size: var(--fs-1); }
