@@ -107,13 +107,15 @@ A `goto` step records the page's final HTTP status and URL, the time the respons
 | `localhostage check [--config FILE] [--out DIR] [--timeout SECONDS]` | Runs the flow on local and live in Chromium and runs all checks (wrong API host, `undefined` in URLs, HTTP errors, failed requests, mixed content, CORS, slow responses, same output for different inputs, fallback signal, output differing from local). Writes `report.json` and `report.html` under `DIR/<timestamp>/`. |
 | `localhostage demo [--broken NAME] [--out DIR]` | Runs the check on built-in apps, no setup. See "Try it without setup". |
 | `localhostage init` | Writes `localhostage.yaml` and `flows/example.flow.yaml` into the current folder; refuses to overwrite. |
-| `localhostage retest [RUN_DIR] [--out DIR]` | Reruns the config stored in a past run and prints what is fixed, still present and new. With no `RUN_DIR` it uses the latest run in `runs`. The new run is written beside the old one unless `--out` is given. |
+| `localhostage retest [RUN_DIR] [--out DIR]` | Reruns a past run with the config, flow and timeout it used, and prints what is fixed, still present and new. With no `RUN_DIR` it uses the latest run in `runs`. The new run is written beside the old one unless `--out` is given. |
 | `localhostage history [--out DIR]` | Lists past runs with date, verdict and finding counts. |
 | `localhostage serve [--port PORT] [--out DIR]` | Serves the runs folder as a small website (index of runs, each report, screenshots). Binds to 127.0.0.1 only. Default port 8000. Stop with Ctrl+C. The pages can also be opened straight from disk: `runs/index.html`, and each `report.html` from its run folder (its screenshots are the image files beside it). |
 
-`--timeout` (`check` and `scan`) is the number of seconds to wait for a page, request or flow step. Default 10. It must be more than 0. On a slow or sleeping live server a short timeout turns into an `error:` (exit 2) or a failed-step finding, so raise it. `retest` and `demo` always use the default.
+`--timeout` (`check` and `scan`) is the number of seconds to wait for a page, request or flow step. Default 10. It must be more than 0. On a slow or sleeping live server a short timeout turns into an `error:` (exit 2) or a failed-step finding, so raise it. `retest` uses the timeout the original run used (see below); `demo` always uses the default.
 
 `--out` is always the runs folder. Its default is `runs` in the current directory. For `retest` it is where the new run goes.
+
+Each `check` run (not `demo`) saves `replay.json` in its run folder: the timeout and the flow as LocalHostage parsed it, with the steps in order and every variant with its values. Comments and keys LocalHostage ignores are not copied. `retest` runs that saved flow, so editing, moving or deleting the flow file, or running `retest` from another folder, does not change what it repeats. The variant values are your test inputs (search terms, form values), so treat `replay.json` like the rest of the run folder (`run.json`, screenshots): keep it private and do not commit it. Runs made before `replay.json` existed still retest: `retest` prints a warning, reads the flow file named in `report.json` as it is now and uses the default timeout. A demo run is retested by starting the same demo again, as before.
 
 ## Config
 
@@ -147,5 +149,5 @@ I wrote these apps myself, after writing the checks, so this is a regression sui
 - Report pages. The report and the runs index are static HTML with no scripts. They follow the system light or dark setting (there is no toggle, since that would need a script) and play a short load animation every time a page opens, not once per session. The request trace marks requests that a finding cites, or that failed or ran on one side only; it does not compare response bodies. Redirects are followed but are not shown in the report. A non-HTML local page shows up as a failed-step finding, not a dedicated message.
 - The flow that `init` writes uses the same selectors as the gallery (`#q`, `#ask`, `#answer`), not your app's. You have to change them.
 - One layout test (`report-clean-400`) failed once in a full run. The cause was never found and it did not fail again; I suspect a transient Chromium/Windows error but cannot prove it.
-- `--timeout` is not available on `retest` or `demo`. The package data (templates, CSS) is declared in `pyproject.toml`, but a built wheel was not tested; development use is via `pip install -e`.
+- `--timeout` cannot be passed to `retest` or `demo`; `retest` reuses the original run's timeout. The package data (templates, CSS) is declared in `pyproject.toml`, but a built wheel was not tested; development use is via `pip install -e`.
 - `serve` is a development convenience, not a hardened server.

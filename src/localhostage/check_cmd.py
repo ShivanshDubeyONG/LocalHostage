@@ -11,12 +11,13 @@ from playwright.sync_api import Error as PlaywrightError
 from localhostage.checks import run_checks
 from localhostage.config import Config, ConfigError, load_config
 from localhostage.document_status import document_findings
-from localhostage.flow import FlowError, load_flow
+from localhostage.flow import Flow, FlowError, load_flow
 from localhostage.format_text import format_findings
 from localhostage.models import Finding, sort_findings
 from localhostage.pair import DEFAULT_OUT_DIR, run_pair
 from localhostage.index_html import write_index
 from localhostage.report import build_report, has_serious, new_run_dir, write_report
+from localhostage.replay import save_replay
 from localhostage.report_html import HTML_FILE, write_html_report
 from localhostage.scanner import ScanError, scan
 from localhostage.step_failures import CheckError, check_first_steps, check_shared_failures, step_failure_findings
@@ -34,13 +35,22 @@ DEFAULT_TIMEOUT_S = 10.0
 
 
 def run_pipeline(
-    cfg: Config, out_dir: str, config_path: str = "", timeout_s: float = DEFAULT_TIMEOUT_S, demo: str | None = None
+    cfg: Config,
+    out_dir: str,
+    config_path: str = "",
+    timeout_s: float = DEFAULT_TIMEOUT_S,
+    demo: str | None = None,
+    flow: Flow | None = None,
 ) -> tuple[list[Finding], dict[str, Any], Path]:
-    """Scan, run the flow on both sides, run the checks and write a new run folder."""
-    flow_file = _flow_path(cfg.flow, config_path)
-    flow = load_flow(flow_file)
-    # store an absolute flow path so retest works from any folder
-    cfg = replace(cfg, flow=str(flow_file.resolve()))
+    """Scan, run the flow on both sides, run the checks and write a new run folder.
+
+    `flow` is given by retest (the flow saved with the old run); otherwise cfg.flow is read.
+    """
+    if flow is None:
+        flow_file = _flow_path(cfg.flow, config_path)
+        flow = load_flow(flow_file)
+        # store an absolute flow path; runs from before replay.json still need it for retest
+        cfg = replace(cfg, flow=str(flow_file.resolve()))
     scan_result = scan(cfg.live_url, timeout_s)
     started = datetime.now()
     target = new_run_dir(out_dir, started)
@@ -53,6 +63,8 @@ def run_pipeline(
         findings = findings + step_failure_findings(pairs)
     findings = sort_findings(findings + document_findings(pairs))
     report = build_report(cfg, findings, pairs, started, demo)
+    if demo is None:
+        save_replay(flow, timeout_s, target)  # demo retest starts the built-in demo instead
     return findings, report, write_report(report, target)
 
 

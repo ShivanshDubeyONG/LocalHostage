@@ -5,11 +5,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from localhostage.check_cmd import CheckError, run_pipeline
+from localhostage.check_cmd import DEFAULT_TIMEOUT_S, CheckError, run_pipeline
 from localhostage.config import ConfigError, config_from_dict
 from localhostage.demo import rerun_demo, unknown_name_message, valid_name
 from localhostage.flow import FlowError
 from localhostage.index_html import write_index
+from localhostage.replay import REPLAY_FILE, load_replay
 from localhostage.report import has_serious
 from localhostage.report_html import HTML_FILE, write_html_report
 from localhostage.runs import RunsError, list_run_dirs, load_report
@@ -56,6 +57,14 @@ def format_diff(diff: dict[str, list[dict[str, Any]]]) -> str:
     return "\n".join(parts)
 
 
+def _no_replay_warning(run_dir: str, flow_file: str) -> str:
+    return (
+        f"warning: {run_dir} was made before LocalHostage saved the flow and timeout it ran with "
+        f"({REPLAY_FILE}). This retest reads the flow file {flow_file} as it is now and uses the "
+        f"default timeout of {DEFAULT_TIMEOUT_S:g}s, so it may not repeat the original run."
+    )
+
+
 def run_retest(run_dir: str | None, out_dir: str | None) -> int:
     try:
         if run_dir is None:
@@ -72,7 +81,13 @@ def run_retest(run_dir: str | None, out_dir: str | None) -> int:
             findings, report, report_path = rerun_demo(str(demo["broken"]), out)
         else:
             cfg = config_from_dict(before["config"])
-            findings, report, report_path = run_pipeline(cfg, out)
+            saved = load_replay(run_dir)
+            if saved is None:
+                print(_no_replay_warning(run_dir, cfg.flow), file=sys.stderr)
+                findings, report, report_path = run_pipeline(cfg, out)
+            else:
+                flow, timeout_s = saved
+                findings, report, report_path = run_pipeline(cfg, out, timeout_s=timeout_s, flow=flow)
         diff = diff_findings(before["findings"], report["findings"], ignore_ports=bool(demo))
         # the diff is not stored in report.json; it is recomputed here and baked into the html
         write_html_report(report, report_path.parent, diff, Path(run_dir).name)
