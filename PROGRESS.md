@@ -348,3 +348,12 @@ Problems: none. Message wording was tweaked after the full run (exist/exists); o
 Next-risk: the example flow and selectors (#q, #ask, #answer) match the gallery, not a user's app; README does not mention init yet (P7-T7).
 
 GATE P7-T6: tests pass, ticked=True, denials=2, cost=0.2513436
+
+## P7-T7 — README truth pass — DONE
+Changed: README.md only (demo and init sections, --timeout, exit codes, commands table, limits list); PLAN.md tick.
+Tests: python -m pytest -q: 347 passed in 361.84s
+Verified by: read --help of the CLI and all 7 subcommands, then ran in temp folders outside the repo: --version, demo (default, --broken none, bad name), init twice, scan/check (with --timeout) against fixture servers and against the placeholder config, retest (no arg and with a RUN_DIR), history, serve (fetched the index over HTTP). Exit codes 0/1/2 matched what the README now says.
+Problems: none in the code. Found by running: `retest` on a demo run exits 2 because the demo servers are gone; README says so. serve and history exit 2 when no runs folder exists; README says so. The README's old placeholder-URL error text lacked "(ConnectError)"; fixed. The earlier example report output in Quick start was not rerun.
+Next-risk: the report-clean-400 flake from P7-T4 is listed in the README limits; the suite takes about 6 minutes.
+
+GATE P7-T7: tests pass, ticked=True, denials=3, cost=0.31314580000000003

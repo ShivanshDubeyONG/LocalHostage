@@ -101,7 +101,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P7-T6 — `init` command
   - `localhostage init` writes an example localhostage.yaml and flows/example.flow.yaml into the current folder, refusing to overwrite existing files, and prints the next steps.
   - Done when: tests cover creating files and refusing to overwrite.
-- [ ] P7-T7 — README truth pass
+- [x] P7-T7 — README truth pass
   - Update the README for demo, init, check, retest, history, serve, and the gallery caveat (author-written, a regression suite). Keep "Known limits / future work" accurate. Run every command shown in the README and fix the README or the code if any fails.
   - Done when: every README command was run once with real output checked and the full test suite passes.
 - [ ] P7-T8 — Fresh-copy verification

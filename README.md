@@ -16,18 +16,28 @@ python -m playwright install chromium
 python -m pytest -q
 ```
 
-The Chromium download is needed for `check`, `retest` and the tests marked `browser`. To skip the browser tests: `python -m pytest -q -m "not browser"`.
+The Chromium download is needed for `check`, `retest`, `demo` and the tests marked `browser`. To skip the browser tests: `python -m pytest -q -m "not browser"`.
 
 Check the install with `localhostage --version`.
 
+## Try it without setup
+
+```
+localhostage demo
+```
+
+This starts two tiny built-in apps on 127.0.0.1, uses the working one as "local" and a broken one as "live", runs the flow on both and prints the findings. The default broken app is `wrong_host`, which gives one high finding (`wrong_api_host`) and exit code 1. Other choices: `--broken localhost_baked`, `same_answer`, `cors_missing`, `http_500`, `undefined_url`, or `--broken none` (no bug, prints `No findings.`, exit code 0). An unknown name exits with code 2 and lists the valid ones. Results go under `runs` (`--out DIR` to change).
+
+The demo servers stop when the command ends, so `localhostage retest` on a demo run cannot reach them and exits with code 2. Use `history` and `serve` to look at demo runs.
+
 ## Quick start
 
-The repo has an example config (`localhostage.example.yaml`) and an example flow (`flows/example.flow.yaml`). The flow opens `/`, types a question into `#q`, clicks `#ask`, waits for `#answer` and captures its text, once per variant.
+For your own app, `localhostage init` writes a starter `localhostage.yaml` and `flows/example.flow.yaml` into the current folder. It refuses to overwrite either file (exit code 2, nothing written) and prints the next steps. The repo also has `localhostage.example.yaml` and `flows/example.flow.yaml`; the steps below use those. The flow opens `/`, types a question into `#q`, clicks `#ask`, waits for `#answer` and captures its text, once per variant. The selectors `#q`, `#ask` and `#answer` match the gallery apps, not your app, so edit them in the flow file (this also applies to the file `init` writes).
 
 1. Copy the config and edit it:
 
    ```
-   copy localhostage.example.yaml localhostage.yaml
+   copy localhostage.example.yaml localhostage.yaml     # macOS/Linux: cp
    ```
 
    The URLs in the example (`http://localhost:5173`, `https://my-app.example.com`) are placeholders. Set `local_url`, `live_url` and `expected_api_host` (the API host the live frontend should call) to your own. The selectors in the flow file also have to match your app.
@@ -44,7 +54,7 @@ The repo has an example config (`localhostage.example.yaml`) and an example flow
    localhostage check
    ```
 
-   With the placeholder URLs `scan` stops with `error: Could not fetch page https://my-app.example.com ... Check the URL and that the server is running.` and exit code 2. That is expected until you edit the config.
+   With the placeholder URLs `scan` and `check` stop with `error: Could not fetch page https://my-app.example.com (ConnectError). Check the URL and that the server is running.` and exit code 2. That is expected until you edit the config.
 
    Example output from a real run where the live frontend called `localhost:58008` instead of the expected `127.0.0.1:58008`:
 
@@ -79,15 +89,27 @@ The repo has an example config (`localhostage.example.yaml`) and an example flow
 
 ## Commands
 
-All commands: `localhostage --help`. Exit code is 0 when there is nothing serious, 1 when there are high or medium findings, and 2 for a usage or config error.
+All commands: `localhostage --help`, or `localhostage <command> --help`.
+
+Exit codes (`scan`, `check`, `retest`, `demo`):
+
+- 0: no high or medium findings.
+- 1: at least one high or medium finding.
+- 2: usage or config problem, or something that stopped the run: missing config or flow file, unreachable or non-HTML live page, redirect loop, timeout, a flow step failing on both local and live, an unknown `demo` app, `init` refusing to overwrite. The message after `error:` says what to fix and no traceback is printed.
+
+`history` and `serve` return 0, or 2 when the runs folder does not exist. A flow step that fails on only one side is not exit 2; it is reported as a `flow_step_failed` finding.
 
 | Command | What it does |
 | --- | --- |
-| `localhostage scan [--config FILE]` | Fetches the live page and its JS bundles and looks for localhost URLs baked into them (`localhost_in_bundle`) and API hosts other than `expected_api_host` (`unexpected_api_host`). Default config: `localhostage.yaml`. |
-| `localhostage check [--config FILE] [--out DIR]` | Runs the flow on local and live in Chromium and runs all checks (wrong API host, `undefined` in URLs, HTTP errors, failed requests, mixed content, CORS, slow responses, same output for different inputs, fallback signal, output differing from local). Writes `report.json` and `report.html` under `DIR/<timestamp>/`. |
+| `localhostage scan [--config FILE] [--timeout SECONDS]` | Fetches the live page and its JS bundles and looks for localhost URLs baked into them (`localhost_in_bundle`) and API hosts other than `expected_api_host` (`unexpected_api_host`). Default config: `localhostage.yaml`. |
+| `localhostage check [--config FILE] [--out DIR] [--timeout SECONDS]` | Runs the flow on local and live in Chromium and runs all checks (wrong API host, `undefined` in URLs, HTTP errors, failed requests, mixed content, CORS, slow responses, same output for different inputs, fallback signal, output differing from local). Writes `report.json` and `report.html` under `DIR/<timestamp>/`. |
+| `localhostage demo [--broken NAME] [--out DIR]` | Runs the check on built-in apps, no setup. See "Try it without setup". |
+| `localhostage init` | Writes `localhostage.yaml` and `flows/example.flow.yaml` into the current folder; refuses to overwrite. |
 | `localhostage retest [RUN_DIR] [--out DIR]` | Reruns the config stored in a past run and prints what is fixed, still present and new. With no `RUN_DIR` it uses the latest run in `runs`. The new run is written beside the old one unless `--out` is given. |
 | `localhostage history [--out DIR]` | Lists past runs with date, verdict and finding counts. |
 | `localhostage serve [--port PORT] [--out DIR]` | Serves the runs folder as a small website (index of runs, each report, screenshots). Binds to 127.0.0.1 only. Default port 8000. Stop with Ctrl+C. |
+
+`--timeout` (`check` and `scan`) is the number of seconds to wait for a page, request or flow step. Default 10. It must be more than 0. On a slow or sleeping live server a short timeout turns into an `error:` (exit 2) or a failed-step finding, so raise it. `retest` and `demo` always use the default.
 
 `--out` is always the runs folder. Its default is `runs` in the current directory. For `retest` it is where the new run goes.
 
@@ -111,14 +133,17 @@ I wrote these apps myself, after writing the checks, so this is a regression sui
 ## Known limits / future work
 
 - Fallback header signal does not work. `fallback_signal` with `header:` cannot fire on a real run, because the capture step only keeps a fixed set of response headers (content-type, content-length, cache-control, location, access-control-allow-origin). The check is only tested on synthetic data. `json_field` works for fetch/XHR JSON responses, top-level fields only, and only if the body is under 2048 bytes. There is no gallery app for this check.
-- Stale build. LocalHostage can see what the deployed bundle contains, but it cannot tell whether the deployed build is older than your current code.
-- Cold start. A first request to a sleeping live server may be slow or fail. There is no warm-up or retry logic, so a slow first run can show up as a finding or a failed step.
-- Cookies and sessions. Each run uses a fresh browser with no cookies. Differences caused by cookies, storage or sessions are not modelled.
+- Stale build detection is not built. LocalHostage can see what the deployed bundle contains, but it cannot tell whether the deployed build is older than your current code.
+- Cold start detection is not built. A first request to a sleeping live server may be slow or fail. There is no warm-up or retry logic, so a slow first run can show up as a finding or a failed step.
+- Cookie and SameSite analysis is not built. Each run uses a fresh browser with no cookies, and differences caused by cookies, storage or sessions are not modelled.
 - Auth flows. There is no login support. Flows that need a signed-in user cannot be run.
 - Recorder. Flows are written by hand in YAML. There is no recorder.
 - CI. There is no GitHub Action or CI integration. Run it by hand.
 - Remote deploy only partly tested. The wrong-host case in the gallery is simulated by reaching the same server as `localhost` instead of `127.0.0.1`, not a truly separate server.
 - Retest diff. It matches findings by check id and the URLs/files in the evidence. A finding that moves to another URL shows as fixed plus new. The diff is shown in the console and baked into the retest's `report.html`, not stored in `report.json`.
 - Runs index. Any subfolder of the runs folder is listed; one without a valid `report.json` shows "no valid report.json".
-- Report layout is plain and was not checked on narrow screens. The package data (templates, CSS) is declared in `pyproject.toml`, but a built wheel was not tested; development use is via `pip install -e`.
+- Report layout is plain. The request table is cramped at 400px wide. Tests only check that nothing overflows horizontally at 400px, not that it looks good. Redirects are followed but are not shown in the report. A non-HTML local page shows up as a failed-step finding, not a dedicated message.
+- The flow that `init` writes uses the same selectors as the gallery (`#q`, `#ask`, `#answer`), not your app's. You have to change them.
+- One layout test (`report-clean-400`) failed once in a full run. The cause was never found and it did not fail again; I suspect a transient Chromium/Windows error but cannot prove it.
+- `--timeout` is not available on `retest` or `demo`. The package data (templates, CSS) is declared in `pyproject.toml`, but a built wheel was not tested; development use is via `pip install -e`.
 - `serve` is a development convenience, not a hardened server.
