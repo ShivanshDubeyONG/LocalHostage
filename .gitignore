@@ -12,3 +12,5 @@ dist/
 .fv/
 .fvcopy/
 review/
+*.whl
+wheelhouse/

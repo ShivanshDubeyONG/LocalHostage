@@ -50,4 +50,4 @@ Next-risk: <one thing the next task could trip over>
 - Never write secrets, tokens, or real credentials into files. Fixtures use fake data only.
 
 ## Scope
-- The loop ends after Phase P7. Do not build the recorder, GitHub Action, or fancy styling. The author does the final visual design himself.
+- The loop ends after Phase P8. Do not build the recorder or fancy styling. The only GitHub Actions work allowed is the copyable post-deploy example and the smoke-test changes described in P8; never wire it into a real deployment. The author does the final visual design himself.
