@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urljoin
 
@@ -27,6 +28,10 @@ class StepResult:
     # Both have defaults so run.json files written before these fields still load.
     status: int | None = None
     final_url: str = ""
+    # to find the request in server logs: when the response arrived (UTC, ends in Z)
+    # and the final response's x-request-id header, if it had one
+    responded_at: str = ""
+    request_id: str = ""
 
 
 @dataclass
@@ -80,12 +85,28 @@ def _do_step(page: Page, step: Step, base_url: str, captures: dict[str, str]) ->
     return None
 
 
+def _utc_text(moment: datetime) -> str:
+    return moment.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _responded_at(response: Response) -> str:
+    # startTime is epoch ms and responseStart is ms after it (-1 when unknown).
+    # goto itself returns only after the load event, which can be much later.
+    timing = response.request.timing
+    if timing.get("startTime", 0) > 0 and timing.get("responseStart", -1) >= 0:
+        ms = timing["startTime"] + timing["responseStart"]
+        return _utc_text(datetime.fromtimestamp(ms / 1000, timezone.utc))
+    return _utc_text(datetime.now(timezone.utc))
+
+
 def _goto_result(i: int, step: Step, response: Response | None) -> StepResult:
     """A goto that got an answer records it. A 5xx answer is a server error page, so the step fails:
     later steps would only wait on that page until they time out."""
     result = StepResult(i, step.kind, step.args, True)
     if response is not None:
         result.status, result.final_url = response.status, response.url
+        result.responded_at = _responded_at(response)
+        result.request_id = response.header_value("x-request-id") or ""
         if response.status >= 500:
             result.ok = False
             result.error = f"HTTP {response.status} from {response.url}"

@@ -22,9 +22,20 @@ def _step_at(run: Run, index: int) -> StepResult | None:
     return next((s for s in run.steps if s.index == index), None)
 
 
+def evidence_detail(step: StepResult) -> str:
+    # time and request id go in the detail, never the ref: retest matches findings on
+    # check_id and refs, so a fresh request id must not turn one error into fixed + new
+    detail = f"document returned HTTP {step.status}"
+    if step.responded_at:
+        detail += f" at {step.responded_at.replace('T', ' ').removesuffix('Z')} UTC"
+    if step.request_id:
+        detail += f", x-request-id {step.request_id}"
+    return detail
+
+
 def _evidence(side: str, step: StepResult, run: Run) -> Evidence:
     url = step.final_url or run.url
-    return Evidence(kind="request", detail=f"document returned HTTP {step.status}", side=side, ref=url)
+    return Evidence(kind="request", detail=evidence_detail(step), side=side, ref=url)
 
 
 def _one_side(pair: RunPair, bad_side: str, bad: StepResult, good: StepResult) -> Finding:
