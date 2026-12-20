@@ -1,5 +1,7 @@
 # SETUP.md — how to run the loop (read once, then delete if you like)
 
+This is the original setup note from when the repo was built by the loop. The kit files now live in `docs/development/` (CLAUDE.md stays at the root); `run_loop.py` reads them there.
+
 ## One-time setup
 1. Install Python 3.11+ and Git. Install Claude Code and sign in (`claude` once, interactively).
 2. Make a new folder for the project and copy ALL kit files into it (CLAUDE.md, PROJECT.md, PLAN.md, PROGRESS.md, SETUP.md, run_loop.py, .gitignore, prompts/planner.md).

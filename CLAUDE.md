@@ -1,20 +1,20 @@
 # CLAUDE.md — rules for LocalHostage
 
-You are building **LocalHostage**, a local developer tool that compares a localhost run and a deployed run of the same user flow and reports where they diverge, with evidence. Read `PROJECT.md` for the full spec. Read `PLAN.md` for the task list.
+You are building **LocalHostage**, a local developer tool that compares a localhost run and a deployed run of the same user flow and reports where they diverge, with evidence. Read `docs/development/PROJECT.md` for the full spec. Read `docs/development/PLAN.md` for the task list.
 
 The author is a 3rd-year CS student. The finished repo must look like a real, honest student project that works. Keep it simple and readable.
 
 ## How each run works
-1. You are given ONE task id from `PLAN.md`. Do only that task. Do not start the next one.
+1. You are given ONE task id from `docs/development/PLAN.md`. Do only that task. Do not start the next one.
 2. Read the task's "Done when" line. That is the definition of finished.
 3. Write the code and the tests together.
 4. Run the tests yourself (`python -m pytest -q`) and read the real output.
-5. Only if "Done when" is actually met: change that task's `- [ ]` to `- [x]` in `PLAN.md`.
-6. Append a report to `PROGRESS.md` (format below). Always, even if blocked.
+5. Only if "Done when" is actually met: change that task's `- [ ]` to `- [x]` in `docs/development/PLAN.md`.
+6. Append a report to `docs/development/PROGRESS.md` (format below). Always, even if blocked.
 7. Do NOT run `git commit` or `git push`. The loop script commits after it verifies the tests itself.
 - Never delete files with rm; use Python (os.remove / shutil.rmtree) when a temp file or folder must be removed.
 
-## Report format (append to PROGRESS.md, max 12 lines)
+## Report format (append to docs/development/PROGRESS.md, max 12 lines)
 ```
 ## P1-T2 — <task title> — DONE | PARTIAL | BLOCKED
 Changed: <files added/edited, one line>

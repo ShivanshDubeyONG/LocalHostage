@@ -4,6 +4,19 @@ LocalHostage runs the same browser flow against your localhost app and your depl
 
 The usual case it targets: the app works on localhost, but after deploying the frontend calls the wrong API host, a bundle still contains a localhost URL, a page or request returns 500 or is blocked by CORS, or the live app ignores the user's input.
 
+## Install
+
+Not on PyPI yet. Needs Python 3.11 or newer. I develop and run the full test suite on Windows 11; the installed wheel is also smoke-tested on Linux in CI (see "Tested install and CI" below).
+
+```
+git clone https://github.com/ShivanshDubeyONG/LocalHostage
+cd LocalHostage
+python -m venv venv
+venv\Scripts\activate        # macOS/Linux: source venv/bin/activate
+pip install -e ".[dev]"
+python -m playwright install chromium
+```
+
 ## Quick Check: one route, no config
 
 Start your app locally, then point LocalHostage at it and at the deployed copy:
@@ -53,17 +66,24 @@ localhostage check --config localhostage.yaml --timeout 60 || echo "live differs
 
 Exit code 0 means no high or medium difference, 1 means a difference, 2 means the check could not compare everything (see Exit codes below). A Render free instance can take close to a minute to wake up, so give it a long `--timeout`.
 
-## Try the demo
+## Dashboard and reports
 
-Needs Python 3.11 or newer. I develop and run the full test suite on Windows 11; the installed wheel is also smoke-tested on Linux in CI (see "Tested install" below).
+`localhostage serve` starts a small web app on http://127.0.0.1:8000/ that uses the same engine as the CLI:
+
+- **New check**: localhost URL, live URL and route fields and a Run comparison button (a Quick Check), plus the saved flows it finds next to where you started it (`localhostage.yaml` and `localhostage.<name>.yaml`), each with a Run button.
+- **History**: your project runs and the demo runs in separate tables, with the latest project run linked at the top.
+- **Demo gallery**: the built-in demo apps, each with a Run button. Demo runs never mix with your own runs in History.
+- **A run**: tabs for Overview (verdict, the strongest difference, both environments side by side and the next thing to do), Requests (local and live in two columns, flagged rows highlighted), Steps & Console (each step on both sides, console and page errors, screenshots) and Retest (rerun it and see what was fixed, not verified, still present or new). Evidence in a finding links to its request or step.
+
+While a run is going, its page reloads every 2 seconds and then opens the result. A blocked or incomplete run shows that state and its reason, never a pass. Each run still writes the standalone `report.html`, which is one file with inlined CSS and no network requests; the dashboard links to it.
+
+What it will and will not do: it listens on 127.0.0.1 only, refuses requests whose Host header is not 127.0.0.1 or localhost on its port, and refuses any form post without its own Origin and a per-start token. The only actions are Quick Check, run a listed saved flow, run a named demo and retest a listed run; inputs are validated the same way as on the CLI, saved flows are picked by their place in the list (no file paths from the browser) and only `report.html` and screenshots are served from a run folder. The pages have no scripts.
+
+## Demo gallery (built-in fixture apps)
+
+The demo apps are tiny apps I wrote, each with one known deployment bug. They show what LocalHostage reports; they are not your app and say nothing about how well it does on real projects. They are also in the dashboard's Demo gallery, kept apart from your own runs.
 
 ```
-git clone https://github.com/ShivanshDubeyONG/LocalHostage
-cd LocalHostage
-python -m venv venv
-venv\Scripts\activate        # macOS/Linux: source venv/bin/activate
-pip install -e ".[dev]"
-python -m playwright install chromium
 localhostage demo
 ```
 
@@ -71,7 +91,9 @@ localhostage demo
 
 More demo options: `--broken localhost_baked`, `same_answer`, `cors_missing`, `http_500` or `undefined_url`. An unknown name exits with code 2 and lists the valid ones. `--out DIR` changes the runs folder. The demo servers stop when the command ends. The run's `report.json` records which demo app it used, so `localhostage retest` on a demo run starts the same demo again; the built-in apps never change, so the finding shows as still present. The servers get new random ports each time, so for demo runs the diff ignores port numbers. Demo runs made before this field existed are retested the normal way and exit with code 2 because their servers are gone.
 
-## Check your own app
+## Write a flow by hand (YAML)
+
+For longer flows than `save-flow` writes (several steps, variants with different inputs, captured outputs), write the config and flow yourself.
 
 `localhostage init` writes a starter `localhostage.yaml` and `flows/example.flow.yaml` into the current folder. It refuses to overwrite either file (exit code 2, nothing written) and prints the next steps. The repo also has `localhostage.example.yaml` and `flows/example.flow.yaml`; the steps below use those. The flow opens `/`, types a question into `#q`, clicks `#ask`, waits for `#answer` and captures its text, once per variant. The selectors `#q`, `#ask` and `#answer` match the demo apps, not your app, so edit them in the flow file (this also applies to the file `init` writes).
 
@@ -147,7 +169,7 @@ What this does not show: I do not know why the deployed search returns 500. The 
 
 My SecondLook project (a Vite frontend with a FastAPI backend) worked on localhost. Deployed, the site loaded and accepted questions, but every question got the same answer. It could have been a wrong backend URL, old backend code or a fallback mode, and I had no quick way to tell which. I never found out what the cause was. LocalHostage is the tool I wanted then; I have not shown that it would have found that bug.
 
-## Tested install: wheel on Windows and Linux
+## Tested install and CI
 
 LocalHostage is not on PyPI. On 21 Dec 2026 I built a wheel from commit `89f8ec0` (`pip wheel . --no-deps` on a `git archive` export of that commit), installed `localhostage-0.1.0-py3-none-any.whl` with a plain `pip install` into a fresh Python 3.11.9 venv outside the checkout on Windows 11, and installed Chromium with `python -m playwright install chromium` into a separate folder. Run from outside the checkout, `localhostage` was imported from that venv's site-packages, and:
 
@@ -160,20 +182,7 @@ All three `report.json` files parsed, and the runs index and the three reports r
 
 CI repeats this check on every push to `main` and on pull requests: [`.github/workflows/wheel-smoke.yml`](.github/workflows/wheel-smoke.yml) runs on `windows-latest` and `ubuntu-latest` with Python 3.11. Each job builds the wheel, installs it into a fresh venv, installs Chromium (with its system packages on Linux) and runs [`.github/scripts/smoke_installed.py`](.github/scripts/smoke_installed.py) from outside the checkout. The script checks that `localhostage` is imported from site-packages and that its templates, CSS and demo files are installed, runs `--version`, `demo --broken none` (exit 0), `demo --broken wrong_host` (exit 1, `wrong_api_host`) and `retest` on that run (exit 1, still present), then parses the three `report.json` files and checks that each `report.html` and the runs index have their CSS inlined. Both jobs passed for commit `d6a9678`: [run 50669932308](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/50669932308).
 
-That CI job is a smoke test with the built-in demo apps only. It does not run the pytest suite: the full suite (429 tests at `89f8ec0`) has only been run locally on Windows 11. Not tested: macOS, Python versions other than 3.11.
-
-## Dashboard
-
-`localhostage serve` starts a small web app on http://127.0.0.1:8000/ that uses the same engine as the CLI:
-
-- **New check**: localhost URL, live URL and route fields and a Run comparison button (a Quick Check), plus the saved flows it finds next to where you started it (`localhostage.yaml` and `localhostage.<name>.yaml`), each with a Run button.
-- **History**: your project runs and the demo runs in separate tables, with the latest project run linked at the top.
-- **Demo gallery**: the built-in demo apps, each with a Run button. Demo runs never mix with your own runs in History.
-- **A run**: tabs for Overview (verdict, the strongest difference, both environments side by side and the next thing to do), Requests (local and live in two columns, flagged rows highlighted), Steps & Console (each step on both sides, console and page errors, screenshots) and Retest (rerun it and see what was fixed, not verified, still present or new). Evidence in a finding links to its request or step.
-
-While a run is going, its page reloads every 2 seconds and then opens the result. A blocked or incomplete run shows that state and its reason, never a pass. Each run still writes the standalone `report.html`, which is one file with inlined CSS and no network requests; the dashboard links to it.
-
-What it will and will not do: it listens on 127.0.0.1 only, refuses requests whose Host header is not 127.0.0.1 or localhost on its port, and refuses any form post without its own Origin and a per-start token. The only actions are Quick Check, run a listed saved flow, run a named demo and retest a listed run; inputs are validated the same way as on the CLI, saved flows are picked by their place in the list (no file paths from the browser) and only `report.html` and screenshots are served from a run folder. The pages have no scripts.
+That job is a smoke test with the built-in demo apps only. The pytest suite has its own workflow, [`.github/workflows/tests.yml`](.github/workflows/tests.yml): a fast job on `ubuntu-latest` and `windows-latest` that first checks the `browser` marker selects a non-empty group on both sides, then runs every test not marked `browser` with no Chromium installed (so a browser test that is missing its marker fails there), and a full job on `ubuntu-latest` that installs Chromium and runs everything. It was added on the `feature/quick-check` branch and has not run on GitHub yet, so I cannot say it passes there; a local run does not prove the hosted job is green. LOCAL_RESULTS_PLACEHOLDER Not tested: macOS, Python versions other than 3.11.
 
 ## Commands
 
@@ -243,13 +252,19 @@ I wrote these apps myself, after writing the checks, so this is a regression sui
 - Cold start detection is not built. A first request to a sleeping live server may be slow or fail. There is no warm-up or retry logic, so a slow first run can show up as a finding or a failed step.
 - Cookie and SameSite analysis is not built. Each run uses a fresh browser with no cookies, and differences caused by cookies, storage or sessions are not modelled.
 - Auth flows. There is no login support. Flows that need a signed-in user cannot be run.
-- Recorder. Flows are written by hand in YAML. There is no recorder.
-- CI. The only CI is the wheel smoke test (Windows and Linux, Python 3.11, built-in demo apps only; see "Tested install"). The pytest suite does not run in CI; run it by hand.
+- Recorder. `save-flow` writes simple flows (open a page, optionally type and submit, expect a result). Anything longer is written by hand in YAML. There is no recorder.
+- CI. See "Tested install and CI" for what runs where and what has actually passed on GitHub.
 - Remote deploy only partly tested. The wrong-host case in the gallery is simulated by reaching the same server as `localhost` instead of `127.0.0.1`, not a truly separate server.
 - Retest diff. It matches findings by check id and the URLs/files in the evidence. A finding that moves to another URL shows as fixed plus new. The two document HTTP checks (`document_http_error`, `document_http_error_both`) are matched by check id, variant and step instead, so two variants whose goto lands on the same URL stay separate, and a new request id or time never changes the match. When one of them disappears, `retest` calls it fixed only if it replayed the saved flow and both sides reached that same step and got a 2xx at the same final URL as before. Otherwise it is listed as "not verified" with the reason: an earlier step failed, the page redirected somewhere else, it got a non-2xx status, or the old run has no saved flow or no variant and step on the finding (made by an older version). Other checks still count as fixed as soon as they are gone. Exit codes do not depend on the diff. The diff is shown in the console, baked into the retest's `report.html` and saved as `retest.json` beside its `report.json` (with the name of the run it was compared to), not in `report.json` itself.
 - Runs index. Any subfolder of the runs folder is listed; one without a valid `report.json` shows "no valid report.json".
 - Report pages. The report and the runs index are static HTML with no scripts. They follow the system light or dark setting (there is no toggle, since that would need a script) and play a short load animation every time a page opens, not once per session. The request trace marks requests that a finding cites, or that failed or ran on one side only; it does not compare response bodies. A goto step records its redirect chain (in `run.json`), and `redirect_differs` shows it when local and live end on different paths; the request table lists each hop as its own request. A non-HTML local page shows up as a failed-step finding, not a dedicated message.
 - The flow that `init` writes uses the same selectors as the gallery (`#q`, `#ask`, `#answer`), not your app's. You have to change them.
 - One layout test (`report-clean-400`) failed once in a full run. The cause was never found and it did not fail again; I suspect a transient Chromium/Windows error but cannot prove it.
-- `--timeout` cannot be passed to `retest` or `demo`; `retest` reuses the original run's timeout. Packaged installs are tested only as described in "Tested install" (a wheel on Windows by hand, and on Windows and Linux in CI); development use is via `pip install -e`.
+- `--timeout` cannot be passed to `retest` or `demo`; `retest` reuses the original run's timeout. Packaged installs are tested only as described in "Tested install and CI" (a wheel on Windows by hand, and on Windows and Linux in CI); development use is via `pip install -e`.
 - `serve` is a local development tool, not a hardened server. It checks the Host header, the Origin and a form token, and only runs the fixed operations listed under "Dashboard", but it has no login: anything that can send requests from this machine as a page on 127.0.0.1 could start a run. Do not forward its port. Only one run goes at a time, and the list of runs in progress is lost when it stops.
+
+## Development history
+
+LocalHostage was first built task by task by a scripted loop (`run_loop.py`). The spec, the task list, the per-task reports and the loop's setup notes are in [`docs/development/`](docs/development/). They are kept as a record, not as current documentation.
+
+Before a release I go through [`docs/release-checklist.md`](docs/release-checklist.md). The repo has no LICENSE file yet; until one is added, the default copyright rules apply.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Plan -> execute -> verify loop for LocalHostage.
 
-For each unchecked task in PLAN.md:
+For each unchecked task in docs/development/PLAN.md:
   1. planner call  : fresh read-only Claude session writes the next prompt
   2. executor call : fresh Claude session does the task, appends to PROGRESS.md
   3. gate          : THIS script runs the tests itself (it does not trust the report)
@@ -23,9 +23,10 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-PLAN = ROOT / "PLAN.md"
-PROGRESS = ROOT / "PROGRESS.md"
-PLANNER_PROMPT = ROOT / "prompts" / "planner.md"
+DEV_DOCS = ROOT / "docs" / "development"  # the build docs moved here after the loop finished
+PLAN = DEV_DOCS / "PLAN.md"
+PROGRESS = DEV_DOCS / "PROGRESS.md"
+PLANNER_PROMPT = DEV_DOCS / "planner.md"
 LOG_DIR = ROOT / ".loop" / "logs"
 
 TASK_RE = re.compile(r"^- \[([ x])\] (P(\d+)-T\d+)\s*[—-]\s*(.*)$")
@@ -182,9 +183,9 @@ def main():
 
         # 1. planner
         if args.no_planner:
-            prompt = (f"Do task {tid} from PLAN.md, and only that task. Follow CLAUDE.md. "
+            prompt = (f"Do task {tid} from docs/development/PLAN.md, and only that task. Follow CLAUDE.md. "
                       f"Tick the box only if its 'Done when' is met, then append your report "
-                      f"to PROGRESS.md.")
+                      f"to docs/development/PROGRESS.md.")
         else:
             planner_in = (PLANNER_PROMPT.read_text(encoding="utf-8")
                           + f"\n\nTARGET TASK ID: {tid}\n")

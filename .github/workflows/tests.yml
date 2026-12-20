@@ -1,0 +1,64 @@
+name: tests
+
+# Fast job: every test not marked `browser`, with no Chromium installed, so a browser test
+# that is missing its marker fails here instead of passing by luck.
+# Full job: the whole suite with Chromium on Linux. Fixtures only, no secrets, no deploys.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fast:
+    name: fast tests (${{ matrix.os }}, Python 3.11)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Marker selection
+        # pytest exits 5 when it collects nothing, and bash here runs with pipefail,
+        # so an empty "browser" or "not browser" group fails this step
+        run: |
+          python -m pytest --collect-only -q -m browser | tail -1
+          python -m pytest --collect-only -q -m "not browser" | tail -1
+      - name: Tests without a browser
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/no-browsers
+        run: python -m pytest -q -m "not browser"
+
+  full:
+    name: full suite with Chromium (ubuntu-latest, Python 3.11)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          python -m pip install -e ".[dev]"
+          python -m playwright install --with-deps chromium
+      - name: All tests
+        run: python -m pytest -q

@@ -1,8 +1,8 @@
 You are the tech lead for the LocalHostage project. You do not write code. You write the next prompt for a separate coding agent.
 
 Do this:
-1. Read CLAUDE.md, PROJECT.md and PLAN.md.
-2. Read the LAST 3 entries of PROGRESS.md (and the last "GATE" line if present).
+1. Read CLAUDE.md, docs/development/PROJECT.md and docs/development/PLAN.md.
+2. Read the LAST 3 entries of docs/development/PROGRESS.md (and the last "GATE" line if present).
 3. The target task id is given below. Find it in PLAN.md.
 4. Write ONE prompt for the coding agent that:
    - names the task id and quotes its "Done when" line
