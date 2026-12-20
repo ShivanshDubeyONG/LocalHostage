@@ -1,0 +1,23 @@
+{% macro run_table(rows, caption, empty) -%}
+{% if rows %}
+<div class="table-wrap">
+<table class="dash-runs">
+  <caption>{{ caption }}</caption>
+  <thead><tr><th scope="col">Run</th><th scope="col">When</th><th scope="col">Live</th><th scope="col">Verdict</th><th scope="col">Findings</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <th scope="row"><a href="/runs/{{ r.name }}/overview">{{ r.name }}</a></th>
+    <td>{{ r.when if r.readable else "unreadable" }}</td>
+    <td class="url">{% if r.demo %}demo: {{ r.demo }}{% else %}{{ r.live }}{% endif %}</td>
+    <td><span class="verdict verdict-{{ r.verdict }}">{{ r.verdict if r.readable else "?" }}</span></td>
+    <td>{% if r.readable %}{{ r.total }}{% if r.counts %} ({{ r.counts }}){% endif %}{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">{{ empty }}</p>
+{% endif %}
+{%- endmacro %}

@@ -1,0 +1,12 @@
+{% extends "dash/base.html.j2" %}
+{% block title %}{{ job.label }}{% endblock %}
+{% block main %}
+<h1>{{ job.label }}</h1>
+{% if job.state == "running" %}
+<p class="state state-running" role="status">Running. This page reloads every 2 seconds and opens the result when it is ready.</p>
+<p class="hint">A sleeping free-tier server can take close to a minute to answer.</p>
+{% else %}
+<div class="form-error" role="alert"><p>The run could not finish: {{ job.error }}</p></div>
+<p><a href="/">Back to New check</a></p>
+{% endif %}
+{% endblock %}

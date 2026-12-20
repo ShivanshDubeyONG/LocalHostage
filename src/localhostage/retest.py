@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from localhostage.check_cmd import DEFAULT_TIMEOUT_S, CheckError, exit_code, run_pipeline
 from localhostage.config import ConfigError, config_from_dict
@@ -94,41 +95,52 @@ def _no_replay_warning(run_dir: str, flow_file: str) -> str:
     )
 
 
+RETEST_FILE = "retest.json"
+
+
+def _rerun(run_dir: str, before: dict[str, Any], out: str, note: Callable[[str], None]) -> tuple[list[Any], dict[str, Any], Path, bool]:
+    demo = before.get("demo")
+    if isinstance(demo, dict) and demo.get("broken"):
+        # a demo run: its servers are gone, so start the same demo again
+        if not valid_name(str(demo["broken"])):
+            raise RunsError(f"{run_dir} was made by the demo, but {unknown_name_message(str(demo['broken']))}")
+        note(f"Demo run: starting the {demo['broken']} demo again.")
+        return (*rerun_demo(str(demo["broken"]), out), False)
+    cfg = config_from_dict(before["config"])
+    saved = load_replay(run_dir)
+    if saved is None:
+        print(_no_replay_warning(run_dir, cfg.flow), file=sys.stderr)
+        return (*run_pipeline(cfg, out), False)
+    flow, timeout_s = saved
+    quick = before.get("quick_check")
+    quick_path = quick.get("path") if isinstance(quick, dict) else None
+    return (*run_pipeline(cfg, out, timeout_s=timeout_s, flow=flow, quick_path=quick_path), True)
+
+
+def retest_once(
+    run_dir: str, out_dir: str | None = None, note: Callable[[str], None] = print
+) -> tuple[list[Any], dict[str, Any], Path, Diff]:
+    """Rerun one run, write the new run folder with its html and diff, and return them. Raises on setup errors."""
+    before = load_report(run_dir)
+    # new runs go next to the old one unless --out says otherwise
+    out = out_dir or str(Path(run_dir).resolve().parent)
+    findings, report, report_path, replayed = _rerun(run_dir, before, out, note)
+    diff = diff_findings(before["findings"], report["findings"], ignore_ports=bool(before.get("demo")))
+    diff = verify_fixed(diff, report_path.parent, replayed)
+    diff = unverified_when_incomplete(diff, report)
+    # the diff is kept beside report.json, not in it: it compares two runs, it is not part of one
+    data = {"compared_to": Path(run_dir).name, "diff": diff}
+    (report_path.parent / RETEST_FILE).write_text(json.dumps(data, indent=2), encoding="utf-8")
+    write_html_report(report, report_path.parent, diff, Path(run_dir).name)
+    write_index(report_path.parent.parent)
+    return findings, report, report_path, diff
+
+
 def run_retest(run_dir: str | None, out_dir: str | None) -> int:
     try:
         if run_dir is None:
             run_dir = str(list_run_dirs(out_dir or "runs")[-1])
-        before = load_report(run_dir)
-        # new runs go next to the old one unless --out says otherwise
-        out = out_dir or str(Path(run_dir).resolve().parent)
-        demo = before.get("demo")
-        if isinstance(demo, dict) and demo.get("broken"):
-            # a demo run: its servers are gone, so start the same demo again
-            if not valid_name(str(demo["broken"])):
-                raise RunsError(f"{run_dir} was made by the demo, but {unknown_name_message(str(demo['broken']))}")
-            print(f"Demo run: starting the {demo['broken']} demo again.")
-            findings, report, report_path = rerun_demo(str(demo["broken"]), out)
-            replayed = False
-        else:
-            cfg = config_from_dict(before["config"])
-            saved = load_replay(run_dir)
-            replayed = saved is not None
-            if saved is None:
-                print(_no_replay_warning(run_dir, cfg.flow), file=sys.stderr)
-                findings, report, report_path = run_pipeline(cfg, out)
-            else:
-                flow, timeout_s = saved
-                quick = before.get("quick_check")
-                quick_path = quick.get("path") if isinstance(quick, dict) else None
-                findings, report, report_path = run_pipeline(
-                    cfg, out, timeout_s=timeout_s, flow=flow, quick_path=quick_path
-                )
-        diff = diff_findings(before["findings"], report["findings"], ignore_ports=bool(demo))
-        diff = verify_fixed(diff, report_path.parent, replayed)
-        diff = unverified_when_incomplete(diff, report)
-        # the diff is not stored in report.json; it is recomputed here and baked into the html
-        write_html_report(report, report_path.parent, diff, Path(run_dir).name)
-        write_index(report_path.parent.parent)
+        findings, report, report_path, diff = retest_once(run_dir, out_dir)
     except (RunsError, ConfigError, FlowError, ScanError, CheckError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

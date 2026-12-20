@@ -1,0 +1,145 @@
+{% extends "dash/base.html.j2" %}
+{% set section = "history" %}
+{% block title %}Run {{ run_name }}: {{ dict(tabs)[tab] }}{% endblock %}
+{% macro status_text(code) %}{% if code is none %}no answer{% else %}HTTP {{ code }}{% endif %}{% endmacro %}
+{% block main %}
+<div class="run-head">
+  <p class="verdict-line"><span class="verdict verdict-{{ report.verdict }}">{{ report.verdict }}</span>
+    <span class="hint">Run <span class="mono">{{ run_name }}</span>, {{ created }}{% if demo %}, demo app <span class="mono">{{ demo }}</span>{% endif %}{% if report.quick_check %}, Quick Check of <span class="mono">{{ report.quick_check.path }}</span>{% endif %}</span></p>
+  <h1>{{ headline }}</h1>
+  <p class="hint"><a href="/runs/{{ run_name }}/report.html">Standalone report</a> (one file, works offline)</p>
+</div>
+<nav class="tabs" aria-label="Run sections">
+  <ul>{% for key, label in tabs %}<li><a href="/runs/{{ run_name }}/{{ key }}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }}</a></li>{% endfor %}</ul>
+</nav>
+
+{% if tab == "overview" %}
+{% if report.problems %}
+<div class="run-problems" role="alert"><p class="run-problems-title">Why this run is {{ run_state }}</p>
+  <ul>{% for p in report.problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
+{% endif %}
+<section class="panel strongest" aria-labelledby="h-strongest">
+  <h2 id="h-strongest">Strongest difference</h2>
+  {% if strongest %}
+  <p><span class="badge sev-{{ strongest.severity }}">{{ strongest.severity }}</span> <span class="mono">{{ strongest.check_id }}</span></p>
+  <p class="finding-title">{{ strongest.title }}</p>
+  <p>{{ strongest.summary }}</p>
+  {% elif run_state == "complete" %}<p>None. The checks found no difference on this run.</p>
+  {% else %}<p>Nothing was compared far enough to name one.</p>{% endif %}
+  <h3>Next action</h3>
+  <p class="next">{{ next_action }}</p>
+</section>
+<section aria-labelledby="h-env">
+  <h2 id="h-env">Both environments</h2>
+  {% for env in environments %}
+  <div class="lanes-2">
+    {% for side in ["local", "live"] %}{% set e = env[side] %}
+    <div class="lane-card lane-card-{{ side }}">
+      <h3>{{ side|capitalize }}{% if environments|length > 1 %} <span class="hint">variant {{ env.name }}</span>{% endif %}</h3>
+      {% if e.missing %}<p class="empty">No run.json for this side.</p>{% else %}
+      <dl>
+        <div><dt>URL</dt><dd class="url">{{ e.url }}</dd></div>
+        <div><dt>First page</dt><dd>{{ status_text(e.status) }}{% if e.final_url %} at <span class="url">{{ e.final_url }}</span>{% endif %}</dd></div>
+        {% if e.redirects %}<div><dt>Redirects</dt><dd class="url">{% for h in e.redirects %}{{ h.url }} ({{ h.status }}) &rarr; {% endfor %}{{ e.final_url }}</dd></div>{% endif %}
+        <div><dt>Stopped at</dt><dd>{{ e.failed or "finished every step" }}</dd></div>
+        <div><dt>Requests / errors</dt><dd>{{ e.requests }} / {{ e.errors }}</dd></div>
+      </dl>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</section>
+{% if report.checks %}
+<section aria-labelledby="h-checks"><h2 id="h-checks">What ran</h2>
+  <ul class="checks">{% for c in report.checks %}<li><span class="check-state check-{{ c.state }}">{{ c.state }}</span> {{ c.name }}: {{ c.detail }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+<section aria-labelledby="h-findings">
+  <h2 id="h-findings">Findings ({{ findings|length }})</h2>
+  {% for f in findings %}
+  <article class="finding" id="finding-{{ loop.index }}">
+    <h3><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> {{ f.title }} <span class="mono check-id">{{ f.check_id }}</span></h3>
+    <p>{{ f.summary }}</p>
+    {% if f.evidence %}<ul class="evidence-list">{% for e in f.evidence %}
+      <li><span class="side side-{{ e.side }}">{{ e.side }}</span> <span class="detail">{{ e.detail }}</span>{% if e.link %} <a href="{{ e.link }}">Go to {{ e.link_text }}</a>{% endif %}</li>
+    {% endfor %}</ul>{% endif %}
+    {% if f.suggested_fix %}<p class="fix"><strong>Try:</strong> {{ f.suggested_fix }}</p>{% endif %}
+  </article>
+  {% else %}<p class="empty">No findings.</p>{% endfor %}
+</section>
+
+{% elif tab == "requests" %}
+{% for v in variants %}
+<section aria-labelledby="h-req-{{ loop.index }}">
+  <h2 id="h-req-{{ loop.index }}">Requests{% if variants|length > 1 %}, variant {{ v.name }}{% endif %}</h2>
+  {% if v.rows %}
+  <div class="table-wrap"><table class="lane-table">
+    <caption>Local and live requests paired by method and path. Flagged rows are cited by a finding, failed on one side, or were made on one side only.</caption>
+    <thead><tr><th scope="col">State</th><th scope="col">Local</th><th scope="col">Live</th></tr></thead>
+    <tbody>{% for row in v.rows %}
+      <tr id="{{ row.anchor }}" class="req-{{ row.state }}">
+        <td>{{ row.state }}{% if row.cited %}: <span class="mono">{{ row.cited|join(", ") }}</span>{% endif %}</td>
+        {% for side in ["local", "live"] %}{% set r = row[side] %}
+        <td>{% if r %}<span class="mono">{{ r.method }} {{ r.status if r.status is not none else "no answer" }}</span> <span class="url">{{ r.url }}</span>{% if r.failure %} <span class="bad">{{ r.failure }}</span>{% endif %}{% else %}<span class="empty">not requested</span>{% endif %}</td>
+        {% endfor %}
+      </tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="empty">No requests recorded (or a run.json is missing).</p>{% endif %}
+</section>
+{% endfor %}
+
+{% elif tab == "steps" %}
+{% for v in steps %}
+<section aria-labelledby="h-steps-{{ loop.index }}">
+  <h2 id="h-steps-{{ loop.index }}">Steps{% if steps|length > 1 %}, variant {{ v.name }}{% endif %}</h2>
+  <div class="table-wrap"><table class="lane-table">
+    <thead><tr><th scope="col">#</th><th scope="col">Local</th><th scope="col">Live</th></tr></thead>
+    <tbody>{% for pair in v.pairs %}
+      <tr>
+        <th scope="row">{{ loop.index }}</th>
+        {% for side, s in [("local", pair[0]), ("live", pair[1])] %}
+        <td id="{{ step_anchor(v.name, side, loop.index0 if s is none else s.index) }}">{% if s %}
+          <span class="{{ 'ok' if s.ok else 'bad' }}">{{ "ok" if s.ok else "failed" }}</span> <span class="mono">{{ s.kind }} {{ s.args.get("value") or s.args.get("selector") or "" }}</span>
+          {% if s.status is not none %}<br>{{ status_text(s.status) }} <span class="url">{{ s.final_url }}</span>{% endif %}
+          {% if s.error %}<br><span class="detail">{{ s.error }}</span>{% endif %}
+        {% else %}<span class="empty">not run</span>{% endif %}</td>
+        {% endfor %}
+      </tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <div class="lanes-2">
+    {% for side in ["local", "live"] %}{% set d = v.sides[side] %}
+    <div class="lane-card lane-card-{{ side }}">
+      <h3>{{ side|capitalize }} console and page errors</h3>
+      {% if d.console or d.page_errors %}<ul class="console">
+        {% for c in d.console %}<li><span class="mono">{{ c.type }}</span> <span class="detail">{{ c.text }}</span></li>{% endfor %}
+        {% for e in d.page_errors %}<li><span class="mono">page error</span> <span class="detail">{{ e }}</span></li>{% endfor %}
+      </ul>{% else %}<p class="empty">None.</p>{% endif %}
+      {% for shot in d.shots %}<figure class="shot"><a href="{{ shot.src }}"><img src="{{ shot.src }}" alt="{{ side }} screenshot: {{ shot.name }}" loading="lazy"></a><figcaption>{{ shot.name }}</figcaption></figure>{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+
+{% elif tab == "retest" %}
+<section class="panel" aria-labelledby="h-retest">
+  <h2 id="h-retest">Retest this run</h2>
+  <p>Runs the same targets, flow and timeout again{% if demo %} (starts the {{ demo }} demo again){% endif %} and compares the findings with this run.</p>
+  <form method="post" action="/runs/{{ run_name }}/retest">
+    <input type="hidden" name="token" value="{{ token }}">
+    <button type="submit">Retest {{ run_name }}</button>
+  </form>
+</section>
+{% if retest %}
+<section aria-labelledby="h-diff">
+  <h2 id="h-diff">Compared with <a href="/runs/{{ retest.compared_to }}/overview">{{ retest.compared_to }}</a></h2>
+  {% for group, items in retest.diff.items() %}
+  <h3>{{ group|capitalize }} ({{ items|length }})</h3>
+  {% if items %}<ul class="diff-list">{% for f in items %}<li><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> <span class="mono">{{ f.check_id }}</span> {{ f.title }}{% if f.reason %}<br><span class="hint">Why: {{ f.reason }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% endfor %}
+</section>
+{% else %}<p class="empty">This run is not a retest of another run.</p>{% endif %}
+{% endif %}
+{% endblock %}

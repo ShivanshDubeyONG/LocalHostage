@@ -1,0 +1,141 @@
+"""The dashboard in Chromium: run a real comparison from the form, follow a finding, retest, keyboard and narrow screens."""
+from __future__ import annotations
+
+import socket
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Iterator
+
+import pytest
+from playwright.sync_api import Page, sync_playwright
+
+from localhostage.dashboard.server import DashboardServer
+
+pytestmark = pytest.mark.browser
+
+PAGE = b"<html><body><h1>Search</h1></body></html>"
+
+
+def site(state: dict[str, int]) -> ThreadingHTTPServer:
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args: object) -> None:
+            pass
+
+        def do_GET(self) -> None:
+            status = state.get(self.path.split("?")[0], 404)
+            self.send_response(status)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(PAGE)))
+            self.end_headers()
+            self.wfile.write(PAGE)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+@pytest.fixture
+def env(tmp_path: Path) -> Iterator[dict]:
+    live_state = {"/search": 500, "/": 200}
+    local, live = site({"/search": 200, "/": 200}), site(live_state)
+    dash = DashboardServer(tmp_path / "runs", tmp_path, 0)
+    (tmp_path / "runs").mkdir()
+    threading.Thread(target=dash.serve_forever, daemon=True).start()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        errors: list[str] = []
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        yield {
+            "page": page, "errors": errors, "live_state": live_state,
+            "dash": f"http://127.0.0.1:{dash.server_port}",
+            "local": f"http://127.0.0.1:{local.server_address[1]}",
+            "live": f"http://127.0.0.1:{live.server_address[1]}",
+        }
+        browser.close()
+    for s in (local, live, dash):
+        s.shutdown()
+        s.server_close()
+
+
+def run_form(page: Page, dash: str, local: str, live: str, path: str = "/search") -> None:
+    page.goto(f"{dash}/")
+    page.fill("#local", local)
+    page.fill("#live", live)
+    page.fill("#path", path)
+    page.fill("#timeout", "5")
+    page.click("text=Run comparison")
+    page.wait_for_url("**/overview", timeout=60_000)
+
+
+def test_quick_check_from_the_form_then_follow_the_finding_and_retest(env: dict) -> None:
+    page: Page = env["page"]
+    run_form(page, env["dash"], env["local"], env["live"])
+    assert page.inner_text("h1") == "Live behaves differently from local."
+    strongest = page.inner_text(".strongest")
+    assert "document_http_error" in strongest and "HTTP 500" in strongest
+    assert "read the live server log" in page.inner_text(".next")
+    assert "HTTP 200" in page.inner_text(".lane-card-local") and "HTTP 500" in page.inner_text(".lane-card-live")
+
+    page.click("text=Go to step 1 on live")
+    assert "/steps#step-default-live-0" in page.url
+    assert "HTTP 500" in page.inner_text("#step-default-live-0")
+
+    page.click("nav.tabs >> text=Requests")
+    assert "/search" in page.inner_text("table.lane-table")
+
+    env["live_state"]["/search"] = 200  # the fix is deployed
+    page.click("nav.tabs >> text=Retest")
+    page.click("button:has-text('Retest')")
+    page.wait_for_url("**/overview", timeout=60_000)
+    assert page.inner_text("h1") == "Live matched local on this flow."
+    page.click("nav.tabs >> text=Retest")
+    diff = page.inner_text("main")
+    assert "Fixed (1)" in diff and "document_http_error" in diff
+    assert env["errors"] == []
+
+
+def test_unreachable_local_shows_blocked_not_pass(env: dict) -> None:
+    page: Page = env["page"]
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    dead = f"http://127.0.0.1:{s.getsockname()[1]}"
+    s.close()
+    run_form(page, env["dash"], dead, env["live"])
+    assert page.inner_text(".verdict-line .verdict").lower() == "blocked"
+    assert "Comparison blocked" in page.inner_text("h1")
+    assert "Could not open the local URL" in page.inner_text(".run-problems")
+    page.goto(f"{env['dash']}/history")
+    assert "blocked" in page.inner_text("table").lower() and "pass" not in page.inner_text("table").lower()
+
+
+def test_keyboard_order_reaches_the_form_and_submits_with_enter(env: dict) -> None:
+    page: Page = env["page"]
+    page.goto(f"{env['dash']}/")
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.className") == "skip"
+    focused = []
+    for _ in range(12):
+        page.keyboard.press("Tab")
+        focused.append(page.evaluate("document.activeElement.id || document.activeElement.textContent.trim()"))
+    order = [f for f in focused if f in ("local", "live", "path", "timeout", "Run comparison")]
+    assert order == ["local", "live", "path", "timeout", "Run comparison"]
+    page.focus("#local")
+    page.keyboard.type(env["local"])
+    page.focus("#live")
+    page.keyboard.type(env["live"])
+    page.keyboard.press("Enter")
+    page.wait_for_url("**/overview", timeout=60_000)
+    assert "Live matched local" in page.inner_text("h1")  # "/" is 200 on both
+
+
+def test_narrow_screen_has_no_sideways_scroll(env: dict) -> None:
+    page: Page = env["page"]
+    page.set_viewport_size({"width": 360, "height": 740})
+    run_form(page, env["dash"], env["local"], env["live"])
+    for path in ("/", "/history", "/demos", page.url, page.url.replace("overview", "steps")):
+        page.goto(path if path.startswith("http") else f"{env['dash']}{path}")
+        wide = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        assert wide <= 1, f"{path} scrolls sideways by {wide}px"

@@ -7,7 +7,7 @@ import pytest
 from playwright.sync_api import sync_playwright
 
 from localhostage import cli
-from localhostage.index_html import write_index
+from localhostage.dashboard.server import DashboardServer
 from localhostage.serve import make_server, run_serve
 from tests.test_index import make_run
 
@@ -25,18 +25,17 @@ def stop(server, thread) -> None:
     thread.join(timeout=5)
 
 
-def test_serve_returns_index_and_report(tmp_path: Path) -> None:
+def test_serve_lists_runs_and_serves_the_standalone_report(tmp_path: Path) -> None:
     run = make_run(tmp_path, "20260101-100000", [{"severity": "high"}])
     (run / "report.html").write_text("<html>REPORT BODY</html>", encoding="utf-8")
-    write_index(tmp_path)
     server, thread, base = start(tmp_path)
     try:
-        index = httpx.get(f"{base}/")
-        report = httpx.get(f"{base}/20260101-100000/report.html")
+        home = httpx.get(f"{base}/")
+        report = httpx.get(f"{base}/runs/20260101-100000/report.html")
     finally:
         stop(server, thread)
-    assert index.status_code == 200
-    assert "LocalHostage runs" in index.text and "20260101-100000/report.html" in index.text
+    assert home.status_code == 200
+    assert "Run comparison" in home.text and "/runs/20260101-100000/overview" in home.text
     assert report.status_code == 200
     assert "REPORT BODY" in report.text
 
@@ -61,17 +60,21 @@ def test_port_in_use_exits_2_with_plain_message(tmp_path: Path, capsys: pytest.C
     assert f"Cannot use port {port}" in err and "--port" in err
 
 
-def test_serve_missing_runs_folder_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert cli.main(["serve", "--out", str(tmp_path / "nope")]) == 2
-    assert "No runs folder" in capsys.readouterr().err
+def test_serve_creates_a_missing_runs_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    # a first-time user has no runs yet; the dashboard still starts so they can run a check
+    def stop_at_once(self: object) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(DashboardServer, "serve_forever", stop_at_once)
+    assert cli.main(["serve", "--out", str(tmp_path / "runs"), "--port", "0"]) == 0
+    assert (tmp_path / "runs").is_dir()
+    assert "Dashboard at http://127.0.0.1:" in capsys.readouterr().out
 
 
 @pytest.mark.browser
-def test_index_opens_in_chromium_without_errors_and_links_resolve(tmp_path: Path) -> None:
+def test_dashboard_opens_in_chromium_without_errors_and_links_resolve(tmp_path: Path) -> None:
     for name in ("20260101-100000", "20260102-100000"):
-        run = make_run(tmp_path, name, [{"severity": "high"}])
-        (run / "report.html").write_text(f"<html><title>{name}</title><body>ok</body></html>", encoding="utf-8")
-    write_index(tmp_path)
+        make_run(tmp_path, name, [{"severity": "high", "check_id": "x", "title": "t", "summary": "s"}])
     server, thread, base = start(tmp_path)
     problems: list[str] = []
     try:
@@ -80,12 +83,14 @@ def test_index_opens_in_chromium_without_errors_and_links_resolve(tmp_path: Path
             page = browser.new_page()
             page.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
             page.on("pageerror", lambda e: problems.append(str(e)))
-            page.goto(f"{base}/")
-            hrefs = page.eval_on_selector_all("a", "els => els.map(e => e.href)")
-            for href in hrefs:
-                assert page.goto(href).status == 200
+            hrefs: set[str] = set()
+            for start_page in ("/", "/history", "/demos", "/runs/20260102-100000/overview"):
+                page.goto(f"{base}{start_page}")
+                hrefs |= set(page.eval_on_selector_all("a", "els => els.map(e => e.href.split('#')[0])"))
+            for href in sorted(hrefs):
+                assert page.goto(href).status == 200, href
             browser.close()
     finally:
         stop(server, thread)
     assert problems == []
-    assert hrefs == [f"{base}/20260102-100000/report.html", f"{base}/20260101-100000/report.html"]
+    assert f"{base}/runs/20260101-100000/overview" in hrefs

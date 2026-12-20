@@ -1,0 +1,60 @@
+{% extends "dash/base.html.j2" %}
+{% from "dash/_runs.html.j2" import run_table %}
+{% set section = "new" %}
+{% block title %}New check{% endblock %}
+{% block main %}
+<h1>Compare your local app with the deployed one</h1>
+{% if latest %}
+<p class="latest">Latest project run: <a href="/runs/{{ latest.name }}/overview">{{ latest.name }}</a>,
+  <span class="verdict verdict-{{ latest.verdict }}">{{ latest.verdict }}</span>{% if latest.live %}, live <span class="url">{{ latest.live }}</span>{% endif %}</p>
+{% endif %}
+
+<section class="panel" aria-labelledby="new-check">
+  <h2 id="new-check">New check</h2>
+  <p class="hint">Opens the same route on both sites in Chromium and lists where they differ. Start your local app first.</p>
+  {% if error %}<div class="form-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+  <form method="post" action="/check" class="check-form">
+    <input type="hidden" name="token" value="{{ token }}">
+    <div class="field"><label for="local">Localhost URL</label>
+      <input id="local" name="local" type="url" required placeholder="http://localhost:5173" value="{{ values.local or '' }}" autocomplete="off"></div>
+    <div class="field"><label for="live">Live URL</label>
+      <input id="live" name="live" type="url" required placeholder="https://your-app.onrender.com" value="{{ values.live or '' }}" autocomplete="off"></div>
+    <div class="field"><label for="path">Route</label>
+      <input id="path" name="path" type="text" value="{{ values.path or '/' }}" placeholder="/search" aria-describedby="path-hint" autocomplete="off">
+      <p id="path-hint" class="hint">Starts with /. Query strings are fine.</p></div>
+    <div class="field field-small"><label for="timeout">Timeout (seconds)</label>
+      <input id="timeout" name="timeout" type="number" min="1" max="300" step="any" value="{{ values.timeout or '30' }}"></div>
+    <button type="submit">Run comparison</button>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="saved">
+  <h2 id="saved">Saved flows</h2>
+  {% if saved %}
+  <ul class="saved-list">
+    {% for f in saved %}
+    <li>
+      <p><span class="mono">{{ f.file }}</span>{% if not f.error %}: <span class="url">{{ f.flow }}</span>, local <span class="url">{{ f.local_url }}</span>, live <span class="url">{{ f.live_url }}</span>{% endif %}</p>
+      {% if f.error %}<p class="form-error-inline">Cannot use it: {{ f.error }}</p>
+      {% else %}
+      <form method="post" action="/flows/run" class="inline-form">
+        <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="index" value="{{ f.index }}">
+        <label for="timeout-{{ f.index }}">Timeout</label>
+        <input id="timeout-{{ f.index }}" name="timeout" type="number" min="1" max="300" step="any" value="30">
+        <button type="submit">Run {{ f.file }}</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">No <span class="mono">localhostage*.yaml</span> in <span class="url">{{ flows_dir }}</span>. Save one with <code>localhostage save-flow</code>, then reload.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="recent">
+  <h2 id="recent">Recent project runs</h2>
+  {{ run_table(recent, "Your last five runs (demo runs are in the demo gallery)", "No project runs yet. Run a comparison above.") }}
+  <p><a href="/history">All runs</a></p>
+</section>
+{% endblock %}

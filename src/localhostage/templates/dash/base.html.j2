@@ -1,0 +1,34 @@
+{% from "_brand.html.j2" import mark, favicon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% if refresh %}<meta http-equiv="refresh" content="2">{% endif %}
+<title>{% block title %}{% endblock %} - LocalHostage</title>
+{{ favicon() }}
+<style>
+{{ css|safe }}
+</style>
+</head>
+<body class="dash">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="brand" href="/">{{ mark() }}<span class="brand-name">LocalHostage</span></a>
+  <nav class="dash-nav" aria-label="Main">
+    <ul>
+      {% for href, key, label in [("/", "new", "New check"), ("/history", "history", "History"), ("/demos", "demos", "Demo gallery")] %}
+      <li><a href="{{ href }}"{% if section == key %} aria-current="page"{% endif %}>{{ label }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+</header>
+{% if running_job and not refresh %}
+<p class="busy" role="status">Running now: {{ running_job.label }}. <a href="/jobs/{{ running_job.id }}">Follow it</a></p>
+{% endif %}
+<main id="main" tabindex="-1">
+{% block main %}{% endblock %}
+</main>
+<footer class="dash-footer"><p>localhostage <span class="mono">{{ version }}</span>. Served on 127.0.0.1 only. The pages have no scripts.</p></footer>
+</body>
+</html>

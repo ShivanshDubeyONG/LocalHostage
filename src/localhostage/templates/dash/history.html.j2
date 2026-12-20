@@ -1,0 +1,16 @@
+{% extends "dash/base.html.j2" %}
+{% from "dash/_runs.html.j2" import run_table %}
+{% set section = "history" %}
+{% block title %}History{% endblock %}
+{% block main %}
+<h1>History</h1>
+{% if project %}<p class="latest">Latest project run: <a href="/runs/{{ project[0].name }}/overview">{{ project[0].name }}</a> (<span class="verdict verdict-{{ project[0].verdict }}">{{ project[0].verdict }}</span>)</p>{% endif %}
+<section aria-labelledby="h-project">
+  <h2 id="h-project">Project runs</h2>
+  {{ run_table(project, "Runs against your own local and live URLs, newest first", "No project runs yet.") }}
+</section>
+<section aria-labelledby="h-demo">
+  <h2 id="h-demo">Demo and fixture runs</h2>
+  {{ run_table(demo_runs, "Runs on the built-in demo apps, newest first", "No demo runs.") }}
+</section>
+{% endblock %}

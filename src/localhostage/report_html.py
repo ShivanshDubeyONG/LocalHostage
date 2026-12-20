@@ -24,7 +24,7 @@ def page_css(page: str) -> str:
     return "\n".join((static / name).read_text(encoding="utf-8") for name in ("base.css", f"{page}.css"))
 
 
-def _load_side(run_dir: Path, variant: str, side: str) -> Run | None:
+def load_side(run_dir: Path, variant: str, side: str) -> Run | None:
     try:
         return load_run(run_dir / variant / side)
     except ValueError:
@@ -42,7 +42,7 @@ def _screenshots(run: Run | None, run_dir: Path, variant: str, side: str) -> lis
     return shots
 
 
-def _request_rows(local: Run | None, live: Run | None) -> list[dict[str, Any]]:
+def request_rows(local: Run | None, live: Run | None) -> list[dict[str, Any]]:
     if local is None or live is None:
         return []
     pairing = pair_requests(local.requests, live.requests)
@@ -59,7 +59,7 @@ def _problems(run: Run | None) -> list[str]:
     return errors + [f"page error: {e}" for e in run.page_errors]
 
 
-def _sorted_findings(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def sorted_findings(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     order = [s.value for s in Severity]
     rank = lambda f: order.index(f.get("severity")) if f.get("severity") in order else len(order)
     return sorted(findings, key=rank)  # stable, so same-severity findings keep their order
@@ -67,8 +67,8 @@ def _sorted_findings(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def _variant_context(entry: dict[str, Any], run_dir: Path, refs: dict[str, list[str]]) -> dict[str, Any]:
     name = entry["variant"]
-    runs = {side: _load_side(run_dir, name, side) for side in SIDES}
-    rows = _request_rows(runs["local"], runs["live"])
+    runs = {side: load_side(run_dir, name, side) for side in SIDES}
+    rows = request_rows(runs["local"], runs["live"])
     for row in rows:
         row["state"], row["cited"] = row_state(row, refs)
     return {
@@ -84,7 +84,7 @@ def _variant_context(entry: dict[str, Any], run_dir: Path, refs: dict[str, list[
 
 def build_context(report: dict[str, Any], run_dir: str | Path, diff: Diff | None = None, compared_to: str = "") -> dict[str, Any]:
     run_dir = Path(run_dir)
-    findings = _sorted_findings(report.get("findings", []))
+    findings = sorted_findings(report.get("findings", []))
     refs = cited_by(findings)
     demo = report.get("demo")
     return {
