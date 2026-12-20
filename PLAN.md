@@ -92,7 +92,7 @@ Rules: one task per run. Tick `[x]` only when the "Done when" line is true and y
 - [x] P7-T3 — `demo` command
   - Move or copy the gallery fixture apps into the package (for example `src/localhostage/demo_apps/`) so they ship with it, and make the tests use that location. Add `localhostage demo [--broken NAME|none]`: starts the good app as "local" and the chosen broken app (default wrong_host) as "live", runs the full check, writes the report, prints the report path and the findings summary. Exit codes as in `check`.
   - Done when: tests show `demo` exits 1 with a finding and creates report.html, and `demo --broken none` exits 0; run both for real and show the output in your report.
-- [ ] P7-T4 — Report usability pass (still basic, no heavy styling)
+- [x] P7-T4 — Report usability pass (still basic, no heavy styling)
   - In report.html and the runs index: clear verdict banner, findings sorted by severity, readable evidence with long URLs and bodies wrapped, a friendly "No problems found" empty state, a proper title and lang attribute, and a layout that works at 400px wide with no horizontal overflow. Keep the documented class names and CSS variables stable.
   - Done when: a Playwright test renders reports for a broken run and a clean run at 1280px and 400px, asserts no console errors and `document.documentElement.scrollWidth <= window.innerWidth`, and saves screenshots under runs/.
 - [ ] P7-T5 — Graceful failures

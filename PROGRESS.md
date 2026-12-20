@@ -303,3 +303,29 @@ Problems: pyproject package-data globs are checked by a test reading the text, n
 Next-risk: P7-T5 timeouts/errors: run_config now handles only FlowError, ScanError, CheckError, OSError; demo runs through the same path.
 
 GATE P7-T3: tests pass, ticked=True, denials=5, cost=0.5243447
+
+## P7-T4 — Report usability pass — DONE
+Changed: report.html.j2 (title with verdict and count, verdict note, friendly empty state), report_html.py (findings sorted by severity), base.css (banner style, same class names and variables), new tests/test_report_layout.py, tests/test_report_html.py (empty-state text, sort test).
+Tests: python -m pytest -q: 319 passed
+Verified by: real broken (wrong_host) and clean runs via demo_config/run_config, plus a 300-char URL and 640-char unspaced body injected into the broken run; rendered at 1280 and 400px in Chromium, report and index; looked at the 400px screenshot; runs/ is gitignored and git status shows only source and test files.
+Problems: the long-string layout already had no overflow before my CSS change (overflow-wrap: anywhere was in place), so the overflow test guards it and did not fail first. The request table is cramped at 400px (narrow columns) but does not overflow; not restructured. Index page needed no template change (lang, title, empty state already existed).
+Next-risk: screenshots in runs/ are overwritten on every test run; the layout test needs the Chromium install and takes a few seconds per case.
+
+GATE P7-T4: tests FAIL, ticked=False, denials=1, cost=0.30895549999999994
+```
+E             - fonts loaded
+
+venv\Lib\site-packages\playwright\_impl\utils\zones.py:58: Error
+=========================== short test summary info ===========================
+FAILED tests/test_report_layout.py::test_layout_has_no_overflow_or_console_errors[report-clean-400]
+1 failed, 318 passed in 334.07s (0:05:34)
+```
+
+## P7-T4 (retry after failed GATE) — Report usability pass — DONE
+Changed: tests/test_report_layout.py only (one module-scoped Chromium instead of one launch per case; fixture depends on runs so the two sync playwright users do not overlap).
+Tests: python -m pytest -q: 319 passed in 329.94s (an earlier unchanged full run also gave 319 passed).
+Verified by: layout file alone 4x sequential, 6x in parallel under load, plus 2 full suites: all passed. I could not reproduce the report-clean-400 failure. The gate output had only the generic zones.py:58 frame and the "fonts loaded" log line (Playwright's pre-screenshot wait), not the final error message.
+Problems: root cause NOT found. Nothing in the report CSS/template uses web fonts, animations or external URLs, so I suspect a transient Chromium/Windows error during the screenshot (an ERR_NETWORK_CHANGED flake was seen in P7-T2), but that is a guess. Fewer browser launches may reduce it; I cannot prove it. Assertions are unchanged. Suite slowness is not from the layout file (about 12s); it comes from test_gallery setup (92s), test_retest (29s), test_e2e_cli (about 25s x3) and similar, which I did not touch.
+Next-risk: if the flake returns, run with `-x --tb=long` and keep the last lines of the Playwright error text.
+
+GATE P7-T4: tests pass, ticked=True, denials=2, cost=0.23802130000000005

@@ -15,7 +15,7 @@ Custom properties (set on :root, change these first)
 
 Class names used by the template
   .page-header            top block: title, verdict, meta
-  .verdict                verdict line; also .verdict-pass / .verdict-fail
+  .verdict                verdict banner; also .verdict-pass / .verdict-fail; .verdict-note is the line under it
   .meta                   dl with URLs and time
   section.diff            retest section; ul.diff-list with .diff-fixed, .diff-still-present, .diff-new
   section.findings        all findings
@@ -53,8 +53,11 @@ code, .url, .ref, .detail { font-family: var(--mono); font-size: 0.9em; overflow
 h1, h2, h3 { line-height: 1.2; }
 
 .verdict { font-weight: bold; }
+.page-header > .verdict { display: block; padding: 0.5rem 1rem; border-left: 0.4rem solid currentColor; background: var(--card); font-size: 1.2rem; margin-bottom: 0.25rem; }
 .verdict-pass { color: var(--pass); }
 .verdict-fail { color: var(--fail); }
+.verdict-note { color: var(--muted); margin: 0 0 1rem; }
+.findings > .empty { padding: 0.75rem 1rem; border: 1px dashed var(--border); background: var(--card); }
 .meta { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 1rem; }
 .meta dt { color: var(--muted); }
 .meta dd { margin: 0; font-family: var(--mono); overflow-wrap: anywhere; }

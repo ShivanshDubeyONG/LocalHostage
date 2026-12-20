@@ -88,7 +88,7 @@ def test_missing_run_json_still_renders(tmp_path: Path) -> None:
 def test_no_findings_and_no_diff_section(tmp_path: Path) -> None:
     report = make_report() | {"findings": [], "verdict": "pass"}
     html = render_report(report, tmp_path)
-    assert "No findings." in html and "Verdict: pass" in html
+    assert "No problems found" in html and "Verdict: pass" in html
     assert 'id="retest"' not in html
 
 
@@ -152,3 +152,14 @@ def test_real_run_report_renders_in_chromium(tmp_path: Path, capsys: pytest.Capt
     assert [m for m in messages if m[0] == "error"] == []
     assert page_errors == []
     assert shot.is_file() and shot.stat().st_size > 0
+
+
+def test_findings_are_sorted_by_severity(tmp_path: Path) -> None:
+    def finding(check_id: str, severity: str) -> dict:
+        return {"check_id": check_id, "title": check_id, "severity": severity, "confidence": "high",
+                "summary": "s", "evidence": [], "suggested_fix": ""}
+    findings = [finding("c_low", "low"), finding("a_high", "high"), finding("b_info", "info"), finding("d_med", "medium")]
+    html = render_report(make_report() | {"findings": findings}, tmp_path)
+    positions = [html.index(f'class="check-id">{c}') for c in ("a_high", "d_med", "c_low", "b_info")]
+    assert positions == sorted(positions)
+    assert "4 findings, most severe first" in html

@@ -7,6 +7,7 @@ from urllib.parse import quote
 from jinja2 import Environment, FileSystemLoader
 
 from localhostage.compare import pair_requests
+from localhostage.models import Severity
 from localhostage.runner import Run, load_run
 
 HTML_FILE = "report.html"
@@ -50,6 +51,12 @@ def _problems(run: Run | None) -> list[str]:
     return errors + [f"page error: {e}" for e in run.page_errors]
 
 
+def _sorted_findings(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    order = [s.value for s in Severity]
+    rank = lambda f: order.index(f.get("severity")) if f.get("severity") in order else len(order)
+    return sorted(findings, key=rank)  # stable, so same-severity findings keep their order
+
+
 def _variant_context(entry: dict[str, Any], run_dir: Path) -> dict[str, Any]:
     name = entry["variant"]
     runs = {side: _load_side(run_dir, name, side) for side in SIDES}
@@ -67,7 +74,7 @@ def build_context(report: dict[str, Any], run_dir: str | Path, diff: Diff | None
     run_dir = Path(run_dir)
     return {
         "report": report,
-        "findings": report.get("findings", []),
+        "findings": _sorted_findings(report.get("findings", [])),
         "variants": [_variant_context(e, run_dir) for e in report.get("runs", [])],
         "diff": diff,
         "compared_to": compared_to,

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LocalHostage report {{ report.created }}</title>
+<title>LocalHostage report: {{ report.verdict }}, {{ findings|length }} finding{{ '' if findings|length == 1 else 's' }}, {{ report.created }}</title>
 <style>
 {{ css|safe }}
 </style>
@@ -12,6 +12,7 @@
 <header class="page-header">
   <h1>LocalHostage report</h1>
   <p class="verdict verdict-{{ report.verdict }}">Verdict: {{ report.verdict }}</p>
+  <p class="verdict-note">{% if findings %}{{ findings|length }} finding{{ '' if findings|length == 1 else 's' }}, most severe first.{% else %}Local and live behaved the same on this flow.{% endif %}</p>
   <dl class="meta">
     <dt>Local</dt><dd>{{ report.config.local_url }}</dd>
     <dt>Live</dt><dd>{{ report.config.live_url }}</dd>
@@ -39,7 +40,7 @@
 
 <section class="findings" id="findings">
   <h2>Findings ({{ findings|length }})</h2>
-  {% if not findings %}<p class="empty">No findings.</p>{% endif %}
+  {% if not findings %}<p class="empty">No problems found. Nothing differed between local and live in the checks that ran.</p>{% endif %}
   {% for f in findings %}
   <article class="finding">
     <h3>
