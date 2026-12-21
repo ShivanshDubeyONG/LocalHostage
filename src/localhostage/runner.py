@@ -12,6 +12,7 @@ from playwright.sync_api import Page, Response, expect, sync_playwright
 
 from localhostage.capture import ConsoleRecord, Recorder, RequestRecord
 from localhostage.flow import Flow, Step, Variant, expand_steps
+from localhostage.startup_retry import Attempt, goto_with_retry
 
 STEP_TIMEOUT_MS = 10_000
 SETTLE_TIMEOUT_MS = 2_000
@@ -47,6 +48,8 @@ class Run:
     console: list[ConsoleRecord] = field(default_factory=list)
     page_errors: list[str] = field(default_factory=list)
     screenshots: dict[str, str] = field(default_factory=dict)  # name -> file in the run dir
+    # the first live page load, one entry per try; empty unless the startup retry was on
+    attempts: list[Attempt] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -69,6 +72,13 @@ def _goto(page: Page, url: str) -> Response | None:
         return page.goto(url)
 
 
+def _cancel_navigation(page: Page) -> None:
+    try:
+        page.goto("about:blank")  # makes no network request
+    except PlaywrightError:
+        pass  # the retry will report whatever is still wrong
+
+
 def _expect_text(page: Page, selector: str, text: str, timeout_ms: float) -> None:
     target = page.locator(selector).first
     try:
@@ -82,13 +92,17 @@ def _expect_text(page: Page, selector: str, text: str, timeout_ms: float) -> Non
 
 
 def _do_step(
-    page: Page, step: Step, base_url: str, captures: dict[str, str], timeout_ms: float = STEP_TIMEOUT_MS
+    page: Page, step: Step, base_url: str, captures: dict[str, str], timeout_ms: float = STEP_TIMEOUT_MS,
+    attempts: list[Attempt] | None = None,
 ) -> Response | None:
     """Run one step. A goto returns the main document's response (the last one after redirects)."""
     a = step.args
     if step.kind == "goto":
         # urljoin leaves an absolute goto alone and puts "/x" on the url's origin
-        return _goto(page, urljoin(base_url.rstrip("/") + "/", a["value"]))
+        target = urljoin(base_url.rstrip("/") + "/", a["value"])
+        if attempts is not None:
+            return goto_with_retry(lambda: _goto(page, target), attempts, lambda: _cancel_navigation(page))
+        return _goto(page, target)
     elif step.kind == "fill":
         page.fill(a["selector"], a["value"])
     elif step.kind == "click":
@@ -174,6 +188,7 @@ def load_run(path: str | Path) -> Run:
             console=[ConsoleRecord(**c) for c in d["console"]],
             page_errors=d["page_errors"],
             screenshots=d["screenshots"],
+            attempts=[Attempt(**a) for a in d.get("attempts", [])],
         )
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise ValueError(f"Cannot read run file {p}: {e}. Run the flow again to recreate it.") from e
@@ -188,7 +203,8 @@ def _settle(page: Page) -> None:
 
 
 def run_flow(
-    url: str, flow: Flow, variant: Variant, out_dir: str | Path, timeout_ms: int = STEP_TIMEOUT_MS
+    url: str, flow: Flow, variant: Variant, out_dir: str | Path, timeout_ms: int = STEP_TIMEOUT_MS,
+    retry_first_goto: bool = False,
 ) -> Run:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -203,7 +219,9 @@ def run_flow(
             recorder.attach(page)
             for i, step in enumerate(steps):
                 try:
-                    response = _do_step(page, step, url, run.captures, timeout_ms)
+                    # only the first goto may be retried; later steps and gotos run once
+                    retry = run.attempts if retry_first_goto and not any(s.kind == "goto" for s in run.steps) else None
+                    response = _do_step(page, step, url, run.captures, timeout_ms, retry)
                 except (PlaywrightError, ValueError) as e:
                     run.steps.append(StepResult(i, step.kind, step.args, False, _first_line(e)))
                     _screenshot(page, out, "failure", run)

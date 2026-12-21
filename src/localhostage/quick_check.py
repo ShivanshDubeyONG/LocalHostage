@@ -64,7 +64,7 @@ def ignored_config_note(default_config: str) -> str | None:
 
 
 def run_quick_check(local_url: str, live_url: str, path: str, out_dir: str, timeout_s: float, default_config: str,
-                    ci: bool = False) -> int:
+                    ci: bool = False, retry_live_once: bool = False) -> int:
     from localhostage.check_cmd import ci_invalid, run_config  # check_cmd is the heavier import (playwright)
 
     try:
@@ -80,4 +80,5 @@ def run_quick_check(local_url: str, live_url: str, path: str, out_dir: str, time
         if note:
             print(note, file=sys.stderr)
         print(f"Quick Check: {cfg.local_url}{path} (local) vs {cfg.live_url}{path} (live)\n")
-    return run_config(cfg, out_dir, timeout_s=timeout_s, flow=quick_flow(path), quick_path=path, ci=ci)
+    return run_config(cfg, out_dir, timeout_s=timeout_s, flow=quick_flow(path), quick_path=path, ci=ci,
+                      retry_live_once=retry_live_once)

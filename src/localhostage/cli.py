@@ -62,6 +62,8 @@ def build_parser() -> argparse.ArgumentParser:
     check_cmd.add_argument("--out", default=DEFAULT_OUT_DIR, help=f"folder for run results (default: {DEFAULT_OUT_DIR})")
     check_cmd.add_argument("--ci", action="store_true",
                            help="print one shareable JSON summary to stdout instead of the report text; exit 0 pass, 1 fail, 2 blocked/incomplete/invalid")
+    check_cmd.add_argument("--retry-live-once", action="store_true",
+                           help="Quick Check: if the first live page load times out or gets HTTP 502, 503 or 504, wait a few seconds and try it once more")
     _add_timeout(check_cmd)
     retest_cmd = sub.add_parser("retest", help="rerun a past run's config and show what was fixed")
     retest_cmd.add_argument("run_dir", nargs="?", help="run folder to repeat (default: latest in the runs folder)")
@@ -123,10 +125,13 @@ def _check(args: argparse.Namespace) -> int:
         return _usage_error("Use --config or --local/--live, not both.", args.ci)
     if args.path is not None and not quick:
         return _usage_error("--path only works with --local and --live (Quick Check). A saved flow sets its own pages.", args.ci)
+    if args.retry_live_once and not quick:
+        return _usage_error("--retry-live-once only works with --local and --live (Quick Check).", args.ci)
     if quick:
         if args.local is None or args.live is None:
             return _usage_error("Quick Check needs both --local and --live.", args.ci)
-        return run_quick_check(args.local, args.live, args.path or DEFAULT_PATH, args.out, args.timeout, DEFAULT_CONFIG, args.ci)
+        return run_quick_check(args.local, args.live, args.path or DEFAULT_PATH, args.out, args.timeout, DEFAULT_CONFIG, args.ci,
+                               args.retry_live_once)
     return run_check(args.config or DEFAULT_CONFIG, args.out, args.timeout, args.ci)
 
 

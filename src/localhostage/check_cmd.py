@@ -54,6 +54,7 @@ def run_pipeline(
     demo: str | None = None,
     flow: Flow | None = None,
     quick_path: str | None = None,
+    retry_live_once: bool = False,
 ) -> tuple[list[Finding], dict[str, Any], Path]:
     """Run the flow on both sides, run the checks and write a new run folder.
 
@@ -66,10 +67,17 @@ def run_pipeline(
         # store an absolute flow path; runs from before replay.json still need it for retest
         cfg = replace(cfg, flow=str(flow_file.resolve()))
     scan_url = urljoin(cfg.live_url.rstrip("/") + "/", quick_path) if quick_path else cfg.live_url
-    scan_result, scan_error = _scan(scan_url, timeout_s)
-    started = datetime.now()
-    target = new_run_dir(out_dir, started)
-    pairs = run_pair(cfg, flow, target, int(timeout_s * 1000))
+    if retry_live_once:
+        # the browser must make the first live request: a scan first could wake the app and hide the failure
+        started = datetime.now()
+        target = new_run_dir(out_dir, started)
+        pairs = run_pair(cfg, flow, target, int(timeout_s * 1000), retry_live_once=True)
+        scan_result, scan_error = _scan(scan_url, timeout_s)
+    else:
+        scan_result, scan_error = _scan(scan_url, timeout_s)
+        started = datetime.now()
+        target = new_run_dir(out_dir, started)
+        pairs = run_pair(cfg, flow, target, int(timeout_s * 1000))
     status = run_status(pairs)
     findings = run_checks(status.compared, scan_result, cfg)
     if not has_serious(findings):
@@ -146,10 +154,11 @@ def run_config(
     flow: Flow | None = None,
     quick_path: str | None = None,
     ci: bool = False,
+    retry_live_once: bool = False,
 ) -> int:
     """Run the full check for a loaded config; shared by `check`, Quick Check and `demo`."""
     try:
-        findings, report, report_path = run_pipeline(cfg, out_dir, config_path, timeout_s, demo, flow, quick_path)
+        findings, report, report_path = run_pipeline(cfg, out_dir, config_path, timeout_s, demo, flow, quick_path, retry_live_once)
         write_html_report(report, report_path.parent)
         write_index(report_path.parent.parent)
     except (FlowError, CheckError, OSError) as e:

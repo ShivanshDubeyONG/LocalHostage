@@ -134,7 +134,7 @@ Generated runs, exports, wheels and smoke-test venvs go under runs/, build/, dis
 
 ## Phase 9 — Live startup retry evidence
 Goal: tell a persistent live failure apart from a page that recovered on one retry, without claiming to diagnose a cold start. Verify against local fixtures only. Do not call StayGrid, Indexora or any other real deployment, and leave the Indexora workflow, saved flows and normal Quick Check runs unchanged. Generated runs, wheels and smoke-test venvs go under runs/, build/, dist/, a pytest tmp_path or another gitignored folder; never commit them.
-- [ ] P9-T1 — Capture an opt-in live startup retry
+- [x] P9-T1 — Capture an opt-in live startup retry
   Add an explicit Quick Check flag such as `--retry-live-once`. With the flag off, keep current behavior. With it on, if the first live navigation times out or receives 502, 503, or 504, wait a short bounded delay and retry that one public navigation once. Do not rerun localhost, replay a saved interaction, or retry HTTP 429, ordinary HTTP 500, or a wrong result. Preserve both attempts and their observed outcomes separately. Give the browser its first attempt before a supplemental live scan can warm the target. Do not overwrite the original evidence or add an invisible preflight.
   Done when: deterministic tests prove no retry by default, no retry for 429/500, exactly one retry for eligible failures, and preservation of the first failure for both a recovery and a persistent failure.
 

@@ -549,3 +549,12 @@ Problems: the smoke script has no pytest test of its own, the real run is the ch
 Next-risk: none, this is the last task. The wheel-smoke workflow needs a push to show the new section passes on ubuntu.
 
 GATE P8-T4: tests pass, ticked=True, denials=4, cost=0.4340354
+
+## P9-T1 — Capture an opt-in live startup retry — DONE
+Changed: new src/localhostage/startup_retry.py; runner.py (Run.attempts, retry on first goto), pair.py, check_cmd.py, quick_check.py, cli.py (--retry-live-once); new tests/flaky_site.py, tests/test_startup_retry.py.
+Tests: python -m pytest -q: 619 passed (30 new in tests/test_startup_retry.py).
+Verified by: probed Playwright 1.66.1 against a local flaky server: a hang raises playwright TimeoutError; 429/500/502/503/504 return a response with that status. Quick Check test shows the live server's first request is from Chromium and the httpx scan comes after, local gets 1 root request, and both live attempts are in live/run.json (local records none).
+Problems: Found that after a goto timeout, a second goto to the same URL fails at once with ERR_ABORTED and sends no request; the retry first navigates to about:blank (no network request, not recorded) to cancel it. Without the flag the scan still runs before the browser, unchanged. When the retry recovers, the run's step result is the second attempt, so the live run now looks successful and the exit code can become 0; the first failure is only in run.attempts. P9-T2 must keep the original failure visible and the exit code. Retry delay is 3s (RETRY_DELAY_S), my choice. Flag is rejected with --config. Replay data does not store the flag yet (P9-T2).
+Next-risk: the first attempt's 5xx request also stays in run.requests, so network checks may report it on a recovered run; check this when building T2.
+
+GATE P9-T1: tests pass, ticked=True, denials=0, cost=0.8342701000000003
