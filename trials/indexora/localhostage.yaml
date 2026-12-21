@@ -1,0 +1,5 @@
+# Indexora trial: a baseline started inside the GitHub runner vs the Render deployment.
+# Used only by .github/workflows/indexora-trial.yml.
+local_url: http://127.0.0.1:10000
+live_url: https://indexora.onrender.com
+flow: benchmark-sift.flow.yaml

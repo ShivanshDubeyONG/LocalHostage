@@ -1,0 +1,14 @@
+# Read-only: opens Benchmark Studio, shows the SIFT-100K evidence tab and waits for a real data row.
+# It never starts a sweep or uses a control that generates or changes data.
+# Selectors are from Indexora's frontend/src (Sidebar.tsx, BenchmarkStudioView.tsx) at the pinned revision.
+name: benchmark studio sift-100k evidence
+steps:
+  - goto: /
+  - wait_for: 'button[title="Benchmark Studio"]'
+  - click: 'button[title="Benchmark Studio"]'
+  - wait_for: 'h1:text-is("Algorithmic Benchmark Studio")'
+  - click: 'button:has-text("SIFT-100K Verified Evidence")'
+  # a cell in the body of the SIFT-100K results table; the heading, the loading text or an empty table do not match
+  - wait_for: 'table:has(th:text-is("Algorithm")):has(th:text-is("Median Latency")) tbody tr td'
+  # the first row's median latency cell must show a value in ms
+  - expect_text: {selector: 'table:has(th:text-is("Algorithm")):has(th:text-is("Median Latency")) tbody tr:first-child td:nth-child(3)', text: " ms"}

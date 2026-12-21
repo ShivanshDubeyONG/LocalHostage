@@ -1,0 +1,126 @@
+# Manual trial: Indexora built and started inside this runner from a pinned revision (the baseline),
+# compared with the Render deployment by a pinned LocalHostage CLI in `check --ci` mode.
+# It only runs when started by hand. It does not deploy, does not change Indexora and has no deploy hook.
+# The flow is read-only: it opens Benchmark Studio and the SIFT-100K evidence tab and waits for a data row.
+name: indexora trial
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexora-trial
+  cancel-in-progress: false
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      LOCALHOSTAGE_REV: 12c1e863994422374a01bcd690586a1a9eebb283
+      INDEXORA_REV: 2b9541c7293d174bd39db0562a841c91d626ba4a
+      BASELINE_PORT: "10000"
+      LIVE_URL: https://indexora.onrender.com
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check out Indexora at the pinned revision
+        uses: actions/checkout@v7
+        with:
+          repository: ShivanshDubeyONG/Indexora
+          ref: ${{ env.INDEXORA_REV }}
+          path: indexora
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Record revisions
+        run: |
+          baseline=$(git -C indexora rev-parse HEAD)
+          test "$baseline" = "$INDEXORA_REV"
+          {
+            echo "- Baseline: Indexora \`$baseline\`, built and started in this runner"
+            echo "- LocalHostage: \`$LOCALHOSTAGE_REV\`"
+            echo "- Live: $LIVE_URL, revision unknown (not verified)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "node $(node --version), npm $(npm --version), $(python --version)"
+
+      - name: Install LocalHostage at the pinned revision
+        # its own venv, so it never shares packages with the app under test
+        run: |
+          python -m venv "$RUNNER_TEMP/lh-venv"
+          "$RUNNER_TEMP/lh-venv/bin/python" -m pip install --disable-pip-version-check \
+            "git+https://github.com/ShivanshDubeyONG/LocalHostage@$LOCALHOSTAGE_REV"
+          "$RUNNER_TEMP/lh-venv/bin/python" -m playwright install --with-deps chromium
+
+      - name: Build the baseline (Indexora build.sh)
+        id: baseline_build
+        working-directory: indexora
+        # render.yaml's buildCommand is ./build.sh; the file is not marked executable in git, so run it with bash
+        run: |
+          python -m venv "$RUNNER_TEMP/idx-venv"
+          source "$RUNNER_TEMP/idx-venv/bin/activate"
+          if ! bash build.sh; then
+            echo "::error::Baseline build failed (Indexora build.sh). No comparison was run."
+            echo "- Baseline **build** failed; no comparison was run." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Start the baseline and wait until it is ready
+        id: baseline_start
+        working-directory: indexora
+        # render.yaml's startCommand on loopback, from the repo root (the API reads results/ relative to it)
+        run: |
+          source "$RUNNER_TEMP/idx-venv/bin/activate"
+          nohup python -m uvicorn indexora.api:app --host 127.0.0.1 --port "$BASELINE_PORT" > "$RUNNER_TEMP/baseline.log" 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS -o /dev/null "http://127.0.0.1:$BASELINE_PORT/healthz" && curl -fsS -o /dev/null "http://127.0.0.1:$BASELINE_PORT/"; then
+              echo "baseline ready after about ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Baseline startup failed: no healthy answer on port $BASELINE_PORT within 90s. No comparison was run."
+          tail -n 40 "$RUNNER_TEMP/baseline.log"
+          echo "- Baseline **startup** failed; no comparison was run." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+      - name: Wake the live service
+        # a free Render instance can take about a minute to wake; this only waits, the check decides
+        run: |
+          for i in $(seq 1 18); do
+            if curl -fsS -o /dev/null --max-time 10 "$LIVE_URL/healthz"; then echo "live answered"; exit 0; fi
+            sleep 10
+          done
+          echo "live did not answer /healthz within about 3 minutes; the check will record what it sees"
+
+      - name: Compare baseline and live (check --ci)
+        id: compare
+        # The summary is saved with a redirect and the step ends with the check's own exit code:
+        # 0 pass, 1 findings, 2 blocked, incomplete or invalid. The private run folder stays in RUNNER_TEMP.
+        run: |
+          mkdir -p ci-out
+          code=0
+          "$RUNNER_TEMP/lh-venv/bin/localhostage" check --ci --config trials/indexora/localhostage.yaml \
+            --out "$RUNNER_TEMP/lh-runs" --timeout 60 > ci-out/summary.json || code=$?
+          echo "- localhostage exit code: $code" | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo '```json'; cat ci-out/summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+          exit "$code"
+
+      - name: Upload the summary
+        # only the allowlisted JSON; never the run folder, screenshots or the baseline log
+        if: ${{ !cancelled() && steps.compare.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: indexora-trial-summary
+          path: ci-out/summary.json
+          if-no-files-found: warn
