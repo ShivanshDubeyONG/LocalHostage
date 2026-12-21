@@ -25,11 +25,15 @@ KNOWN_CHECK_IDS = frozenset({
     "http_error_status", "localhost_in_bundle", "mixed_content", "output_differs_from_local",
     "page_error_live", "redirect_differs", "request_failed", "resource_failed_live",
     "same_output_for_different_inputs", "slow_response", "undefined_in_url", "unexpected_api_host",
-    "wrong_api_host",
+    "wrong_api_host", "live_first_load_failed",
 })
 UNKNOWN_CHECK = "unknown"
 RUN_COUNTS = ("steps", "requests", "console_messages", "page_errors")
 SIDES = ("local", "live")
+# keep in step with startup_recovery.RESULTS and startup_retry outcomes
+STARTUP_RESULTS = ("recovered", "failed_again", "not_needed", "not_retried")
+ATTEMPT_OUTCOMES = ("ok", "http_error", "timeout", "error")
+MAX_ELAPSED_MS = 3_600_000
 
 
 class ExportError(Exception):
@@ -111,6 +115,33 @@ def _runs(report: dict[str, Any]) -> list[dict[str, Any]]:
     return [{side: _run_side(r.get(side)) for side in SIDES} for r in _dicts(report.get("runs"))]
 
 
+def _ms(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return round(float(value), 1) if 0 <= value <= MAX_ELAPSED_MS else None  # NaN and inf fail the comparison
+
+
+def _attempts(value: Any) -> list[dict[str, Any]]:
+    out = []
+    for a in _dicts(value)[:2]:  # the retry is one extra try, so there are at most two
+        number = _count(a.get("number"))
+        if number in (1, 2):
+            out.append({"number": number, "outcome": _choice(a.get("outcome"), ATTEMPT_OUTCOMES),
+                        "status": _http_status(a.get("status")), "elapsed_ms": _ms(a.get("elapsed_ms"))})
+    return out
+
+
+def _startup_retry(report: dict[str, Any]) -> dict[str, Any] | None:
+    data = report.get("startup_retry")
+    if not isinstance(data, dict) or data.get("enabled") is not True:
+        return None  # older runs, and runs made without --retry-live-once
+    # variants are listed by position, like runs: their names are free text
+    return {"enabled": True, "variants": [
+        {"result": _choice(v.get("result"), STARTUP_RESULTS), "attempts": _attempts(v.get("attempts"))}
+        for v in _dicts(data.get("variants"))
+    ]}
+
+
 def _verdict(report: dict[str, Any]) -> str:
     verdict = _choice(report.get("verdict"), VERDICTS)
     if verdict is None:
@@ -119,7 +150,7 @@ def _verdict(report: dict[str, Any]) -> str:
 
 
 def build_export(report: dict[str, Any]) -> dict[str, Any]:
-    return {
+    out: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "verdict": _verdict(report),
         "coverage": _coverage(report.get("scope")),
@@ -127,6 +158,10 @@ def build_export(report: dict[str, Any]) -> dict[str, Any]:
         "findings": _findings(report),
         "runs": _runs(report),
     }
+    startup = _startup_retry(report)
+    if startup is not None:
+        out["startup_retry"] = startup
+    return out
 
 
 def run_export(run_dir: str | Path, fmt: str = "json") -> int:

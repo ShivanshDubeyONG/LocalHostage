@@ -14,6 +14,7 @@ from typing import Any
 from localhostage.models import Finding
 from localhostage.pair import RunPair
 from localhostage.report import has_serious
+from localhostage.startup_recovery import recovery_problem
 from localhostage.step_failures import blocked_sides, shared_failure_message
 
 COMPLETE, INCOMPLETE, BLOCKED = "complete", "incomplete", "blocked"
@@ -42,6 +43,9 @@ def run_status(pairs: list[RunPair]) -> RunStatus:
         shared = shared_failure_message(pair)
         if shared:
             problems.append(shared)
+        retried = recovery_problem(pair)
+        if retried:
+            problems.append(retried)
         # a pair with a step that failed on both sides is still compared up to that step
         compared.append(pair)
     if blocked and not compared:

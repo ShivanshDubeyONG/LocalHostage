@@ -12,7 +12,7 @@ from localhostage.demo import rerun_demo, unknown_name_message, valid_name
 from localhostage.flow import FlowError
 from localhostage.index_html import write_index
 from localhostage.recovery import DOCUMENT_CHECKS, NOT_VERIFIED, Diff, document_identity, verify_fixed
-from localhostage.replay import REPLAY_FILE, load_replay
+from localhostage.replay import REPLAY_FILE, load_replay, load_retry_live_once
 from localhostage.report_html import HTML_FILE, write_html_report
 from localhostage.run_status import COMPLETE, format_checks
 from localhostage.runs import RunsError, list_run_dirs, load_report
@@ -114,7 +114,8 @@ def _rerun(run_dir: str, before: dict[str, Any], out: str, note: Callable[[str],
     flow, timeout_s = saved
     quick = before.get("quick_check")
     quick_path = quick.get("path") if isinstance(quick, dict) else None
-    return (*run_pipeline(cfg, out, timeout_s=timeout_s, flow=flow, quick_path=quick_path), True)
+    return (*run_pipeline(cfg, out, timeout_s=timeout_s, flow=flow, quick_path=quick_path,
+                                 retry_live_once=load_retry_live_once(run_dir)), True)
 
 
 def retest_once(

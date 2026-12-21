@@ -23,6 +23,7 @@ from localhostage.report import build_report, has_serious, new_run_dir, write_re
 from localhostage.replay import save_replay
 from localhostage.report_html import HTML_FILE, variant_runs, write_html_report
 from localhostage.run_scope import browser_errors, build_scope, format_errors, format_scope
+from localhostage.startup_recovery import check_view, format_startup, recovery_finding, startup_report, startup_view
 from localhostage.run_status import BLOCKED, COMPLETE, INCOMPLETE, check_list, format_checks, run_status, verdict
 from localhostage.scanner import ScanError, ScanResult, scan
 from localhostage.step_failures import CheckError, shared_failure_message, step_failure_findings
@@ -79,7 +80,8 @@ def run_pipeline(
         target = new_run_dir(out_dir, started)
         pairs = run_pair(cfg, flow, target, int(timeout_s * 1000))
     status = run_status(pairs)
-    findings = run_checks(status.compared, scan_result, cfg)
+    findings = run_checks([check_view(p) for p in status.compared], scan_result, cfg)
+    findings += [f for f in (recovery_finding(p) for p in status.compared) if f is not None]
     if not has_serious(findings):
         # a step that failed because of a finding already reported (a 500, say) is not listed twice
         findings = findings + step_failure_findings([p for p in status.compared if not shared_failure_message(p)])
@@ -92,10 +94,12 @@ def run_pipeline(
         checks=check_list(status.state, scan_url, scan_error),
     )
     report["scope"] = build_scope(flow, pairs, quick_path)
+    if retry_live_once:
+        report["startup_retry"] = startup_report(pairs)
     if quick_path:
         report["quick_check"] = {"path": quick_path}
     if demo is None:
-        save_replay(flow, timeout_s, target)  # demo retest starts the built-in demo instead
+        save_replay(flow, timeout_s, target, retry_live_once)  # demo retest starts the built-in demo instead
     return findings, report, write_report(report, target)
 
 
@@ -121,6 +125,9 @@ def print_result(findings: list[Finding], report: dict[str, Any], report_path: P
         print(format_findings(findings))
     if report.get("scope"):
         print("\n" + format_scope(report["scope"]))
+    startup = startup_view(report)
+    if startup:
+        print("\n" + format_startup(startup))
     print("\n" + format_errors(browser_errors(variant_runs(report, report_path.parent), report["config"].get("masks"))))
     if report.get("checks"):
         print("\n" + format_checks(report["checks"]))

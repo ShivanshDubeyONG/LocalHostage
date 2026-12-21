@@ -558,3 +558,14 @@ Problems: Found that after a goto timeout, a second goto to the same URL fails a
 Next-risk: the first attempt's 5xx request also stays in run.requests, so network checks may report it on a recovered run; check this when building T2.
 
 GATE P9-T1: tests pass, ticked=True, denials=0, cost=0.8342701000000003
+
+GATE P9-T2: executor call failed (claude call failed: no output)
+
+## P9-T2 — Explain startup recovery in reports and replay — DONE
+Changed: new startup_recovery.py; check_cmd.py, run_status.py, export_cmd.py, replay.py, retest.py, report_html.py, dashboard/run_view.py, templates (_scope, report, dash/_overview); new tests/test_startup_recovery.py (13 tests).
+Tests: python -m pytest -q: 632 passed (11m24s); git diff --check: no output.
+Verified by: ran the real CLI with --retry-live-once against tests/flaky_site.py (recovered 503 and persistent 503) and read report.json, run.json, replay.json, the shareable export and report.html. Recovered 503: exit 1, "Recovered on retry", both attempts shown. Persistent: "Failed again", exit 1. Export attempts hold only number, fixed outcome, validated status and numeric ms; no "://" or 127.0.0.1 in the export. Dashboard overview and summary.json download are asserted in tests. No "cold start" text anywhere.
+Problems: decisions made: a recovered 503/502/504 adds a high finding live_first_load_failed (exit 1 kept); a recovered timeout adds a run problem so the run stays incomplete (exit 2). The first live document request is hidden from the network checks only (check_view) so an aborted or 503 first try is not reported twice; it stays in run.json. The flag is saved in replay.json only when on, so older runs load as off and retest repeats it. Dashboard HTML was checked through tests, not by eye in a browser. A recovered-run retest was only tested with a scripted 503 first load.
+Next-risk: P9-T3 must run this from the installed wheel; startup_recovery.py must ship in the wheel, and the retry delay is a real 3s there.
+
+GATE P9-T2: tests pass, ticked=True, denials=3, cost=0.3397564

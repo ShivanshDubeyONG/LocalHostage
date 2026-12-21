@@ -31,3 +31,17 @@
   {% endif %}
 </section>
 {%- endmacro %}
+
+{# The live startup retry (--retry-live-once): both attempts as they happened. #}
+{% macro startup_block(startup) -%}
+{% if startup %}
+<section class="startup-retry" aria-labelledby="startup-retry-h">
+  <h2 id="startup-retry-h">Live startup retry</h2>
+  {% for v in startup %}
+  <p class="startup-result"><strong>{{ v.label }}</strong>{% if startup|length > 1 %} <span class="hint">variant {{ v.variant }}</span>{% endif %}</p>
+  <ol class="startup-attempts">{% for line in v.lines %}<li>{{ line }}</li>{% endfor %}</ol>
+  {% endfor %}
+  <p class="scope-outside">Only the first live page load is retried, once. The first failure stays in the evidence and still counts toward the verdict; the retry does not say why it failed.</p>
+</section>
+{% endif %}
+{%- endmacro %}

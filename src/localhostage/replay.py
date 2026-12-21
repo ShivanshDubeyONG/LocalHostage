@@ -23,9 +23,11 @@ def flow_to_data(flow: Flow) -> dict[str, Any]:
     return {"name": flow.name, "steps": steps, "variants": variants}
 
 
-def save_replay(flow: Flow, timeout_s: float, run_dir: str | Path) -> Path:
+def save_replay(flow: Flow, timeout_s: float, run_dir: str | Path, retry_live_once: bool = False) -> Path:
     path = Path(run_dir) / REPLAY_FILE
-    data = {"format": FORMAT, "timeout_s": timeout_s, "flow": flow_to_data(flow)}
+    data: dict[str, Any] = {"format": FORMAT, "timeout_s": timeout_s, "flow": flow_to_data(flow)}
+    if retry_live_once:
+        data["retry_live_once"] = True  # left out when off, so files stay as older versions wrote them
     path.write_text(json.dumps(data, indent=2), encoding="utf-8")
     return path
 
@@ -52,3 +54,12 @@ def load_replay(run_dir: str | Path) -> tuple[Flow, float] | None:
     except FlowError as e:
         raise FlowError(f"The flow saved in {path} is damaged: {e}") from e
     return flow, _timeout(data.get("timeout_s"), path)
+
+
+def load_retry_live_once(run_dir: str | Path) -> bool:
+    """Whether the run was made with --retry-live-once. False for older runs and for anything unreadable."""
+    try:
+        data = json.loads((Path(run_dir) / REPLAY_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(data, dict) and data.get("retry_live_once") is True

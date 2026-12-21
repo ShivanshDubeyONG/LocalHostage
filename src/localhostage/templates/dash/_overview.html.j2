@@ -1,8 +1,10 @@
-{% from "_scope.html.j2" import errors_block %}
+{% from "_scope.html.j2" import errors_block, startup_block %}
 {% if report.problems %}
 <div class="run-problems" role="alert"><p class="run-problems-title">Why this run is {{ run_state }}</p>
   <ul>{% for p in report.problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
 {% endif %}
+
+{{ startup_block(startup) }}
 
 <section class="panel strongest strongest-{{ strongest.severity if strongest else 'none' }}" aria-labelledby="h-strongest">
   <h2 id="h-strongest">Strongest difference</h2>

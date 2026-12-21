@@ -11,6 +11,7 @@ from localhostage.compare import pair_requests
 from localhostage.models import Severity
 from localhostage.report_view import cited_by, headline, report_scope, nice_time, row_state, severity_counts, trace
 from localhostage.run_scope import browser_errors
+from localhostage.startup_recovery import startup_view
 from localhostage.runner import Run, load_run
 
 HTML_FILE = "report.html"
@@ -103,6 +104,7 @@ def build_context(report: dict[str, Any], run_dir: str | Path, diff: Diff | None
         "compared_to": compared_to,
         "headline": headline(findings, str(report.get("status", "complete")), report_scope(report)),
         "scope": report.get("scope") if isinstance(report.get("scope"), dict) else None,
+        "startup": startup_view(report),
         "browser_errors": browser_errors(variant_runs(report, run_dir), (report.get("config") or {}).get("masks")),
         "counts": severity_counts(findings),
         "created": nice_time(report.get("created", "")),

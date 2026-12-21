@@ -12,6 +12,7 @@ from localhostage.export_cmd import ExportError, build_export
 from localhostage.recovery import NOT_VERIFIED
 from localhostage.report_html import SIDES, load_side, request_rows, sorted_findings, variant_runs
 from localhostage.run_scope import browser_errors
+from localhostage.startup_recovery import RECOVERED, startup_view
 from localhostage.report_view import cited_by, headline, report_scope, nice_time, row_state
 from localhostage.retest import RETEST_FILE
 from localhostage.runner import Run
@@ -84,6 +85,8 @@ def next_action(report: dict[str, Any], findings: list[dict[str, Any]], run_name
     status = report.get("status", "complete")
     if status == "blocked":
         return "Start the server that could not be opened (or fix its URL), then run the check again."
+    if status == "incomplete" and any(v["result"] == RECOVERED for v in startup_view(report) or []):
+        return "The live page only loaded on retry. Read the live server log for the first request, then run the check again."
     if status == "incomplete":
         return "A step failed on both sides, so the flow itself is probably wrong. Fix the selector or step, then run again."
     if findings and findings[0].get("severity") in ("high", "medium"):
@@ -166,6 +169,7 @@ def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, An
         "strongest": findings[0] if findings else None,
         "headline": headline(findings, str(report.get("status", "complete")), report_scope(report)),
         "scope": report.get("scope") if isinstance(report.get("scope"), dict) else None,
+        "startup": startup_view(report),
         "browser_errors": browser_errors(variant_runs(report, run_dir), (report.get("config") or {}).get("masks")),
         "created": nice_time(report.get("created", "")),
         "demo": demo.get("broken", ""),

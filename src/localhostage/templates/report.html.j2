@@ -1,5 +1,5 @@
 {% from "_brand.html.j2" import mark, favicon, footer %}
-{%- from "_scope.html.j2" import scope_block, errors_block %}
+{%- from "_scope.html.j2" import scope_block, errors_block, startup_block %}
 {%- set n = findings|length -%}
 <!DOCTYPE html>
 <html lang="en">
@@ -41,6 +41,7 @@
     <ul>{% for p in report.problems %}<li>{{ p }}</li>{% endfor %}</ul>
   </div>
   {% endif %}
+  {{ startup_block(startup) }}
   {% if counts %}
   <ul class="counts" aria-label="Findings by severity">
     {% for sev, c in counts %}<li><span class="badge sev-{{ sev }}">{{ c }} {{ sev }}</span></li>{% endfor %}
