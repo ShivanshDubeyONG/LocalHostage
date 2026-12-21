@@ -4,12 +4,13 @@
 {% block title %}Demo gallery{% endblock %}
 {% block main %}
 <h1>Demo gallery</h1>
-<p class="hint">Built-in apps on 127.0.0.1 with one known problem each. They show what a finding looks like; they say nothing about your app.</p>
+<p class="page-intro">Built-in apps on 127.0.0.1 with one known problem each. They show what a finding looks like; they say nothing about your app.</p>
 <ul class="demo-list">
   {% for d in demos %}
-  <li class="panel">
+  <li>
     <h2 class="mono">{{ d.name }}</h2>
-    <p>{{ d.note }}{% if d.check %} Expected finding: <span class="mono">{{ d.check }}</span>.{% endif %}</p>
+    <p>{{ d.note }}</p>
+    <p class="demo-expect">{% if d.check %}Expect <span class="mono">{{ d.check }}</span>{% else %}Expect a pass{% endif %}</p>
     <form method="post" action="/demos/run">
       <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="name" value="{{ d.name }}">
       <button type="submit">Run the {{ d.name }} demo</button>

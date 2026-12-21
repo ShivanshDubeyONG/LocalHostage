@@ -18,6 +18,7 @@ from tests.test_quick_check_browser import PAGE, Site
 
 pytestmark = pytest.mark.browser
 
+PAPER = "rgb(220, 224, 197)"  # --paper in base.css
 QA_DIR = Path(__file__).resolve().parent.parent / "runs" / "qa-p10-t3"  # runs/ is gitignored
 CRASH_PAGE = b"<html><body><h1>ok</h1><script>null.missingField.read()</script></body></html>"
 FLOW = 'name: search\nsteps:\n  - goto: /search\n  - click: "#missing"\n  - fill: {selector: "#q", value: rice}\n  - wait_for: "#results"\n'
@@ -106,7 +107,7 @@ def test_no_horizontal_overflow_on_any_dashboard_page(env: dict, width: int) -> 
             page.close()
 
 
-def test_every_page_uses_the_paper_theme_and_heavy_headline(env: dict) -> None:
+def test_every_page_uses_the_paper_theme_and_light_headline(env: dict) -> None:
     for path in ("/history", "/demos", run_path(env, "fail", "requests")):
         page = open_page(env, path)
         try:
@@ -114,8 +115,8 @@ def test_every_page_uses_the_paper_theme_and_heavy_headline(env: dict) -> None:
             weight = page.evaluate("getComputedStyle(document.querySelector('h1')).fontWeight")
         finally:
             page.close()
-        assert bg == "rgb(239, 231, 215)", path  # --paper
-        assert weight == "800", path
+        assert bg == PAPER, path
+        assert weight == "380", path
 
 
 def test_reduced_motion_rule_is_present_and_switches_animation_off(env: dict) -> None:
@@ -308,8 +309,8 @@ def test_standalone_report_renders_offline_without_scripts_and_exposes_evidence(
         page.goto(report.resolve().as_uri())
         assert page.inner_text("h1").strip()
         assert page.inner_text(".verdict").lower().startswith("verdict: fail")
-        assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(239, 231, 215)"
-        assert page.evaluate("getComputedStyle(document.querySelector('h1')).fontWeight") == "800"
+        assert page.evaluate("getComputedStyle(document.body).backgroundColor") == PAPER
+        assert page.evaluate("getComputedStyle(document.querySelector('h1')).fontWeight") == "380"
         finding = page.locator("article.finding").first
         assert finding.is_visible()
         assert finding.locator("details.evidence").count() == 1

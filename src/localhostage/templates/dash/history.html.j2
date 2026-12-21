@@ -4,7 +4,7 @@
 {% block title %}History{% endblock %}
 {% block main %}
 <h1>History</h1>
-{% if project %}<p class="latest">Latest project run: <a href="/runs/{{ project[0].name }}/overview">{{ project[0].name }}</a> (<span class="verdict verdict-{{ project[0].verdict }}">{{ project[0].verdict }}</span>)</p>{% endif %}
+<p class="page-intro">{% if project %}Latest project run: <a href="/runs/{{ project[0].name }}/overview">{{ project[0].name }}</a> <span class="verdict verdict-{{ project[0].verdict }}">{{ project[0].verdict }}</span>{% else %}Every run in this runs folder will be listed here.{% endif %}</p>
 <section aria-labelledby="h-project">
   <h2 id="h-project">Project runs</h2>
   {{ run_table(project, "Runs against your own local and live URLs, newest first", "No project runs yet.") }}

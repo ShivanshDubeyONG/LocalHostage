@@ -12,7 +12,7 @@
 </section>
 {% endif %}
 
-<section class="panel" aria-labelledby="h-retest">
+<section class="retest-run" aria-labelledby="h-retest">
   <h2 id="h-retest">Retest this run</h2>
   <p>Runs the same targets, flow and timeout again{% if demo %} (starts the {{ demo }} demo again){% endif %} and compares the findings with this run: fixed, still present, new, and not verified when a fix could not be confirmed.</p>
   <form method="post" action="/runs/{{ run_name }}/retest">

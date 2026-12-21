@@ -49,7 +49,7 @@ def env(tmp_path: Path) -> Iterator[dict]:
         errors: list[str] = []
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         yield {
-            "page": page, "errors": errors, "live_state": live_state,
+            "page": page, "errors": errors, "server": dash, "live_state": live_state,
             "dash": f"http://127.0.0.1:{dash.server_port}",
             "local": f"http://127.0.0.1:{local.server_address[1]}",
             "live": f"http://127.0.0.1:{live.server_address[1]}",
@@ -77,8 +77,8 @@ def test_quick_check_from_the_form_then_follow_the_finding_and_retest(env: dict)
     strongest = page.inner_text(".strongest")
     assert "document_http_error" in strongest and "HTTP 500" in strongest
     assert "read the live server log" in page.inner_text(".next")
-    assert page.inner_text("tr.cmp-status td.cmp-local") == "HTTP 200"
-    assert page.inner_text("tr.cmp-status td.cmp-live").startswith("HTTP 500")
+    assert "HTTP 200 /search" in page.inner_text(".lane-row[data-step='1'] .lane-side-local")
+    assert "HTTP 500" in page.inner_text(".lane-row[data-step='1'] .lane-side-live")
 
     page.click("text=Go to step 1 on live")
     assert "/steps#step-default-live-0" in page.url
@@ -170,7 +170,7 @@ def test_incomplete_saved_flow_is_marked_not_a_pass(env: dict, tmp_path: Path) -
     assert page.inner_text(".verdict-line .verdict").lower() == "incomplete"
     assert "part of the flow was not compared" in page.inner_text(".not-pass")
     assert "run-state-incomplete" in page.get_attribute(".run-head", "class")
-    assert page.locator(".trace-live .tstep-failed a").count() == 1
+    assert page.locator(".lane-side-live.lane-failed a").count() == 1
 
 
 def test_tabs_by_keyboard_deep_links_and_the_summary_download(env: dict) -> None:
@@ -182,9 +182,8 @@ def test_tabs_by_keyboard_deep_links_and_the_summary_download(env: dict) -> None
     page.keyboard.press("Enter")
     page.wait_for_url("**/requests")
     assert page.get_attribute("nav.tabs a[aria-current='page']", "href").endswith("/requests")
-    active = page.eval_on_selector("nav.tabs a[aria-current='page']", "e => getComputedStyle(e).borderTopColor")
-    other = page.eval_on_selector("nav.tabs a:not([aria-current])", "e => getComputedStyle(e).borderTopColor")
-    assert active != other  # the active tab is marked by more than its text weight
+    assert page.locator("nav.tabs .tab-mark").count() == 1  # the active tab is marked by more than its text colour
+    assert page.locator("nav.tabs a[aria-current='page'] .tab-mark").bounding_box()["height"] >= 3
     row = page.get_attribute("table.req-table tbody tr", "id")
     page.goto(f"{overview.replace('overview', 'requests')}#{row}")
     assert page.evaluate("document.querySelector(':target').id") == row
