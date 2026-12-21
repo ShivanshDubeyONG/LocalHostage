@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -122,7 +123,11 @@ def closed_port_url() -> str:
 def ci(out: Path, *args: str, expect: int, verdict: str) -> dict:
     """Run `check --ci` by name, found on PATH like a user's shell would, from the current folder."""
     env = {**os.environ, "PATH": str(Path(sys.executable).parent) + os.pathsep + os.environ.get("PATH", "")}
-    cmd = ["localhostage", "check", "--ci", "--out", str(out), "--timeout", "5", *args]
+    # Windows looks a bare program name up in this process's PATH, not in env's, so find it first
+    exe = shutil.which("localhostage", path=env["PATH"])
+    if exe is None or Path(exe).parent != Path(sys.executable).parent:
+        fail(f"the localhostage command was not found next to {sys.executable} (found: {exe})")
+    cmd = [exe, "check", "--ci", "--out", str(out), "--timeout", "5", *args]
     result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", env=env)
     print(f"$ localhostage check --ci ...  -> exit {result.returncode}")
     if result.returncode != expect:
