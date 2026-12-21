@@ -531,3 +531,12 @@ Problems: for the redirect case the reported finding is redirect_differs, not fl
 Next-risk: P8-T3 must keep the exit code when uploading; the full suite now takes about 10 minutes.
 
 GATE P8-T2: tests pass, ticked=True, denials=1, cost=0.4419743
+
+## P8-T3 — Provide an adoptable post-deploy workflow — DONE
+Changed: added docs/examples/post-deploy.yml, docs/post-deploy.md, tests/test_postdeploy_workflow.py; README pointer section; PLAN.md tick.
+Tests: python -m pytest -q: 564 passed in 598.50s; tests/test_postdeploy_workflow.py alone: 8 passed (12.6s).
+Verified by: the tests run the compare step's own shell code with bash -eo pipefail on fixture servers: pass exits 0, live 500 exits 1, closed live port exits 2, invalid input exits 2; the summary file exists each time. Workflow parsed with installed PyYAML (workflow_dispatch only, no continue-on-error, upload path is only ci-out/summary.json, if: always()).
+Problems: not run on GitHub; action versions (checkout/setup-python/upload-artifact @v7) are copied from this repo's own workflows, not checked against the Marketplace (network check was refused). `pip install git+...` in a runner untested. Tests used Git Bash on Windows, not the runner's Linux bash. Saved-flow variant is only described in docs, not run in a runner. The example's baseline start step is a python http.server placeholder.
+Next-risk: P8-T4 wheel smoke test must find `localhostage` on PATH outside the checkout; the new tests put the interpreter's folder on PATH to do so.
+
+GATE P8-T3: tests pass, ticked=True, denials=0, cost=0.4012263000000001

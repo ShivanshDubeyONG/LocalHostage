@@ -1,0 +1,65 @@
+# Copy this file to .github/workflows/ in YOUR app's repository and edit the lines marked EDIT.
+# It only runs when you start it by hand (workflow_dispatch). It does not deploy anything and has
+# no hook for a hosting provider. Wire it to your own deploy system after a deploy is confirmed.
+name: post-deploy check
+
+on:
+  workflow_dispatch:
+    inputs:
+      live_url:
+        description: Base URL of the deployed app, for example https://your-app.example.com
+        required: true
+      check_path:
+        description: One public route to compare
+        default: /
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      LOCAL_URL: http://127.0.0.1:8000        # EDIT: where your app listens inside the runner
+      LIVE_URL: ${{ inputs.live_url }}
+      CHECK_PATH: ${{ inputs.check_path }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install LocalHostage
+        # Not on PyPI. This installs from the GitHub repository; pin a commit if you want it stable.
+        run: |
+          python -m pip install "git+https://github.com/ShivanshDubeyONG/LocalHostage"
+          python -m playwright install --with-deps chromium
+      - name: Start the baseline app inside the runner
+        # EDIT: install and start YOUR app on LOCAL_URL in the background, then wait for it.
+        run: |
+          python -m pip install -r requirements.txt
+          nohup python -m http.server 8000 --bind 127.0.0.1 > app.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs "$LOCAL_URL" > /dev/null && break; sleep 1; done
+      - name: Compare local and live
+        # The summary is saved with a redirect and the step ends with the check's own exit code:
+        # 0 pass, 1 findings, 2 blocked, incomplete or invalid. The step fails on 1 and 2.
+        run: |
+          mkdir -p ci-out
+          code=0
+          localhostage check --ci --local "$LOCAL_URL" --live "$LIVE_URL" --path "$CHECK_PATH" \
+            --out "$RUNNER_TEMP/localhostage-runs" > ci-out/summary.json || code=$?
+          echo "localhostage exit code: $code"
+          exit "$code"
+      - name: Upload the summary
+        # Runs even when the check failed. Only this one JSON file is uploaded, never the run folder.
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: localhostage-summary
+          path: ci-out/summary.json
+          if-no-files-found: warn

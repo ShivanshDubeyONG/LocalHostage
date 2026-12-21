@@ -177,6 +177,10 @@ Short notes on later real runs (StayGrid and my other app, Indexora), including 
 
 My SecondLook project (a Vite frontend with a FastAPI backend) worked on localhost. Deployed, the site loaded and accepted questions, but every question got the same answer. It could have been a wrong backend URL, old backend code or a fallback mode, and I had no quick way to tell which. I never found out what the cause was. LocalHostage is the tool I wanted then; I have not shown that it would have found that bug.
 
+## Post-deploy check in GitHub Actions
+
+[`docs/examples/post-deploy.yml`](docs/examples/post-deploy.yml) is a copyable, manually triggered workflow that runs `localhostage check --ci` and uploads only the JSON summary; [`docs/post-deploy.md`](docs/post-deploy.md) explains it. A hosted runner cannot reach your laptop's localhost, so the baseline has to be started inside the runner. Fixture tests run its compare step for exit codes 0, 1 and 2; it has not been run on GitHub, and no real post-deploy trial has happened yet.
+
 ## Tested install and CI
 
 LocalHostage is not on PyPI. On 21 Dec 2026 I built a wheel from commit `89f8ec0` (`pip wheel . --no-deps` on a `git archive` export of that commit), installed `localhostage-0.1.0-py3-none-any.whl` with a plain `pip install` into a fresh Python 3.11.9 venv outside the checkout on Windows 11, and installed Chromium with `python -m playwright install chromium` into a separate folder. Run from outside the checkout, `localhostage` was imported from that venv's site-packages, and:
