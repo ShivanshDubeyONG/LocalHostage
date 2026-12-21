@@ -4,7 +4,7 @@
 
 /* first screen: what it does, what to do now, what happens, why it helps */
 .intro { padding: var(--s7) 0 var(--s6); }
-.intro h1 { max-width: 22ch; font: 500 var(--fs-5)/1.04 var(--display); letter-spacing: -0.012em; }
+.intro h1 { max-width: 22ch; font: 800 var(--fs-5)/0.95 var(--display); letter-spacing: -0.025em; }
 .intro .lede { margin-top: var(--s4); max-width: var(--measure); color: var(--ink-2); font-size: var(--fs-2); }
 .steps {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5);
@@ -12,12 +12,12 @@
 }
 .steps li { counter-increment: step; padding-top: var(--s3); border-top: 2px solid var(--ink); color: var(--ink-2); font-size: var(--fs-1); }
 .steps li:last-child { border-top-color: var(--signal-fill); }
-.steps li::before { content: counter(step); display: block; color: var(--muted); font: 500 var(--fs-3)/1 var(--display); margin-bottom: var(--s2); }
+.steps li::before { content: counter(step); display: block; color: var(--muted); font: 700 var(--fs-3)/1 var(--mono); margin-bottom: var(--s2); }
 .step-do { color: var(--ink); font-weight: 600; font-size: var(--fs-2); margin-bottom: var(--s1); }
 
 /* runs ledger */
 .runs-section { margin-top: var(--s5); }
-.runs-section h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s2) var(--s3); font: 500 var(--fs-4)/1.15 var(--display); margin-bottom: var(--s3); }
+.runs-section h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s2) var(--s3); font: 700 var(--fs-4)/1.1 var(--display); margin-bottom: var(--s3); }
 .runs-section .count { color: var(--muted); font: 400 var(--fs-1) var(--sans); }
 .runs { width: 100%; border-collapse: collapse; font-size: var(--fs-1); }
 .runs th, .runs td { padding: var(--s3) var(--s4) var(--s3) 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }

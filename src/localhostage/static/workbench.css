@@ -1,26 +1,14 @@
 /* New check page only. Light "paper and ink" theme with a mineral-blue accent; layout is a split poster:
-   headline and form on the left, an illustrative plate on the right. Tokens are scoped to .page-new so the
-   other pages keep their look until the later P10 tasks. */
+   headline and form on the left, an illustrative plate on the right. Tokens are in base.css. */
 
-.dash.page-new {
-  color-scheme: light;
-  --paper: #efe7d7; --paper-2: #f6f0e4; --paper-3: #e6dcc7;
-  --ink: #121c33; --ink-2: #394158; --ink-3: #565e6e;
-  --rule: #d3c8b2; --rule-strong: #9f927a;
-  --cobalt: #1d5a8a; --signal: #b5380a; --signal-fill: #b5380a;
-  --bg: var(--paper); --fg: var(--ink); --muted: var(--ink-3); --border: var(--rule); --card: var(--paper-2);
-  --hold: #8a4f00; --hold-fill: #f4e6c8;
-  --display-face: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-}
-.page-new .tag, .page-new .field label { font: 600 0.75rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
-.page-new .tag { margin: 0 0 var(--s3); color: var(--cobalt); }
+.page-new .tag { margin: 0 0 var(--s3); }
 
 .poster { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-areas: "head art" "main art";
   column-gap: clamp(2rem, 4.5vw, 5rem); row-gap: var(--s4); align-items: start; padding-top: var(--s5); }
 .poster-head { grid-area: head; }
 .poster-main { grid-area: main; align-self: start; }
 .plate { grid-area: art; align-self: stretch; }
-.page-new .poster h1 { margin: 0; font: 800 clamp(2.4rem, 1.4rem + 2.8vw, 3.5rem)/0.92 var(--display-face); letter-spacing: -0.025em; text-wrap: balance; }
+.page-new .poster h1 { margin: 0; font: 800 clamp(2.4rem, 1.4rem + 2.8vw, 3.5rem)/0.92 var(--display); letter-spacing: -0.025em; text-wrap: balance; }
 .lede { margin-top: var(--s3); max-width: 52ch; color: var(--ink-2); font-size: var(--fs-2); }
 
 /* the form as an instrument: a 2px frame, a second hairline frame out of register, an accent rule on focus */

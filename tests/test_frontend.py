@@ -116,15 +116,16 @@ def contrast(a: str, b: str) -> float:
     return (hi + 0.05) / (lo + 0.05)
 
 
-@pytest.mark.parametrize("theme", ["light", "dark"])
-def test_palette_meets_wcag_aa(theme: str) -> None:
+def test_palette_meets_wcag_aa() -> None:
+    """One light paper theme (design-reference.md); the dark theme was dropped in P10-T3."""
     css = (STATIC / "base.css").read_text(encoding="utf-8")
-    light = _tokens(css.split("@media (prefers-color-scheme: dark)")[0].split(":root {")[1])
-    t = light | (_tokens(css.split("@media (prefers-color-scheme: dark)")[1]) if theme == "dark" else {})
+    assert "prefers-color-scheme" not in css
+    t = _tokens(css.split(":root {")[1])
     text_pairs = [("ink", "paper"), ("ink-2", "paper"), ("ink-3", "paper"), ("ink-3", "paper-2"), ("ink-2", "paper-2"),
-                  ("cobalt", "paper"), ("signal", "paper"), ("signal", "paper-2"), ("on-signal", "signal-fill")]
+                  ("cobalt", "paper"), ("cobalt", "paper-2"), ("signal", "paper"), ("signal", "paper-2"),
+                  ("on-signal", "signal-fill"), ("hold", "paper"), ("hold", "hold-fill")]
     for fg, bg in text_pairs:
-        assert contrast(t[fg], t[bg]) >= 4.5, f"{theme}: --{fg} on --{bg} is {contrast(t[fg], t[bg]):.2f}"
+        assert contrast(t[fg], t[bg]) >= 4.5, f"--{fg} on --{bg} is {contrast(t[fg], t[bg]):.2f}"
     assert contrast(t["signal-fill"], t["paper"]) >= 3, "flag marks must stand out from the page"
 
 

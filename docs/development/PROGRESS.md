@@ -596,3 +596,12 @@ Problems: the crash fixture's finding cites no step or request, so the marker si
 Next-risk: T3 should restyle the rest of the dashboard to the paper theme; lane CSS uses the current base tokens.
 
 GATE P10-T2: tests pass, ticked=True, denials=0, cost=1.2430274
+
+## P10-T3 — Carry the design through the dashboard and offline report — DONE
+Changed: static/base.css (paper theme tokens, one light theme, heavy system-sans display), dashboard.css, workbench.css (token block removed), report.css, index.css, dash/run.html.j2 (exports moved under the tabs); tests/test_frontend.py (palette test now light-only, adds hold colours); new tests/test_dashboard_pages_browser.py (14 tests).
+Tests: python -m pytest -q: 667 passed in 1076s; new file alone: 14 passed.
+Verified by: real CLI runs (fail, incomplete, still-present and fixed retests, pass) served by the dashboard and driven in Chromium: no horizontal overflow on every dashboard page at 390 and 1280, tabs and exports reachable by Tab with a >=2px focus ring, tab links and deep links land on visible :target records, retest chips match retest.json, summary download has no URLs or page text and the full report is labelled private, reduced-motion rule present and animation off. report.html opened from file:// in an offline context: no scripts, no non-file requests, renders, evidence disclosure opens. Looked at screenshots in runs/qa-p10-t3/ (not in git status).
+Problems: dark theme was dropped from base.css, so report.html and index.html are light only now (design reference says one light theme). At 390px the four run tabs form a 2x2 grid because a scrolling row hid Retest. Exports now sit under the tabs, so the overview starts a little lower. The old trace and compare table are still under the lanes (not consolidated). Only the fail, incomplete, retest, history, demos and report screenshots were looked at; blocked and recovered states were not re-checked.
+Next-risk: P10-T4 should look at blocked and retry screenshots again after this theme change; the NEW CHECK page still loads workbench.css only for home.
+
+GATE P10-T3: tests pass, ticked=True, denials=0, cost=1.1273106999999998

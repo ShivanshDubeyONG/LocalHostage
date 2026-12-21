@@ -8,7 +8,7 @@ where live steps off are what the pages are about.
 Colour roles (each colour means one thing; change the tokens, not the rules)
   paper   --paper, --paper-2, --paper-3   page background, inset blocks, recessed rows
   ink     --ink, --ink-2, --ink-3         text, rules, lanes, requests that matched
-  cobalt  --cobalt                        something you can act on: links, focus, open disclosures
+  cobalt  --cobalt (mineral blue)                        something you can act on: links, focus, open disclosures
   signal  --signal, --signal-fill         live diverged: high/medium findings, fail verdict,
                                           flagged requests, still-present and new retest items
   --rule, --rule-strong                   hairlines that separate groups
@@ -19,7 +19,7 @@ Older names kept for compatibility (they now point at the roles above)
   --pass, --fail  verdict colours
   --good, --bad   request status colours
 
-Type: --display (serif, statements only), --sans (interface), --mono (URLs, ids, statuses, numbers).
+Type: --display (heavy system sans, headlines), --sans (interface), --mono (URLs, ids, statuses, numbers).
 
 Class names used by the templates
   .masthead, .brand, .mark        top bar and the mark (two lanes, the lower one steps off)
@@ -44,21 +44,23 @@ Class names used by the templates
 */
 
 :root {
-  color-scheme: light dark;
-  --paper: #eeede9;
-  --paper-2: #f7f6f3;
-  --paper-3: #e4e2dc;
-  --ink: #17181b;
-  --ink-2: #44464c;
-  --ink-3: #5c5e64;
-  --rule: #cfccc4;
-  --rule-strong: #8d8a83;
-  --cobalt: #1f44c8;
-  --signal: #b13a0b;
-  --signal-fill: #c2410c;
+  color-scheme: light;
+  --paper: #efe7d7;
+  --paper-2: #f6f0e4;
+  --paper-3: #e6dcc7;
+  --ink: #121c33;
+  --ink-2: #394158;
+  --ink-3: #565e6e;
+  --rule: #d3c8b2;
+  --rule-strong: #9f927a;
+  --cobalt: #1d5a8a;
+  --signal: #b5380a;
+  --signal-fill: #b5380a;
   --on-signal: #ffffff;
+  --hold: #8a4f00;
+  --hold-fill: #f4e6c8;
 
-  --display: "Sitka Display", "Sitka Banner", "Iowan Old Style", Charter, "Bitstream Charter", "Source Serif 4", Cambria, Georgia, serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --mono: "Cascadia Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
@@ -76,9 +78,9 @@ Class names used by the templates
   --radius: 2px;
   --target: 2.75rem;
 
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --t-fast: 160ms;
-  --t-mid: 240ms;
+  --t-mid: 380ms;
 
   --bg: var(--paper);
   --fg: var(--ink);
@@ -95,23 +97,6 @@ Class names used by the templates
   --bad: var(--signal);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #141517;
-    --paper-2: #1c1d20;
-    --paper-3: #0e0f10;
-    --ink: #eceae4;
-    --ink-2: #c3c1bb;
-    --ink-3: #9d9b95;
-    --rule: #33353a;
-    --rule-strong: #5b5e64;
-    --cobalt: #93a8ff;
-    --signal: #ff8a52;
-    --signal-fill: #ff7a3d;
-    --on-signal: #141517;
-  }
-}
-
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
@@ -120,6 +105,8 @@ body {
   font-feature-settings: "kern", "tnum" 0;
 }
 h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+h1 { font-family: var(--display); font-weight: 800; letter-spacing: -0.025em; }
+.tag { font: 600 0.75rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--cobalt); }
 p, ul, ol, dl, figure { margin: 0; }
 code, .mono, .url, .ref, .detail { font-family: var(--mono); font-size: 0.88em; overflow-wrap: anywhere; }
 a { color: var(--cobalt); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
@@ -183,7 +170,7 @@ details[open] > :not(summary) { animation: reveal var(--t-mid) var(--ease) both;
   display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s4) var(--s7);
 }
 .footer-statement { display: flex; gap: var(--s4); align-items: flex-start; }
-.footer-statement p { font: 400 var(--fs-3)/1.3 var(--display); max-width: 30ch; }
+.footer-statement p { font: 700 var(--fs-3)/1.25 var(--display); max-width: 30ch; }
 .mark-footer { width: 2rem; height: 2rem; flex: none; margin-top: 0.2rem; }
 .footer-runtime { color: var(--muted); font-size: var(--fs-1); align-self: end; }
 .limits { grid-column: 1 / -1; border-top: 1px solid var(--rule); }

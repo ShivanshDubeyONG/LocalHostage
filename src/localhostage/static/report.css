@@ -16,7 +16,7 @@
 .verdict-note { color: var(--muted); font-size: var(--fs-1); }
 .page-header h1 {
   margin: var(--s4) 0 var(--s3); max-width: 20ch;
-  font: 500 var(--fs-5)/1.04 var(--display); letter-spacing: -0.012em;
+  font: 800 var(--fs-5)/0.95 var(--display); letter-spacing: -0.025em;
 }
 .lede { max-width: var(--measure); color: var(--ink-2); font-size: var(--fs-2); }
 .counts { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); padding: 0; list-style: none; }
@@ -72,7 +72,7 @@
 @keyframes step-off { from { transform: translateY(-50%); background-color: var(--ink-2); } }
 
 /* section headings */
-.findings > h2, .variant > h2, .diff > h2 { font: 500 var(--fs-4)/1.15 var(--display); margin-bottom: var(--s4); }
+.findings > h2, .variant > h2, .diff > h2 { font: 700 var(--fs-4)/1.1 var(--display); margin-bottom: var(--s4); }
 .findings, .diff, .variant { margin-top: var(--s7); }
 .variant > h3 { margin: var(--s6) 0 var(--s3); font-size: var(--fs-2); }
 

@@ -10,19 +10,20 @@
     <span class="run-meta">Run <span class="mono">{{ run_name }}</span> · {{ created }}{% if demo %} · demo app <span class="mono">{{ demo }}</span>{% endif %}{% if report.quick_check %} · Quick Check of <span class="mono">{{ report.quick_check.path }}</span>{% endif %}</span></p>
   <h1>{{ headline }}</h1>
   {{ scope_block(scope) }}
-  <div class="run-actions">
+</header>
+
+<nav class="tabs" aria-label="Run sections">
+  <ul>{% for key, label in tabs %}<li><a href="/runs/{{ run_name }}/{{ key }}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }}{% if tab_counts.get(key) %} <span class="tab-count">{{ tab_counts[key] }}<span class="vh"> to look at</span></span>{% endif %}</a></li>{% endfor %}</ul>
+</nav>
+
+<section class="run-actions" aria-label="Export">
     {% if summary_ok %}
     <p class="action-row"><a class="action action-share" href="/runs/{{ run_name }}/summary.json" download>Download shareable summary</a>
       <span class="hint">JSON from an allowlist: verdict, coverage counts, check ids, severities and HTTP statuses. No URLs, page text, headers or file names.</span></p>
     {% endif %}
     <p class="action-row"><a class="action" href="/runs/{{ run_name }}/report.html">Full report</a> <span class="private-tag">Private evidence</span>
       <span class="hint">One offline file with your URLs, page text, requests and screenshots. Keep it on this machine.</span></p>
-  </div>
-</header>
-
-<nav class="tabs" aria-label="Run sections">
-  <ul>{% for key, label in tabs %}<li><a href="/runs/{{ run_name }}/{{ key }}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }}{% if tab_counts.get(key) %} <span class="tab-count">{{ tab_counts[key] }}<span class="vh"> to look at</span></span>{% endif %}</a></li>{% endfor %}</ul>
-</nav>
+</section>
 
 <div class="tab-panel">
 {% if tab == "overview" %}{% include "dash/_overview.html.j2" %}
