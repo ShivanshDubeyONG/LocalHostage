@@ -132,5 +132,19 @@ Generated runs, exports, wheels and smoke-test venvs go under runs/, build/, dis
   - Extend the installed-wheel smoke test to exercise the new CI path from outside the source checkout. Keep existing wheel and pytest workflows. Update README with the exact commands, the output and exit-code contract, the distinction between shareable JSON and private reports, and the verified limits. Keep the actual post-deploy trial on an owned app as a pending acceptance item until it happens.
   - Done when: the full pytest suite, a fresh local wheel install smoke test, and git diff --check pass. A fixture run is integration coverage, not a real post-deploy case study.
 
+## Phase 9 — Live startup retry evidence
+Goal: tell a persistent live failure apart from a page that recovered on one retry, without claiming to diagnose a cold start. Verify against local fixtures only. Do not call StayGrid, Indexora or any other real deployment, and leave the Indexora workflow, saved flows and normal Quick Check runs unchanged. Generated runs, wheels and smoke-test venvs go under runs/, build/, dist/, a pytest tmp_path or another gitignored folder; never commit them.
+- [ ] P9-T1 — Capture an opt-in live startup retry
+  Add an explicit Quick Check flag such as `--retry-live-once`. With the flag off, keep current behavior. With it on, if the first live navigation times out or receives 502, 503, or 504, wait a short bounded delay and retry that one public navigation once. Do not rerun localhost, replay a saved interaction, or retry HTTP 429, ordinary HTTP 500, or a wrong result. Preserve both attempts and their observed outcomes separately. Give the browser its first attempt before a supplemental live scan can warm the target. Do not overwrite the original evidence or add an invisible preflight.
+  Done when: deterministic tests prove no retry by default, no retry for 429/500, exactly one retry for eligible failures, and preservation of the first failure for both a recovery and a persistent failure.
+
+- [ ] P9-T2 — Explain startup recovery in reports and replay
+  Show the two attempt outcomes and observed timing in CLI output, the dashboard, and the standalone report. Use "Recovered on retry" only if the second navigation actually succeeds. Use "Failed again" when it does not. Do not label either result a cold start. Keep the original failure or blocked exit code even if the retry recovers. Persist the opt-in setting in replay data for new Quick Checks, and preserve compatibility with older runs. If attempt data appears in the shareable JSON, limit it to validated status codes, numeric timings, and fixed enum values. Never include raw URLs, exception text, or screenshots there.
+  Done when: end-to-end tests verify the verdict, exit code, displayed evidence, replay behavior, older-run compatibility, and safe CI JSON output.
+
+- [ ] P9-T3 — Verify the installed startup check and document its limits
+  Run the new option using the installed wheel from outside the checkout. Document exactly when it retries, what recovery means, how timing is measured, and why recovery leaves the first failure visible. Include a small reproducible example. Keep saved flows, normal Quick Check runs, and the existing Indexora workflow unchanged.
+  Done when: targeted tests, full pytest, the fresh installed-wheel smoke check, and git diff --check pass. Report what the fixture verification proves and leave real deploy validation pending.
+
 ## STOP HERE
-The loop is finished after Phase 8. The author reviews the postdeploy-ci branch; the real post-deploy trial on an owned app is still pending.
+The loop is finished after Phase 9. Real deploy validation of the startup retry is still pending; so is the real post-deploy trial wired to a deploy hook.
