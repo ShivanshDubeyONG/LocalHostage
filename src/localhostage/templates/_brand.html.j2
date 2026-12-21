@@ -20,22 +20,9 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cstyle%3E.b%7Bfill:%232f432a;stroke:%232f432a%7D.e%7Bfill:%23f0f2e4%7D.c%7Bstroke:%23f0f2e4%7D@media(prefers-color-scheme:dark)%7B.b%7Bfill:%23dce0c5;stroke:%23dce0c5%7D.e%7Bfill:%23252b22%7D.c%7Bstroke:%23252b22%7D%7D%3C/style%3E%3Cpath class='b' stroke-width='5' stroke-linejoin='round' d='M5.5 7L20.5 5L27.5 10V25.5L5.5 26.5Z'/%3E%3Cpath class='e' d='M8 13.6L14 10.4V19H8ZM18 10.4L24 13.6V19H18Z'/%3E%3Cpath class='c' stroke-width='3' d='M12 24.4L20 22.6'/%3E%3C/svg%3E">
 {%- endmacro %}
 
-{% macro footer(version) -%}
+{% macro footer() -%}
 <footer class="site-footer">
-  <div class="footer-statement">
-    {{ mark("mark mark-footer") }}
-    <p>LocalHostage runs one user flow on your localhost app and on your deployed app, and reports where the two behave differently.</p>
-  </div>
-  <p class="footer-runtime">Made on this machine by localhostage <span class="mono">{{ version }}</span>. This page has no scripts and loads nothing from the network.</p>
-  <details class="limits">
-    <summary>What a report cannot tell you</summary>
-    <ul>
-      <li>A finding is a likely cause with a confidence level, not a proven root cause.</li>
-      <li>Each run is one flow in a fresh browser: no cookies, no stored session, no login.</li>
-      <li>It cannot tell whether the deployed build is older than your code, or whether the live server was asleep.</li>
-      <li>Fallback mode is only seen if the app exposes a signal you configured. A header signal cannot fire yet; a JSON field can.</li>
-      <li>The built-in demo apps were written by the author after the checks. They show the checks still work on known cases, not how often the tool is right on your app.</li>
-    </ul>
-  </details>
+  <p>Made by Shivansh Dubey</p>
+  <p><a href="https://github.com/ShivanshDubeyONG/LocalHostage" rel="noreferrer">Source on GitHub</a></p>
 </footer>
 {%- endmacro %}

@@ -95,8 +95,9 @@ def trace(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "local": row["local"] is not None,
             "live": row["live"] is not None,
         })
-    flagged = [r for r in rows if r["state"] != "same"]
+    flagged = [r for r in rows if r["state"] in ("cited", "differs")]  # one side only is not a failure by itself
     ids: list[str] = []
     for r in flagged:
         ids += [c for c in r["cited"] if c not in ids]
-    return {"marks": marks, "total": n, "flagged": len(flagged), "ids": ids}
+    return {"marks": marks, "total": n, "flagged": len(flagged),
+            "one_side": sum(r["state"] == "one-side" for r in rows), "ids": ids}

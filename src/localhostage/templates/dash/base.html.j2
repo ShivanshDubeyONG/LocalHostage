@@ -1,4 +1,4 @@
-{% from "_brand.html.j2" import mark, favicon %}
+{% from "_brand.html.j2" import mark, favicon, footer %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -30,6 +30,6 @@
 <main id="main" tabindex="-1">
 {% block main %}{% endblock %}
 </main>
-<footer class="dash-footer"><p>localhostage <span class="mono">{{ version }}</span>. Served on 127.0.0.1 only. The pages have no scripts.</p></footer>
+{{ footer() }}
 </body>
 </html>

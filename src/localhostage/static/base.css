@@ -12,9 +12,10 @@ Colour roles (each colour means one thing; change the tokens, not the rules)
   ink     --ink, --ink-2, --ink-3         text, rules, lanes, requests that matched
   action  --action, --action-up           something you can act on: links, focus, open disclosures
   olive   --olive                         brand only: display lettering. It never means "passed"
-  verified --verified                     a verified positive result, and nothing else
-  signal  --signal, --signal-fill         live diverged: high/medium findings, fail verdict,
-                                          flagged requests, still-present and new retest items
+  verified --verified, --verified-fill    a verified positive result, and nothing else: forest ink on pale sage
+  signal  --signal, --signal-tint         live diverged: high/medium findings, fail verdict, flagged requests,
+          --signal-fill                   still-present and new retest items. Rust ink on clay; -fill is for small solid marks
+  hold    --hold, --hold-fill             blocked, incomplete, not verified: ochre, always with a dashed border
   --rule, --rule-strong                   hairlines that separate groups
 
 Older names kept for compatibility (they now point at the roles above)
@@ -28,7 +29,7 @@ Type: --display (light system sans, headlines), --sans (interface), --mono (URLs
 Class names used by the templates
   .masthead, .brand, .mark        top bar and the mark (a startled little terminal)
   .page-header                    verdict block: .verdict-line, h1, .lede, .counts, .meta
-  .verdict                        verdict stamp; also .verdict-pass / -fail / -blocked / -incomplete; .verdict-note beside it
+  .verdict, .stamp                verdict stamp with its own shape; .verdict-pass / -fail / -blocked / -incomplete; .verdict-note beside it
   .meta                           dl with URLs and time
   figure.trace                    request trace: .trace-variant, .lane-local / .lane-live, .tick-<state>
   section.diff                    retest section; ul.diff-list with .diff-fixed, .diff-still-present, .diff-new
@@ -42,7 +43,7 @@ Class names used by the templates
   details.problems                console errors and page errors
   .shots                          screenshot pairs; figure > a > img + figcaption
   table.runs                      runs index (index.css)
-  .site-footer, details.limits    footer and its limits disclosure
+  .site-footer                    who made it and where the source is
   .empty                          "nothing to show" notes
   .vh                             visually hidden, still read by screen readers
 */
@@ -62,12 +63,16 @@ Class names used by the templates
   --action: #2f432a;
   --action-up: #3d5636;
   --olive: #627d57;
-  --verified: #0a5a31;
-  --signal: #962b08;
-  --signal-fill: #962b08;
+  --verified: #1d4a31;
+  --verified-fill: #e2edd3;
+  --signal: #7d3420;
+  --signal-fill: #96492f;
+  --signal-tint: #efdccb;
   --on-signal: #ffffff;
-  --hold: #734400;
-  --hold-fill: #efe1b6;
+  --hold: #694804;
+  --hold-fill: #ece0b8;
+
+  --lift: rgb(240 242 228 / 0.6);  /* laid over the page where something under the pointer can be opened */
 
   --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
@@ -156,17 +161,28 @@ main { max-width: var(--page); margin: 0 auto; padding: 0 var(--gutter); }
   display: inline-block; padding: 0.1em 0.5em; border: 1px solid currentColor; border-radius: var(--radius);
   font: 600 var(--fs-0)/1.4 var(--sans); white-space: nowrap;
 }
-.sev-high { background: var(--sev-high); border-color: var(--sev-high); color: var(--on-signal); }
+.sev-high { background: var(--signal-tint); color: var(--signal); border-width: 2px; }
 .sev-medium { color: var(--sev-medium); }
 .sev-low { color: var(--sev-low); }
 .sev-info { color: var(--sev-info); border-style: dotted; }
-.verdict-pass { color: var(--verified); }
-.verdict-fail { color: var(--fail); }
+/* verdict stamps: the word, a border and a small shape each, so colour is never the only difference */
+:is(p, span).verdict, .stamp { position: relative; display: inline-block; padding: 0.15em 0.7em 0.15em 1.95em; border: 1.5px solid; border-radius: var(--radius); font: 600 var(--fs-0)/1.5 var(--sans); white-space: nowrap; }
+:is(p, span).verdict::before, .stamp::before { content: ""; position: absolute; left: 0.65em; top: calc(50% - 0.4em); width: 0.8em; height: 0.8em; background: currentColor; }
+.verdict-pass { --stamp: var(--verified-fill); color: var(--verified); }
+.verdict-fail { --stamp: var(--signal-tint); color: var(--signal); }
 /* blocked / incomplete: never green, never the same as a fail */
-.verdict-blocked, .verdict-incomplete { color: var(--ink); border-style: dashed; }
+.verdict-blocked, .verdict-incomplete { --stamp: var(--hold-fill); color: var(--hold); }
+:is(p, span).verdict, .stamp { background: var(--stamp, transparent); }
+:is(p, span):is(.verdict-blocked, .verdict-incomplete), :is(.verdict-blocked, .verdict-incomplete) .stamp { border-style: dashed; }
+/* a tick, a cross, a bar, a half circle */
+.verdict-pass::before, .verdict-pass .stamp::before { clip-path: polygon(12% 46%, 0 60%, 38% 96%, 100% 22%, 87% 9%, 37% 68%); }
+.verdict-fail::before, .verdict-fail .stamp::before { clip-path: polygon(18% 4%, 4% 18%, 36% 50%, 4% 82%, 18% 96%, 50% 64%, 82% 96%, 96% 82%, 64% 50%, 96% 18%, 82% 4%, 50% 36%); }
+.verdict-blocked::before, .verdict-blocked .stamp::before { clip-path: inset(36% 0); }
+.verdict-incomplete::before, .verdict-incomplete .stamp::before { border: 1.5px solid; border-radius: 50%; background: linear-gradient(90deg, currentColor 50%, transparent 50%) !important; }
 
 /* disclosures: the whole summary row is the target, the content opens below it */
 details > summary {
+  transition: background-color var(--t-fast);
   display: flex; align-items: center; gap: var(--s3); min-height: var(--target);
   cursor: pointer; list-style: none; color: var(--ink);
 }
@@ -177,29 +193,15 @@ details > summary::before {
   transform: rotate(-45deg); transition: transform var(--t-fast) var(--ease);
 }
 details[open] > summary::before { transform: rotate(45deg); }
-details > summary:hover { color: var(--action); }
+details > summary:hover { background: var(--lift); color: var(--action); }
 details[open] > :not(summary) { animation: reveal var(--t-mid) var(--ease) both; }
 @keyframes reveal { from { opacity: 0; transform: translateY(-0.25rem); } }
 
 /* footer */
-.site-footer {
-  max-width: var(--page); margin: var(--s8) auto 0; padding: var(--s6) var(--gutter) var(--s7);
-  border-top: 1px solid var(--rule-strong);
-  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s4) var(--s7);
-}
-.footer-statement { display: flex; gap: var(--s4); align-items: flex-start; }
-.footer-statement p { font: 400 var(--fs-3)/1.3 var(--display); max-width: 30ch; }
-.mark-footer { width: 2rem; height: 2rem; flex: none; margin-top: 0.2rem; }
-.footer-runtime { color: var(--muted); font-size: var(--fs-1); align-self: end; }
-.limits { grid-column: 1 / -1; border-top: 1px solid var(--rule); }
-.limits ul { margin: 0 0 var(--s4); padding-left: 1.25rem; max-width: var(--measure); color: var(--ink-2); }
-.limits li + li { margin-top: var(--s2); }
-
-@media (max-width: 720px) {
-  .site-footer { grid-template-columns: minmax(0, 1fr); margin-top: var(--s7); }
-  .footer-statement p { font-size: var(--fs-2); }
-  .masthead-run { font-size: var(--fs-0); }
-}
+.site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s5); max-width: var(--page); margin: var(--s7) auto 0; padding: var(--s4) var(--gutter) var(--s5); color: var(--ink-2); font-size: var(--fs-0); }
+.site-footer a { color: inherit; }
+.site-footer a:hover { color: var(--action); }
+@media (max-width: 720px) { .masthead-run { font-size: var(--fs-0); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

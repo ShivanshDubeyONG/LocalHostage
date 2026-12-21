@@ -46,7 +46,7 @@ def test_trace_counts_and_positions() -> None:
             {"local": req("c"), "live": req("d"), "state": "cited", "cited": ["x"]},
             {"local": req("e"), "live": None, "state": "one-side", "cited": []}]
     t = trace(rows)
-    assert (t["total"], t["flagged"], t["ids"]) == (3, 2, ["x"])
+    assert (t["total"], t["flagged"], t["ids"]) == (3, 1, ["x"]) and t["one_side"] == 1
     assert [m["pos"] for m in t["marks"]] == [16.67, 50.0, 83.33]
     assert [m["step"] for m in t["marks"]] == [0.0, 0.5, 1.0]
     assert t["marks"][2]["live"] is False and trace([])["total"] == 0
@@ -95,7 +95,9 @@ def test_pages_are_self_contained(tmp_path: Path) -> None:
     index = render_index(tmp_path)
     for html in (report, index):
         assert "<script" not in html
-        assert not re.search(r'(?:src|href)="(?:https?:)?//', html), "a page must not load anything from the network"
+        assert not re.search(r'<(?!a )[^>]*(?:src|href)="(?:https?:)?//', html), "a page must not load anything from the network"
+        assert re.findall(r'<a [^>]*href="(https?://[^"]+)"', html) == ["https://github.com/ShivanshDubeyONG/LocalHostage"]
+        assert "Made by Shivansh Dubey" in html
 
 
 def test_report_and_index_carry_the_same_mark_as_the_dashboard(tmp_path: Path) -> None:
@@ -134,7 +136,7 @@ def test_palette_meets_wcag_aa() -> None:
     t = _tokens(css.split(":root {")[1])
     text_pairs = [("ink", "paper"), ("ink-2", "paper"), ("ink-3", "paper"), ("ink-3", "paper-2"), ("ink-2", "paper-2"),
                   ("action", "paper"), ("action", "paper-2"), ("verified", "paper"), ("verified", "paper-2"), ("signal", "paper"), ("signal", "paper-2"),
-                  ("on-signal", "signal-fill"), ("hold", "paper"),
+                  ("on-signal", "signal-fill"), ("hold", "paper"), ("signal", "signal-tint"), ("verified", "verified-fill"),
                   *((fg, "paper-low") for fg in ("ink", "ink-2", "ink-3", "action", "verified", "signal", "hold")),
                   ("hold", "hold-fill")]
     for fg, bg in text_pairs:

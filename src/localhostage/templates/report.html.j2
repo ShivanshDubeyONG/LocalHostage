@@ -64,14 +64,14 @@
   <figure class="trace">
     <figcaption>
       <span class="trace-title">Requests in the order they were made</span>
-      Local on the upper lane, live below. A mark steps off the live lane when a finding cites that request, or when it failed or was made on one side only.
+      Local on the upper lane, live below. A mark steps off the live lane when a finding cites that request or it failed on one side. A hollow mark was made on one side only.
     </figcaption>
     {% for v in variants %}
     <div class="trace-variant">
       <p class="trace-label"><span class="trace-variant-name">Variant {{ v.name }}</span>
         {% if not v.have_runs %}request data missing (run.json)
         {% elif not v.trace.total %}no requests recorded
-        {% else %}{{ v.trace.total }} request{{ '' if v.trace.total == 1 else 's' }}, {{ v.trace.flagged }} flagged{% if v.trace.ids %}: <span class="mono">{{ v.trace.ids|join(', ') }}</span>{% endif %}{% endif %}
+        {% else %}{{ v.trace.total }} request{{ '' if v.trace.total == 1 else 's' }}, {{ v.trace.flagged }} flagged{% if v.trace.ids %}: <span class="mono">{{ v.trace.ids|join(', ') }}</span>{% endif %}{% if v.trace.one_side %}, {{ v.trace.one_side }} on one side only{% endif %}{% endif %}
       </p>
       {% if v.trace.total %}
       <div class="lanes" aria-hidden="true">
@@ -179,7 +179,7 @@
         <td class="url missing" data-label="{{ label }}">not requested</td><td class="status"></td>
         {% endif %}
         {% if loop.first %}
-        <td class="flag">{% if row.state == "cited" %}<span class="flag-text">{{ row.cited|join(', ') }}</span>{% elif row.state == "differs" %}<span class="flag-text">failed on one side</span>{% elif row.state == "one-side" %}<span class="flag-text">one side only</span>{% endif %}</td>
+        <td class="flag">{% if row.state == "cited" %}<span class="flag-text">{{ row.cited|join(', ') }}</span>{% elif row.state == "differs" %}<span class="flag-text">failed on one side</span>{% elif row.state == "one-side" %}<span class="flag-note">one side only</span>{% endif %}</td>
         {% endif %}
         {% endfor %}
       </tr>
@@ -219,6 +219,6 @@
 </section>
 {% endfor %}
 </main>
-{{ footer(version) }}
+{{ footer() }}
 </body>
 </html>
