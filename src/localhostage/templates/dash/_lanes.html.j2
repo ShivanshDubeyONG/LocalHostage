@@ -29,7 +29,7 @@
 {%- endmacro %}
 <section class="first-diff" aria-labelledby="h-first-{{ l.name }}">
   <h2 id="h-first-{{ l.name }}">Local and live, step by step{% if lanes|length > 1 %} <span class="hint">variant {{ l.name }}</span>{% endif %}</h2>
-  {% if not compared %}<p class="lane-note">Not compared: one side could not be opened, so no step is marked as a difference.</p>{% endif %}
+  {% if not compared %}<p class="lane-note">Not compared, so no step is marked as a difference.</p>{% endif %}
   <div class="lane-head">
     {% for side in ["local", "live"] %}<p class="lane-head-{{ side }}"><span class="lane-dot lane-dot-{{ side }}" aria-hidden="true"></span>{{ side|capitalize }} <span class="url">{{ l.opened[side] or "run.json is missing" }}</span></p>{% endfor %}
   </div>
@@ -47,5 +47,5 @@
       {{ page_cell(l.browser.local, "local") }}{{ track(l.browser.local.state, "failed" if l.marker and l.marker.row == "browser" else l.browser.live.state, True) }}{{ page_cell(l.browser.live, "live") }}
     </li>
   </ol>
-  {% if not l.marker %}<p class="lane-evidence empty">{% if run_state == "complete" %}No finding cites a step or request, so live stays beside local.{% else %}Nothing was compared far enough to mark a row.{% endif %}</p>{% endif %}
+  {% if compared and not l.marker %}<p class="lane-evidence empty">{% if run_state == "complete" %}No finding cites a step or request, so live stays beside local.{% else %}Nothing was compared far enough to mark a row.{% endif %}</p>{% endif %}
 </section>

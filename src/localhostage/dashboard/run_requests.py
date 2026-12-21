@@ -1,23 +1,39 @@
-"""Which paired requests need a look, and the order the Requests tab shows them in."""
+"""Which group of the Requests tab a pair of requests belongs to, and what its state is called there."""
 from __future__ import annotations
 
 from typing import Any
 
 from localhostage.capture import RequestRecord
 
-# rows that need a look come first on the Requests tab, in this order
-ATTENTION_ORDER = {"cited": 0, "differs": 1, "one-side": 2, "same": 3}
+# order inside the flagged group: what a finding points at comes first
+FLAGGED_ORDER = {"cited": 0, "differs": 1, "one-side": 2, "same": 3}
 
 
 def failed_request(r: RequestRecord | None) -> bool:
     return r is not None and (bool(r.failure) or (r.status is not None and r.status >= 400))
 
 
-def needs_look(row: dict[str, Any]) -> bool:
-    """Flagged by the pairing, or failed on at least one side (a 500 on both sides is not 'same' to a reader)."""
-    return row["state"] != "same" or failed_request(row["local"]) or failed_request(row["live"])
+def is_flagged(row: dict[str, Any]) -> bool:
+    """A finding cites it, or it failed somewhere. A request the other side never made is not a failure by itself."""
+    return row["state"] in ("cited", "differs") or failed_request(row["local"]) or failed_request(row["live"])
 
 
-def split_rows(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    look = sorted((r for r in rows if needs_look(r)), key=lambda r: ATTENTION_ORDER.get(r["state"], 9))
-    return look, [r for r in rows if not needs_look(r)]
+def state_label(row: dict[str, Any]) -> str:
+    if row["state"] == "cited":
+        return "Cited by a finding"
+    if row["state"] == "one-side":
+        side = "live" if row["local"] is None else "local"
+        return f"Failed, {side} only" if is_flagged(row) else f"{side.capitalize()} only"
+    if row["state"] == "differs":
+        return f"Failed on {'local' if failed_request(row['local']) else 'live'}"
+    return "Failed on both" if is_flagged(row) else "Matched"
+
+
+def group_rows(rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """Every row in exactly one group: flagged or failed, made on one side only, or matched."""
+    calm = [r for r in rows if not is_flagged(r)]
+    return {
+        "flagged": sorted((r for r in rows if is_flagged(r)), key=lambda r: FLAGGED_ORDER.get(r["state"], 9)),
+        "one_side": [r for r in calm if r["state"] == "one-side"],
+        "matched": [r for r in calm if r["state"] != "one-side"],
+    }

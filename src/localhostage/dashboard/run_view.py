@@ -8,7 +8,7 @@ from typing import Any
 from urllib.parse import quote
 
 from localhostage.dashboard.run_lanes import lanes_for
-from localhostage.dashboard.run_requests import split_rows
+from localhostage.dashboard.run_requests import group_rows, state_label
 from localhostage.export_cmd import ExportError, build_export
 from localhostage.recovery import NOT_VERIFIED
 from localhostage.report_html import SIDES, load_side, request_rows, sorted_findings, variant_runs
@@ -37,8 +37,8 @@ def _variants(report: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
         for i, row in enumerate(rows):
             row["state"], row["cited"] = row_state(row, refs)
             row["anchor"] = f"req-{name}-{i}"
-        look, matched = split_rows(rows)
-        variants.append({"name": name, "runs": runs, "rows": rows, "look": look, "matched": matched,
+            row["label"] = state_label(row)
+        variants.append({"name": name, "runs": runs, "rows": rows, **group_rows(rows),
                          "summary": {s: entry[s] for s in SIDES}})
     return variants
 
@@ -165,7 +165,7 @@ def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, An
         "retest": _retest(run_dir),
         "summary_ok": _summary_ok(report),
         "tab_counts": {
-            "requests": sum(len(v["look"]) for v in variants),
+            "requests": sum(len(v["flagged"]) for v in variants),
             "steps": sum(len(s["failed"]) for s in steps),
         },
     }

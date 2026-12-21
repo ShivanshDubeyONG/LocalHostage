@@ -14,12 +14,12 @@ from playwright.sync_api import Page, sync_playwright
 from localhostage import cli
 from localhostage.dashboard.server import DashboardServer
 from localhostage.runs import list_run_dirs
+from tests.qa import qa_dir
 from tests.test_quick_check_browser import PAGE, Site
 
 pytestmark = pytest.mark.browser
 
 PAPER = "rgb(220, 224, 197)"  # --paper in base.css
-QA_DIR = Path(__file__).resolve().parent.parent / "runs" / "qa-p10-t3"  # runs/ is gitignored
 CRASH_PAGE = b"<html><body><h1>ok</h1><script>null.missingField.read()</script></body></html>"
 FLOW = 'name: search\nsteps:\n  - goto: /search\n  - click: "#missing"\n  - fill: {selector: "#q", value: rice}\n  - wait_for: "#results"\n'
 RUN_TABS = ["overview", "requests", "steps", "retest"]
@@ -142,8 +142,7 @@ def test_tabs_are_visible_early_on_a_narrow_screen(env: dict) -> None:
             for link in page.locator("nav.tabs a").all():  # none may be clipped or hidden off to the side
                 lb = link.bounding_box()
                 assert lb and lb["x"] >= 0 and lb["x"] + lb["width"] <= 390, f"{case}: a tab is outside the screen: {lb}"
-            QA_DIR.mkdir(parents=True, exist_ok=True)
-            page.screenshot(path=str(QA_DIR / f"{case}-390.png"))
+            page.screenshot(path=str(qa_dir("pages") / f"{case}-390.png"))
         finally:
             page.close()
 
@@ -167,7 +166,7 @@ def test_keyboard_reaches_tabs_before_the_exports_and_every_stop_shows_a_focus_r
     page = open_page(env, run_path(env, "fail", "requests"))
     try:
         seen = []
-        for _ in range(11):  # skip link, brand, 3 nav links, 4 tabs, 2 exports; a 12th Tab leaves the page
+        for _ in range(12):  # skip link, brand, 3 nav links, 4 tabs, 2 exports, the source link in the footer
             page.keyboard.press("Tab")
             seen.append(page.evaluate("""() => { const e = document.activeElement; const c = getComputedStyle(e);
                 return [e.textContent.trim().split('\\n')[0].slice(0, 40), c.outlineStyle, parseFloat(c.outlineWidth)]; }"""))
@@ -183,14 +182,17 @@ def test_keyboard_reaches_tabs_before_the_exports_and_every_stop_shows_a_focus_r
 def test_deep_links_from_the_overview_land_on_visible_records(env: dict) -> None:
     page = open_page(env, run_path(env, "fail", "overview"))
     try:
-        count = page.locator(".first-mark a").count()
+        links = ".first-mark a, .evidence-list a, .error-note a"
+        count = page.locator(links).count()
         assert count, "the failing run must link its first difference somewhere"
         for i in range(count):
             page.goto(f"{env['base']}{run_path(env, 'fail', 'overview')}")
-            page.locator(".first-mark a").nth(i).click()
+            page.locator(links).nth(i).click()
             target = page.url.split("#", 1)[1]
             assert page.evaluate("document.querySelector(':target')?.id") == target
             assert page.locator(f"#{target}").is_visible()
+            box = page.locator(f"#{target}").bounding_box()
+            assert box and 0 <= box["y"] < 900, f"{target} is off the screen: {box}"
     finally:
         page.close()
 
@@ -209,7 +211,7 @@ def test_request_and_step_anchors_resolve_and_failed_things_come_first(env: dict
     page = open_page(env, run_path(env, "fail", "requests"))
     try:
         headings = page.locator("h3.group-h").all_inner_texts()
-        assert headings[0].lower().startswith("needs a look")  # before "Matched on both sides"
+        assert headings[0].lower().startswith("flagged or failed")  # before "Only on one side" and "Matched"
         row = page.get_attribute("table.req-table tbody tr", "id")
         page.goto(f"{env['base']}{run_path(env, 'fail', 'requests')}#{row}")
         assert page.evaluate("document.querySelector(':target').id") == row
@@ -232,6 +234,7 @@ def test_retest_categories_are_unchanged(env: dict) -> None:
             assert count == len(data["diff"][expected]) >= 1
             # still present comes before fixed whenever both exist
             order = [c.lower() for c in page.locator(".diff-group h3").all_inner_texts()]
+            assert len(order) == sum(bool(items) for items in data["diff"].values()), "an empty group is only a count"
             assert order == sorted(order, key=lambda t: ["still present", "new", "not verified", "fixed"].index(re.sub(r" \(\d+\)", "", t)))
             assert page.locator("form[action$='/retest'] button.primary").is_visible()
         finally:
@@ -241,18 +244,24 @@ def test_retest_categories_are_unchanged(env: dict) -> None:
 def test_history_lists_runs_with_verdict_words_and_the_demo_gallery_keeps_its_actions(env: dict) -> None:
     page = open_page(env, "/history")
     try:
-        rows = page.locator("table.dash-runs tbody tr")
-        verdicts = {r.lower() for r in page.locator("table.dash-runs .verdict").all_inner_texts()}
+        rows = page.locator(".run-row")
+        verdicts = {r.lower() for r in page.locator(".run-row .verdict").all_inner_texts()}
         assert {"fail", "pass", "incomplete"} <= verdicts
         assert rows.count() == len(list_run_dirs(env["out"]))
-        page.click(f"a[href='/runs/{env['names']['fail']}/overview']")
+        row = page.locator(".run-row", has=page.locator(f"a[href='/runs/{env['names']['fail']}/overview']"))
+        assert "/search" in row.inner_text() and "JavaScript error" in row.inner_text()  # what was checked, what happened
+        box = row.bounding_box()
+        row.hover()
+        page.wait_for_timeout(250)
+        assert row.bounding_box() == box, "hovering a row must not move it"
+        page.mouse.click(box["x"] + box["width"] - 6, box["y"] + 6)  # the far corner, nowhere near the link text
         page.wait_for_url("**/overview")
     finally:
         page.close()
     page = open_page(env, "/demos")
     try:
         buttons = page.locator(".demo-list button").all_inner_texts()
-        assert buttons and all(b.startswith("Run the ") for b in buttons)
+        assert buttons and all(b.startswith("Run demo") for b in buttons)
         assert page.locator(".demo-list button").first.bounding_box()["height"] >= 40
     finally:
         page.close()
@@ -279,16 +288,16 @@ def test_shareable_summary_is_easy_to_find_and_leaves_out_private_data(env: dict
 
 
 def test_qa_screenshots_are_written_outside_git(env: dict) -> None:
-    QA_DIR.mkdir(parents=True, exist_ok=True)
+    folder = qa_dir("pages")
     shots = {"history-1280": ("/history", 1280), "demos-390": ("/demos", 390), "retest-1280": (run_path(env, "still", "retest"), 1280),
              "steps-1280": (run_path(env, "incomplete", "steps"), 1280), "overview-1280": (run_path(env, "fail", "overview"), 1280)}
     for name, (path, width) in shots.items():
         page = open_page(env, path, width)
         try:
-            page.screenshot(path=str(QA_DIR / f"{name}.png"))
+            page.screenshot(path=str(folder / f"{name}.png"))
         finally:
             page.close()
-    assert (QA_DIR / "overview-1280.png").is_file()
+    assert (folder / "overview-1280.png").is_file()
 
 
 # ---- standalone report, offline ----
@@ -297,7 +306,7 @@ def test_standalone_report_renders_offline_without_scripts_and_exposes_evidence(
     report = env["out"] / env["names"]["fail"] / "report.html"
     html = report.read_text(encoding="utf-8")
     assert "<script" not in html.lower()
-    assert not re.search(r"""(src|href)=["']https?://""", html)
+    assert not re.search(r"""<(?!a )[^>]*(src|href)=["']https?://""", html)  # the footer link is only followed on a click
     ctx = env["browser"].new_context(viewport={"width": 1280, "height": 900}, offline=True)
     page = ctx.new_page()
     failed: list[str] = []
@@ -320,8 +329,7 @@ def test_standalone_report_renders_offline_without_scripts_and_exposes_evidence(
         assert overflow(page) <= 0
         page.set_viewport_size({"width": 390, "height": 800})
         assert overflow(page) <= 0
-        QA_DIR.mkdir(parents=True, exist_ok=True)
-        page.screenshot(path=str(QA_DIR / "report-390.png"), full_page=False)
+        page.screenshot(path=str(qa_dir("pages") / "report-390.png"), full_page=False)
     finally:
         ctx.close()
     assert [u for u in requested if not u.startswith("file:")] == []

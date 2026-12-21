@@ -5,11 +5,12 @@ Every value that must never leave the machine contains PLANTED, so one search of
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from localhostage.capture import ConsoleRecord, RequestRecord
 from localhostage.dashboard.run_lanes import lanes_for
-from localhostage.dashboard.run_requests import split_rows
+from localhostage.dashboard.run_requests import group_rows, state_label
 from localhostage.export_cmd import build_export
 from localhostage.runner import Run, StepResult, save_run
 from tests.test_dashboard import Dash, dash  # noqa: F401  (dash is a fixture)
@@ -123,19 +124,19 @@ def test_blocked_and_incomplete_runs_never_look_like_a_pass(dash: Dash, tmp_path
     blocked = dash.get("/runs/20260101-100000/overview").text
     incomplete = dash.get("/runs/20260102-100000/overview").text
     passed = dash.get("/runs/20260103-100000/overview").text
-    assert 'run-head run-state-blocked' in blocked and "Not a pass: a side could not be opened" in blocked
-    assert 'run-head run-state-incomplete' in incomplete and "Not a pass: part of the flow was not compared" in incomplete
+    assert 'run-head run-state-blocked' in blocked and "Not a pass<" in blocked
+    assert 'run-head run-state-incomplete' in incomplete and "Not a pass<" in incomplete
     assert "Why this run is blocked" in blocked and "Why this run is incomplete" in incomplete
     assert 'run-head run-state-pass' in passed and "Not a pass" not in passed
-    assert "Not compared: one side could not be opened" in blocked and "Not compared: one side" not in incomplete
+    assert "Not compared, so no step" in blocked and "Not compared, so no step" not in incomplete
 
 
-def test_requests_tab_lists_rows_that_need_a_look_first(dash: Dash, tmp_path: Path) -> None:
+def test_requests_tab_lists_flagged_rows_first(dash: Dash, tmp_path: Path) -> None:
     write_run(tmp_path / "runs", "20260101-100000")
     page = dash.get("/runs/20260101-100000/requests").text
-    assert "Needs a look (1)" in page and "Matched on both sides (2)" in page
-    look, matched = page.split("Matched on both sides")
-    assert 'id="req-PLANTED-VARIANT-2"' in look and "/api?key=" in look
+    assert "Flagged or failed (1)" in page and "Matched (2)" in page and "Only on one side" not in page
+    flagged, matched = page.split("Matched (2)")
+    assert 'id="req-PLANTED-VARIANT-2"' in flagged and "/api?key=" in flagged
     assert "/app.css" in matched and "/api?key=" not in matched
     assert '<span class="tab-count">1<span class="vh"> to look at</span></span>' in page
 
@@ -155,18 +156,32 @@ def test_retest_tab_keeps_all_four_groups_in_a_fixed_order(dash: Dash, tmp_path:
     write_run(tmp_path / "runs", "20260101-100000")
     write_run(tmp_path / "runs", "20260102-100000", retest={"compared_to": "20260101-100000", "diff": diff})
     page = dash.get("/runs/20260102-100000/retest").text
-    heads = [page.index(h) for h in ("Still present (1)", "New (0)", "Not verified (1)", "Fixed (1)")]
-    assert heads == sorted(heads)
+    heads = [page.index(h) for h in ("Still present (1)", "Not verified (1)", "Fixed (1)")]
+    assert heads == sorted(heads) and "New (0)" not in page
+    assert re.findall(r'diff-chip [^>]*>([A-Za-z ]+) <strong>(\d)', page) == [("Still present", "1"), ("New", "0"), ("Not verified", "1"), ("Fixed", "1")]
     assert "Why: an earlier step failed" in page and 'href="/runs/20260101-100000/overview"' in page
-    assert "not a retest" in dash.get("/runs/20260101-100000/retest").text
+    plain = dash.get("/runs/20260101-100000/retest").text
+    assert "Compared with" not in plain and "Retest this run" in plain
 
 
-def test_rows_that_need_a_look_are_split_from_the_matched_ones() -> None:
+def test_failed_rows_are_split_from_the_matched_ones() -> None:
     runs = {s: side_run(s, "v") for s in ("local", "live")}
     rows = [{"local": a, "live": b, "state": "same", "cited": [], "anchor": f"r{i}"}
             for i, (a, b) in enumerate(zip(runs["local"].requests, runs["live"].requests))]
-    look, matched = split_rows(rows)
-    assert [r["anchor"] for r in look] == ["r2"] and [r["anchor"] for r in matched] == ["r0", "r1"]
+    groups = {name: [r["anchor"] for r in found] for name, found in group_rows(rows).items()}
+    assert groups == {"flagged": ["r2"], "one_side": [], "matched": ["r0", "r1"]}
+
+
+def test_a_request_only_one_side_made_is_flagged_only_when_it_failed_or_is_cited() -> None:
+    def row(name: str, state: str, local: int | None, live: int | None) -> dict:
+        made = {s: RequestRecord("GET", f"http://{s}/{name}", "fetch", code, 1.0, "") if code else None
+                for s, code in (("local", local), ("live", live))}
+        return {**made, "state": state, "cited": [], "anchor": name}
+    rows = [row("quiet", "one-side", 200, None), row("broken", "one-side", None, 500), row("both-404", "same", 404, 404),
+            row("cited", "cited", None, 200), row("diff", "differs", 200, 500), row("ok", "same", 200, 200)]
+    groups = {name: [r["anchor"] for r in found] for name, found in group_rows(rows).items()}
+    assert groups == {"flagged": ["cited", "diff", "broken", "both-404"], "one_side": ["quiet"], "matched": ["ok"]}
+    assert [state_label(r) for r in rows] == ["Local only", "Failed, live only", "Failed on both", "Cited by a finding", "Failed on live", "Matched"]
 
 
 def test_live_line_turns_away_at_the_cited_row_and_nowhere_else() -> None:

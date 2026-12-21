@@ -5,20 +5,20 @@
 
   {% if v.failed %}
   <div class="failed-steps">
-    <h3 class="group-h group-look">Failed steps ({{ v.failed|length }})</h3>
+    <h3 class="group-h group-flagged">Failed steps ({{ v.failed|length }})</h3>
     <ul>{% for f in v.failed %}<li><span class="side side-{{ f.side }}">{{ f.side }}</span> <a href="#{{ f.anchor }}">step {{ f.step.index + 1 }} ({{ f.step.kind }})</a> <code class="detail">{{ f.step.error }}</code></li>{% endfor %}</ul>
   </div>
   {% endif %}
 
-  <h3 class="group-h{% if v.sides.local.console or v.sides.local.page_errors or v.sides.live.console or v.sides.live.page_errors %} group-look{% endif %}">Console and page errors</h3>
+  <h3 class="group-h{% if v.sides.local.console or v.sides.local.page_errors or v.sides.live.console or v.sides.live.page_errors %} group-flagged{% endif %}">Console and page errors</h3>
   <div class="lanes-2">
     {% for side in ["local", "live"] %}{% set d = v.sides[side] %}
     <div class="lane-card lane-card-{{ side }}" id="console-{{ v.name }}-{{ side }}">
-      <h4><span class="lane-dot lane-dot-{{ side }}" aria-hidden="true"></span>{{ side|capitalize }} <span class="hint">{{ d.console|length + d.page_errors|length }} logged</span></h4>
+      <h4><span class="lane-dot lane-dot-{{ side }}" aria-hidden="true"></span>{{ side|capitalize }} <span class="hint">{{ d.console|length + d.page_errors|length or "none" }} logged</span></h4>
       {% if d.console or d.page_errors %}<ul class="console">
         {% for e in d.page_errors %}<li><span class="mono con-kind">page error</span> <code class="detail">{{ e }}</code></li>{% endfor %}
         {% for c in d.console %}<li><span class="mono con-kind">{{ c.type }}</span> <code class="detail">{{ c.text }}</code></li>{% endfor %}
-      </ul>{% else %}<p class="empty">None.</p>{% endif %}
+      </ul>{% endif %}
     </div>
     {% endfor %}
   </div>

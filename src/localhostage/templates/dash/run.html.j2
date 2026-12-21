@@ -8,7 +8,7 @@
 <header class="run-head run-state-{{ report.verdict }}">
   {{ mark("mark mark-mood", {"pass": "calm", "blocked": "blocked", "incomplete": "incomplete"}.get(report.verdict, "startled")) }}
   <p class="verdict-line"><span class="verdict verdict-{{ report.verdict }}">{{ report.verdict }}</span>
-    {% if held %}<span class="not-pass">Not a pass: {{ "a side could not be opened" if report.verdict == "blocked" else "part of the flow was not compared" }}</span>{% endif %}
+    {% if held %}<span class="not-pass">Not a pass</span>{% endif %}
     <span class="run-meta">Run <span class="mono">{{ run_name }}</span> · {{ created }}{% if demo %} · demo app <span class="mono">{{ demo }}</span>{% endif %}{% if report.quick_check %} · Quick Check of <span class="mono">{{ report.quick_check.path }}</span>{% endif %}</span></p>
   <h1>{{ headline }}</h1>
   {{ scope_block(scope) }}
@@ -21,10 +21,10 @@
 <section class="run-actions" aria-label="Export">
     {% if summary_ok %}
     <p class="action-row"><a class="action action-share" href="/runs/{{ run_name }}/summary.json" download>Download shareable summary</a>
-      <span class="hint">JSON from an allowlist: verdict, coverage counts, check ids, severities and HTTP statuses. No URLs, page text, headers or file names.</span></p>
+      <span class="hint">Verdict, counts, check ids and statuses. No URLs or page text.</span></p>
     {% endif %}
     <p class="action-row"><a class="action" href="/runs/{{ run_name }}/report.html">Full report</a> <span class="private-tag">Private evidence</span>
-      <span class="hint">One offline file with your URLs, page text, requests and screenshots. Keep it on this machine.</span></p>
+      <span class="hint">Your URLs, page text and screenshots. Keep it on this machine.</span></p>
 </section>
 
 <div class="tab-panel">

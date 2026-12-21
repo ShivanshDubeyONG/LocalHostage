@@ -1,6 +1,8 @@
 {% from "_scope.html.j2" import errors_block, startup_block %}
-{% macro evidence(f) -%}
-{% if f.evidence %}<ul class="evidence-list">{% for e in f.evidence %}
+{# skip is the piece of evidence the drawing already shows beside the row it belongs to #}
+{% macro evidence(f, skip=[]) -%}
+{% set items = f.evidence|reject("in", skip)|list %}
+{% if items %}<ul class="evidence-list">{% for e in items %}
   <li><span class="side side-{{ e.side }}">{{ e.side }}</span> <code class="detail">{{ e.detail }}</code>{% if e.link %} <a href="{{ e.link }}">Go to {{ e.link_text }}</a>{% endif %}</li>
 {% endfor %}</ul>{% endif %}
 {%- endmacro %}
@@ -11,16 +13,15 @@
 
 <div class="overview">
 <div class="overview-words">
+  {% if strongest %}
   <section class="strongest" aria-labelledby="h-strongest">
     <h2 id="h-strongest">Strongest difference</h2>
-    {% if strongest %}
     <p class="finding-title">{{ strongest.title }}</p>
     <p class="strongest-id"><span class="badge sev-{{ strongest.severity }}">{{ strongest.severity }}</span> <span class="mono">{{ strongest.check_id }}</span></p>
     <p>{{ strongest.summary }}</p>
-    {{ evidence(strongest) }}
-    {% elif run_state == "complete" %}<p>None. The checks found no difference in what this run covered.</p>
-    {% else %}<p>Nothing was compared far enough to name one.</p>{% endif %}
+    {{ evidence(strongest, lanes|map(attribute="marker")|select|map(attribute="evidence")|select|list) }}
   </section>
+  {% endif %}
   <section class="next-panel" aria-labelledby="h-next">
     <h2 id="h-next">Next action</h2>
     <p class="next">{{ next_action }}</p>
@@ -48,7 +49,7 @@
 {% endif %}
 
 <div class="after">
-  {{ errors_block(browser_errors, "steps#console-") }}
+  {% if browser_errors %}{{ errors_block(browser_errors, "steps#console-") }}{% endif %}
   {% if report.checks %}
   <section aria-labelledby="h-checks"><h2 id="h-checks">What ran</h2>
     <ul class="checks">{% for c in report.checks %}<li><span class="check-state check-{{ c.state }}">{{ c.state }}</span> {{ c.name }}: {{ c.detail }}</li>{% endfor %}</ul>

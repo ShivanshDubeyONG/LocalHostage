@@ -15,11 +15,11 @@ from localhostage import cli, startup_retry
 from localhostage.dashboard.server import DashboardServer
 from localhostage.runs import list_run_dirs
 from tests.flaky_site import FlakySite
+from tests.qa import qa_dir
 from tests.test_quick_check_browser import PAGE, Site
 
 pytestmark = pytest.mark.browser
 
-QA_DIR = Path(__file__).resolve().parent.parent / "runs" / "qa-p10-t2"  # runs/ is gitignored
 CRASH_PAGE = b"<html><body><h1>ok</h1><script>null.missingField.read()</script></body></html>"
 FLOW = 'name: search\nsteps:\n  - goto: /search\n  - click: "#missing"\n  - fill: {selector: "#q", value: rice}\n  - wait_for: "#results"\n'
 
@@ -164,7 +164,7 @@ def test_blocked_run_marks_the_unopened_side_and_does_not_look_like_a_pass(runs:
     assert page.inner_text(".verdict-line .verdict").lower() == "blocked"
     assert "Not a pass" in page.inner_text(".not-pass")
     assert page.locator(".lane-first").count() == 0
-    assert "Nothing was compared far enough" in page.inner_text(".lane-evidence")
+    assert "Not compared" in page.inner_text(".lane-note") and page.locator(".first-mark").count() == 0
     local_cell = page.locator(".lane-row[data-step='1'] .lane-side-local")
     assert local_cell.get_attribute("data-state") == "failed"
     page.click(".lane-row[data-step='1'] .lane-side-local a")
@@ -218,8 +218,7 @@ def test_no_sideways_scroll_and_screenshots(runs: dict, case: str, width: int) -
     page, _ = open_run(runs, case, width=width)
     assert overflow(page) <= 0, f"{case} scrolls sideways at {width}px"
     assert page.locator(".first-diff").is_visible()
-    QA_DIR.mkdir(parents=True, exist_ok=True)
-    page.screenshot(path=str(QA_DIR / f"overview-{case}-{width}.png"), full_page=True)
+    page.screenshot(path=str(qa_dir("overview") / f"overview-{case}-{width}.png"), full_page=True)
 
 
 # ---- blocked and recovered after the paper theme ----

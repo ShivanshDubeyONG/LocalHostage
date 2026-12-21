@@ -14,13 +14,13 @@
 
 /* tabs are links; the marker is its own element so it can slide between pages */
 .tabs { margin-top: var(--s5); border-bottom: 1px solid var(--rule-strong); }
-.tabs ul { display: flex; margin: 0; padding: 0; list-style: none; }
-.tabs a { position: relative; display: flex; align-items: center; gap: var(--s2); min-height: 3rem; margin-right: var(--s6); color: var(--ink-2); text-decoration: none; font-weight: 600; }
-.tabs a:hover { color: var(--action); }
+.tabs ul { display: flex; margin: 0 calc(-1 * var(--s2)); padding: 0; list-style: none; }
+.tabs a { transition: background-color var(--t-fast), color var(--t-fast); border-radius: var(--radius) var(--radius) 0 0; position: relative; display: flex; align-items: center; gap: var(--s2); min-height: 3rem; padding: 0 var(--s2); margin-right: var(--s4); color: var(--ink-2); text-decoration: none; font-weight: 600; }
+.tabs a:hover { background: var(--lift); color: var(--action); }
 .tabs a:focus-visible { outline-offset: -2px; }
 .tabs a[aria-current="page"] { color: var(--ink); }
-.tab-mark { position: absolute; left: 0; right: 0; bottom: -2px; height: 3px; background: var(--action); view-transition-name: tab-mark; }
-.tab-count { min-width: 1.3rem; padding: 0 0.35rem; border-radius: 1rem; background: var(--signal-fill); color: var(--on-signal); font: 600 var(--fs-0)/1.5 var(--sans); text-align: center; }
+.tab-mark { position: absolute; left: var(--s2); right: var(--s2); bottom: -2px; height: 3px; background: var(--action); view-transition-name: tab-mark; }
+.tab-count { min-width: 1.4rem; padding: 0 0.35rem; border: 1.5px solid; border-radius: 1rem; background: var(--signal-tint); color: var(--signal); font: 600 var(--fs-0)/1.5 var(--sans); text-align: center; }
 
 /* what may leave this machine, and what may not */
 .run-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3) var(--s7); padding: var(--s4) 0 0; }
@@ -112,15 +112,24 @@ p.lane-evidence { margin-top: var(--s2); }
 .lane-first .lane-track { animation-delay: calc(var(--i) * 130ms + 260ms); }
 @keyframes run-down { from { clip-path: inset(0 -1rem 100%); } to { clip-path: inset(0 -1rem 0); } }
 
+/* links into the evidence: the label lights up, and so does the mark on the line it belongs to */
+.evidence-list a, .first-mark a, .lane-link, .failed-steps a, .error-note a { margin: 0 -0.3em; padding: 0.1em 0.3em; border-radius: var(--radius); transition: background-color var(--t-fast); }
+:is(.evidence-list a, .first-mark a, .lane-link, .failed-steps a, .error-note a):hover { background: var(--paper-up); }
+.stop { transition: box-shadow var(--t-fast); }
+.lane-row:has(.lane-side-local a:is(:hover, :focus-visible)) .stop-local, .lane-row:has(.lane-side-live a:is(:hover, :focus-visible), .first-mark a:is(:hover, :focus-visible)) .stop-live { box-shadow: 0 0 0 4px var(--paper-up), 0 0 0 5.5px var(--ink); }
+
 /* requests and steps */
 .lane-table td { width: 45%; overflow-wrap: anywhere; }
-.req-table td:first-child { width: 12rem; }
+.req-table { table-layout: fixed; }
+.req-table :is(th, td):nth-child(3) { width: 13rem; }
+.group-h + .hint { margin-bottom: var(--s3); }
 .step-table th { width: auto; }
 .group-h { color: var(--ink); }
-.group-look::before { content: ""; display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: var(--s2); border-radius: 50%; background: var(--signal-fill); }
+.group-flagged::before { content: ""; display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: var(--s2); border-radius: 50%; background: var(--signal-fill); }
 .state-chip { font-weight: 600; white-space: nowrap; }
-.state-cited, .state-differs, .state-one-side { color: var(--signal); }
-.req-table tr:not(.req-same) td, .step-table .step-failed > * { background: color-mix(in srgb, var(--paper-up) 55%, transparent); }
+.req-flagged .state-chip { color: var(--signal); }
+.req-flagged tbody tr, .step-table .step-failed { background: color-mix(in srgb, var(--signal-tint) 45%, transparent); }
+.req-flagged td:first-child, .step-table th[scope="row"] { padding-left: var(--s3); }
 .cited { display: block; color: var(--muted); font-size: var(--fs-0); }
 .method, .con-kind { color: var(--muted); }
 .req-line { white-space: nowrap; }
@@ -128,18 +137,20 @@ p.lane-evidence { margin-top: var(--s2); }
 .lanes-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5) var(--s7); }
 .lane-card { padding-top: var(--s3); border-top: 1px solid var(--rule-strong); min-width: 0; }
 .shot + .shot { margin-top: var(--s4); }
-.shot img { border: 1px solid var(--rule-strong); }
+.shot img { border: 1px solid var(--rule-strong); transition: outline-color var(--t-fast); outline: 2px solid transparent; }
+.shot a:hover img { outline-color: var(--action); }
 .shot figcaption { margin-top: var(--s1); color: var(--muted); font-size: var(--fs-0); }
 
 /* retest */
 .diff-summary { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin: 0; padding: 0; list-style: none; }
 .diff-chip { padding: 0.15em 0.7em; border: 1px solid var(--ink-2); border-radius: var(--radius); }
-.diff-still-present, .diff-new { border-color: var(--signal-fill); color: var(--signal); }
+.diff-chip.diff-still-present, .diff-chip.diff-new { border-color: var(--signal-fill); background: var(--signal-tint); color: var(--signal); }
+.diff-chip.diff-fixed { border-color: var(--verified); background: var(--verified-fill); color: var(--verified); }
+.diff-chip.diff-none { border-color: var(--rule-strong); background: none; color: var(--ink-3); }
 .diff-not-verified { border-style: dashed; border-color: var(--hold); color: var(--hold); background: var(--hold-fill); }
 .diff-group { padding-top: var(--s2); }
 .retest-run p { max-width: var(--measure); }
 .retest-run form { margin-top: var(--s4); }
-.retest-none { margin-top: var(--s4); }
 
 /* browser errors (shared macro) */
 .error-intro, .error-note { color: var(--muted); font-size: var(--fs-0); }
@@ -160,10 +171,19 @@ p.lane-evidence { margin-top: var(--s2); }
   .run-head > * { grid-column: 1 / -1; }
   .run-head .mark-mood { grid-area: 1 / 2; width: 2.75rem; height: 2.75rem; }
   .run-head .verdict-line { grid-area: 1 / 1; }
-  .tabs ul { justify-content: space-between; }
-  .tabs a { gap: var(--s1); margin-right: 0; font-size: var(--fs-0); text-align: center; }
+  .tabs ul { justify-content: space-between; margin: 0; }
+  .tab-mark { left: 0; right: 0; }
+  .tabs a { gap: var(--s1); margin-right: 0; padding: 0; font-size: var(--fs-0); text-align: center; }
   .run-actions, .lanes-2 { grid-template-columns: minmax(0, 1fr); }
-  .lane-table td, .req-table td:first-child { width: auto; }
+  .lane-table td { width: auto; }
+  /* each request is a block: local, live, then why it is here */
+  .req-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .req-table, .req-table :is(tbody, tr, td) { display: block; }
+  .req-table tr { padding: var(--s2) 0; border-bottom: 1px solid var(--rule); }
+  .req-flagged tr { padding-left: var(--s3); }
+  .dash .req-table td { width: auto; padding: 0.15rem 0; border: 0; }
+  .req-table td[data-side]::before { content: attr(data-side) " "; color: var(--muted); font-size: var(--fs-0); }
+  .req-table td:empty { display: none; }
   /* the lines move to the left edge and both texts stack beside them */
   .first-diff { --local-x: 8px; --live-x: 24px; --apart-x: 46px; }
   .lane-head, .lane-row { grid-template-columns: 56px minmax(0, 1fr); }

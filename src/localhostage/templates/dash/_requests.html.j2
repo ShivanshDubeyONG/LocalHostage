@@ -1,13 +1,15 @@
-{% macro request_table(rows, caption) -%}
-<div class="table-wrap"><table class="lane-table req-table">
-  <caption>{{ caption }}</caption>
-  <thead><tr><th scope="col">State</th><th scope="col" class="cmp-local"><span class="lane-dot lane-dot-local" aria-hidden="true"></span>Local</th><th scope="col" class="cmp-live"><span class="lane-dot lane-dot-live" aria-hidden="true"></span>Live</th></tr></thead>
+{# Three groups, kept apart because they mean different things: something went wrong with it, only one side asked for it,
+   or both did. A request the other side never made is not a failure by itself. #}
+{% macro request_table(rows, caption, state=False) -%}
+<div class="table-wrap"><table class="lane-table req-table{% if state %} req-flagged{% endif %}">
+  <caption class="vh">{{ caption }}</caption>
+  <thead><tr><th scope="col" class="cmp-local"><span class="lane-dot lane-dot-local" aria-hidden="true"></span>Local</th><th scope="col" class="cmp-live"><span class="lane-dot lane-dot-live" aria-hidden="true"></span>Live</th><th scope="col">{% if state %}Why it is here{% endif %}</th></tr></thead>
   <tbody>{% for row in rows %}
     <tr id="{{ row.anchor }}" class="req-{{ row.state }}">
-      <td><span class="state-chip state-{{ row.state }}">{{ row.state }}</span>{% if row.cited %} <span class="mono cited">{{ row.cited|join(", ") }}</span>{% endif %}</td>
       {% for side in ["local", "live"] %}{% set r = row[side] %}
-      <td>{% if r %}<span class="mono req-line"><span class="method">{{ r.method }}</span> <span class="{{ 'bad' if r.failure or (r.status is not none and r.status >= 400) else 'status' }}">{{ r.status if r.status is not none else "no answer" }}</span></span> <span class="url">{{ r.url }}</span>{% if r.failure %} <span class="bad detail">{{ r.failure }}</span>{% endif %}{% else %}<span class="empty">not requested</span>{% endif %}</td>
+      <td data-side="{{ side|capitalize }}">{% if r %}<span class="mono req-line"><span class="method">{{ r.method }}</span> <span class="{{ 'bad' if r.failure or (r.status is not none and r.status >= 400) else 'status' }}">{{ r.status if r.status is not none else "no answer" }}</span></span> <span class="url">{{ r.url }}</span>{% if r.failure %} <span class="bad detail">{{ r.failure }}</span>{% endif %}{% else %}<span class="empty">not requested</span>{% endif %}</td>
       {% endfor %}
+      <td>{% if state %}<span class="state-chip">{{ row.label }}</span>{% if row.cited %} <span class="mono cited">{{ row.cited|join(", ") }}</span>{% endif %}{% endif %}</td>
     </tr>{% endfor %}
   </tbody>
 </table></div>
@@ -15,15 +17,21 @@
 
 {% for v in variants %}
 <section aria-labelledby="h-req-{{ loop.index }}">
-  <h2 id="h-req-{{ loop.index }}">Requests{% if variants|length > 1 %}, variant {{ v.name }}{% endif %}</h2>
+  <h2 id="h-req-{{ loop.index }}">{{ v.rows|length }} request{{ "" if v.rows|length == 1 else "s" }}{% if variants|length > 1 %}, variant {{ v.name }}{% endif %}</h2>
   {% if v.rows %}
-  <p class="hint">{{ v.rows|length }} requests, local and live paired by method and path. A row needs a look when a finding cites it, it failed on either side, or it was made on one side only.</p>
-  <h3 class="group-h group-look">Needs a look ({{ v.look|length }})</h3>
-  {% if v.look %}{{ request_table(v.look, "Cited, failed or one-sided requests first") }}
-  {% else %}<p class="empty">None. Every request was made on both sides and none failed.</p>{% endif %}
-  <h3 class="group-h">Matched on both sides ({{ v.matched|length }})</h3>
-  {% if v.matched %}{{ request_table(v.matched, "Made on both sides without failing. Response bodies are not compared here.") }}
-  {% else %}<p class="empty">None.</p>{% endif %}
+  <h3 class="group-h{% if v.flagged %} group-flagged{% endif %}">Flagged or failed ({{ v.flagged|length }})</h3>
+  {% if v.flagged %}{{ request_table(v.flagged, "Requests a finding cites or that failed", state=True) }}
+  {% else %}<p class="empty">None failed, and no finding points at one.</p>{% endif %}
+  {% if v.one_side %}
+  <h3 class="group-h">Only on one side ({{ v.one_side|length }})</h3>
+  <p class="hint">Not a failure by itself. Pairs are made by method and path, so a file whose name changes on every build shows up here twice.</p>
+  {{ request_table(v.one_side, "Requests only one side made") }}
+  {% endif %}
+  {% if v.matched %}
+  <h3 class="group-h">Matched ({{ v.matched|length }})</h3>
+  <p class="hint">Made on both sides without failing. Response bodies are not compared here.</p>
+  {{ request_table(v.matched, "Requests both sides made without failing") }}
+  {% endif %}
   {% else %}<p class="empty">No requests recorded (or a run.json is missing).</p>{% endif %}
 </section>
 {% endfor %}
