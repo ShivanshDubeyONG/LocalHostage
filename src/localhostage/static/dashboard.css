@@ -1,7 +1,7 @@
 /* Dashboard (localhostage serve): shared parts, History and Demo gallery. Inlined after base.css.
    workbench.css adds New check and its waiting page, run.css adds the pages of one run.
-   Colour on top of base.css: --hold is blocked/incomplete (never a pass, never a fail). Local and live are told
-   apart by shape (solid or hollow), so colour keeps one meaning. */
+   Local and live are told apart by shape (solid or hollow), so colour keeps one meaning.
+   Things you can open answer the pointer with --lift, a stronger edge or a clearer label, and never move. */
 
 /* Links between pages cross-fade and the marker under the current tab slides over. Browsers without this just load the page. */
 @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
@@ -24,8 +24,8 @@ html:has(.dash) { overflow-y: scroll; }  /* short and long tabs keep the same wi
 .dash .masthead { padding-top: var(--s2); padding-bottom: var(--s2); border-bottom: 0; }
 .dash-nav ul { display: flex; flex-wrap: wrap; gap: var(--s1); margin: 0 calc(-1 * var(--s3)) 0 0; padding: 0; list-style: none; }
 .dash-nav li { position: relative; }
-.dash-nav a { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 var(--s3); color: var(--ink-2); text-decoration: none; }
-.dash-nav a:hover { color: var(--action); text-decoration: underline; text-underline-offset: 0.4em; }
+.dash-nav a { transition: background-color var(--t-fast), color var(--t-fast); border-radius: var(--radius); display: inline-flex; align-items: center; min-height: var(--target); padding: 0 var(--s3); color: var(--ink-2); text-decoration: none; }
+.dash-nav a:hover { background: var(--lift); color: var(--action); }
 .dash-nav a[aria-current="page"] { color: var(--ink); font-weight: 600; }
 .nav-mark { position: absolute; left: var(--s3); right: var(--s3); bottom: 0.4rem; height: 2px; background: var(--action); view-transition-name: nav-mark; }
 .busy { max-width: var(--page); margin: 0 auto; padding: var(--s2) var(--gutter); }
@@ -59,37 +59,48 @@ html:has(.dash) { overflow-y: scroll; }  /* short and long tabs keep the same wi
 .inline-form label { color: var(--ink-2); font-size: var(--fs-0); }
 .inline-form input { width: 5rem; }
 
-/* verdicts: pass is the one verified green, fail is filled, blocked and incomplete are dashed amber */
-.verdict { display: inline-block; padding: 0.1em 0.6em; border: 1.5px solid currentColor; border-radius: var(--radius); font: 600 var(--fs-0)/1.5 var(--sans); }
 .verdict::first-letter { text-transform: uppercase; }
-.verdict-pass { color: var(--verified); }
-.verdict-fail { background: var(--signal-fill); border-color: var(--signal-fill); color: var(--on-signal); }
-.verdict-blocked, .verdict-incomplete { color: var(--hold); background: var(--hold-fill); border-style: dashed; }
 .ok { color: var(--ink); font-weight: 600; }
 .bad { color: var(--signal); font-weight: 600; }
 
 /* run lists */
 .run-list, .saved-list { margin: 0; padding: 0; list-style: none; }
-.run-list li { display: grid; grid-template-columns: 6.75rem auto minmax(0, 1fr); align-items: baseline; gap: var(--s1) var(--s4); padding: var(--s3) 0; border-bottom: 1px solid var(--rule); }
-.run-list .verdict, .dash-runs .verdict { justify-self: start; }
-.run-list-meta { color: var(--muted); font-size: var(--fs-0); min-width: 0; }
+.run-list { container-type: inline-size; }
+.run-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 9rem; align-items: center; gap: var(--s1) var(--s5); margin: 0 calc(-1 * var(--s3)); padding: var(--s3); border-bottom: 1px solid var(--rule); transition: background-color var(--t-fast), box-shadow var(--t-fast); }
+.run-what a { color: var(--ink); font-size: var(--fs-2); font-weight: 600; text-decoration-color: transparent; overflow-wrap: anywhere; transition: text-decoration-color var(--t-fast); }
+.run-what a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }  /* the whole row opens the run */
+.run-where, .run-when { color: var(--ink-2); font-size: var(--fs-0); }
+.run-where { display: block; }
+.run-result { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: center; gap: var(--s1) var(--s4); }
+.run-result .verdict { justify-self: start; }
+.run-id { display: block; color: var(--muted); }
+.run-row:has(a:focus-visible) { background: var(--lift); }
+.run-what a:focus-visible { outline: none; }
+.run-what a:focus-visible::after { outline: 2px solid var(--action); outline-offset: -2px; }
+/* narrow lists (New check, phones): what and when on the first line, the outcome under it */
+@container (max-width: 46rem) {
+  .run-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .run-result { grid-row: 2; grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .run-when { align-self: start; padding-top: 0.2rem; text-align: right; }
+}
+@media (hover: hover) {
+  .run-row:hover { background: var(--lift); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+  .run-row:hover .run-what a { text-decoration-color: currentColor; }
+}
+.empty-state { display: grid; justify-items: start; gap: var(--s4); padding: var(--s5) 0; font-size: var(--fs-2); }
+.action-main { background: var(--action); color: var(--paper-up); }
+.action-main:hover { background: var(--action-up); }
 .panel-foot { margin-top: var(--s3); }
 .saved-list li { padding: var(--s3) 0; border-bottom: 1px solid var(--rule); }
 .saved-file { font-weight: 600; }
 .saved-targets { font-size: var(--fs-0); }
-.dash-runs tbody tr { transition: background-color var(--t-fast); }
-.dash-runs tbody tr:hover { background: var(--paper-2); }
-.dash-runs th[scope="row"] { font-weight: 600; white-space: nowrap; }
-.dash-runs .url { overflow-wrap: anywhere; }
 
 /* demo gallery: a list of known bugs, one per line */
-.demo-list { margin: var(--s6) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule-strong); }
+.demo-list { margin: var(--s5) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule-strong); }
 .demo-list li { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1.2fr) minmax(0, 1fr) 15.5rem; align-items: center; gap: var(--s2) var(--s5); padding: var(--s3) 0; border-bottom: 1px solid var(--rule); }
 .demo-list h2 { margin: 0; font: 600 var(--fs-1)/1.4 var(--mono); letter-spacing: 0; }
 .demo-expect { color: var(--ink-2); font-size: var(--fs-0); }
 .demo-list button { width: 100%; }
-
-.dash-footer { max-width: var(--page); margin: 0 auto; padding: var(--s4) var(--gutter) var(--s5); color: var(--ink-2); font-size: var(--fs-0); }
 
 @media (max-width: 64rem) {
   .demo-list li { grid-template-columns: minmax(0, 1fr) minmax(0, 15.5rem); }
@@ -100,17 +111,6 @@ html:has(.dash) { overflow-y: scroll; }  /* short and long tabs keep the same wi
   .dash .masthead { flex-wrap: wrap; gap: 0 var(--s4); }
   .dash-nav ul { margin-left: calc(-1 * var(--s3)); }
   .dash h2 { margin-top: var(--s6); }
-  .run-list li { grid-template-columns: 6.75rem minmax(0, 1fr); }
-  .run-list-meta { grid-column: 2; }
   .demo-list li { grid-template-columns: minmax(0, 1fr); padding: var(--s4) 0; }
   .demo-list form { grid-column: 1; grid-row: auto; }
-  /* one run per block instead of a table wider than the screen */
-  .dash-runs thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .dash-runs, .dash-runs tbody { display: block; }
-  .dash-runs tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s4); padding: var(--s3) 0; border-bottom: 1px solid var(--rule); }
-  .dash .dash-runs th, .dash .dash-runs td { padding: 0.1rem 0; border: 0; }
-  .dash-runs td:nth-child(3) { grid-column: 1; }
-  .dash-runs td:nth-child(4) { grid-area: 1 / 2; }
-  .dash-runs td:nth-child(5) { text-align: right; }
-  .dash-runs td:nth-child(5)::before { content: "Findings: "; }
 }

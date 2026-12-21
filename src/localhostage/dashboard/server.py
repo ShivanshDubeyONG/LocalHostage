@@ -6,7 +6,6 @@ DNS rebinding). Every POST must come from one of its own pages: same Origin and 
 from __future__ import annotations
 
 import hmac
-import re
 import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -22,13 +21,12 @@ from localhostage.dashboard.summary import SUMMARY_PATH, summary_download
 from localhostage.demo import valid_name
 from localhostage.export_cmd import ExportError
 from localhostage.quick_check import DEFAULT_PATH, check_path
-from localhostage.runs import RunsError, list_run_dirs, load_report
+from localhostage.runs import RUN_NAME, RunsError, list_run_dirs, load_report
 
 HOST = "127.0.0.1"
 MAX_FORM_BYTES = 8 * 1024
 DRAIN_BYTES = 64 * 1024  # bodies up to this size are read and refused politely; larger ones get the connection closed
 MIN_TIMEOUT_S, MAX_TIMEOUT_S, DEFAULT_TIMEOUT_S = 1.0, 300.0, 30.0
-RUN_NAME = re.compile(r"^\d{8}-\d{6}(?:-\d+)?$")
 FILE_TYPES = {".png": "image/png", ".html": "text/html; charset=utf-8"}
 CSP = ("default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; "
        "frame-ancestors 'none'; base-uri 'none'")
@@ -48,7 +46,7 @@ class DashboardServer(ThreadingHTTPServer):
 
     def run_dir(self, name: str) -> Path | None:
         """A run folder by name, only if it is one the runs folder really lists."""
-        if not RUN_NAME.match(name):
+        if not RUN_NAME.fullmatch(name):
             return None
         try:
             return next((d for d in list_run_dirs(self.out_dir) if d.name == name), None)
@@ -153,7 +151,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
     def _home(self, status: int = 200, error: str = "", values: dict[str, str] | None = None) -> None:
         project, _ = pages.split_runs(self.server.out_dir)
         self._page("home", status, error=error, values=values or {"path": DEFAULT_PATH, "timeout": f"{DEFAULT_TIMEOUT_S:g}"},
-                   latest=project[0] if project else None, recent=project[:5],
+                   latest=project[0] if project else None, recent=project[:5], total_runs=len(project),
                    saved=pages.find_saved_flows(self.server.flows_dir), flows_dir=str(self.server.flows_dir))
 
     def _job(self, job_id: str) -> None:

@@ -8,6 +8,9 @@ from typing import Any
 from localhostage.report import REPORT_FILE
 
 
+RUN_NAME = re.compile(r"\d{8}-\d{6}(?:-\d+)?")  # the folder name every run gets
+
+
 class RunsError(Exception):
     pass
 

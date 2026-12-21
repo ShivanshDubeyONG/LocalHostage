@@ -1,16 +1,16 @@
 {% extends "dash/base.html.j2" %}
-{% from "dash/_runs.html.j2" import run_table %}
+{% from "dash/_runs.html.j2" import run_list %}
 {% set section = "history" %}
 {% block title %}History{% endblock %}
 {% block main %}
 <h1>History</h1>
-<p class="page-intro">{% if project %}Latest project run: <a href="/runs/{{ project[0].name }}/overview">{{ project[0].name }}</a> <span class="verdict verdict-{{ project[0].verdict }}">{{ project[0].verdict }}</span>{% else %}Every run in this runs folder will be listed here.{% endif %}</p>
-<section aria-labelledby="h-project">
-  <h2 id="h-project">Project runs</h2>
-  {{ run_table(project, "Runs against your own local and live URLs, newest first", "No project runs yet.") }}
-</section>
-<section aria-labelledby="h-demo">
-  <h2 id="h-demo">Demo and fixture runs</h2>
-  {{ run_table(demo_runs, "Runs on the built-in demo apps, newest first", "No demo runs.") }}
-</section>
+{% if project %}
+{{ run_list(project) }}
+{% if demo_runs %}<p class="panel-foot">Runs on the built-in demo apps are listed in the <a href="/demos#demo-runs">Demo gallery</a>.</p>{% endif %}
+{% else %}
+<div class="empty-state">
+  <p>No runs yet.</p>
+  <a class="action action-main" href="/">Run your first comparison</a>
+</div>
+{% endif %}
 {% endblock %}

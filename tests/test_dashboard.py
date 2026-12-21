@@ -145,11 +145,16 @@ def test_history_separates_project_and_demo_runs(dash: Dash, tmp_path: Path) -> 
     data = json.loads((demo / "report.json").read_text(encoding="utf-8"))
     (demo / "report.json").write_text(json.dumps({**data, "demo": {"broken": "wrong_host"}}), encoding="utf-8")
     page = dash.get("/history").text
-    project_part, demo_part = page.split("Demo and fixture runs")
-    assert "20260101-100000" in project_part and "20260102-100000" not in project_part
-    assert "20260102-100000" in demo_part
-    assert 'Latest project run: <a href="/runs/20260101-100000/overview">' in page
-    assert "Latest project run" in dash.get("/").text
+    gallery = dash.get("/demos").text
+    assert 'href="/runs/20260101-100000/overview"' in page and "20260102-100000" not in page
+    assert 'href="/demos#demo-runs"' in page
+    assert "Demo: wrong_host" in gallery and 'href="/runs/20260102-100000/overview"' in gallery and "20260101-100000" not in gallery
+    assert "20260101-100000" in dash.get("/").text and "20260102-100000" not in dash.get("/").text
+
+
+def test_an_empty_history_offers_one_action(dash: Dash) -> None:
+    main = dash.get("/history").text.split("<main")[1].split("</main>")[0]
+    assert re.findall(r'href="([^"]+)"', main) == ["/"] and "No runs yet" in main
 
 
 def test_saved_flows_are_listed_and_broken_ones_explained(dash: Dash, tmp_path: Path) -> None:

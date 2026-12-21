@@ -34,12 +34,10 @@
   <section aria-labelledby="recent">
     <h2 id="recent">Recent runs</h2>
     {% if recent %}
-    <p class="hint">Latest project run first. Demo runs are listed in the <a href="/demos">demo gallery</a>.</p>
-    {{ run_list(recent, "") }}
-    <p class="panel-foot"><a href="/history">All runs</a></p>
+    {{ run_list(recent) }}
+    {% if total_runs and total_runs > recent|length %}<p class="panel-foot"><a href="/history">All {{ total_runs }} runs</a></p>{% endif %}
     {% else %}
-    <p class="empty">No project runs yet. Your first comparison will be listed here with its verdict.</p>
-    <p class="empty">To see a finding before you have one, run a <a href="/demos">built-in demo</a>. Demo runs stay out of this list.</p>
+    <p class="empty">None yet. To see what a finding looks like first, run a <a href="/demos">built-in demo</a>.</p>
     {% endif %}
   </section>
 
@@ -66,8 +64,8 @@
       {% endfor %}
     </ul>
     {% else %}
-    <p class="empty">For a flow with typing, clicking and a check at the end, run <code>localhostage save-flow</code> in the folder you started the dashboard from, then reload.</p>
-    <p class="empty">Looking for <span class="mono">localhostage*.yaml</span> in <span class="url">{{ flows_dir }}</span></p>
+    <p class="empty">For a flow with typing, clicking and a check at the end, run <code>localhostage save-flow</code> in the folder below, then reload.</p>
+    <p class="empty"><span class="url">{{ flows_dir }}</span></p>
     {% endif %}
   </section>
 </div>

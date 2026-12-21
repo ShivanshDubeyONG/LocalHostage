@@ -111,7 +111,7 @@ def test_unreachable_local_shows_blocked_not_pass(env: dict) -> None:
     assert "Comparison blocked" in page.inner_text("h1")
     assert "Could not open the local URL" in page.inner_text(".run-problems")
     page.goto(f"{env['dash']}/history")
-    assert "blocked" in page.inner_text("table").lower() and "pass" not in page.inner_text("table").lower()
+    assert "blocked" in page.inner_text(".run-list").lower() and "pass" not in page.inner_text(".run-list").lower()
 
 
 def test_keyboard_order_reaches_the_form_and_submits_with_enter(env: dict) -> None:
@@ -168,7 +168,7 @@ def test_incomplete_saved_flow_is_marked_not_a_pass(env: dict, tmp_path: Path) -
     page.click("button:has-text('Run localhostage.yaml')")
     page.wait_for_url("**/overview", timeout=60_000)
     assert page.inner_text(".verdict-line .verdict").lower() == "incomplete"
-    assert "part of the flow was not compared" in page.inner_text(".not-pass")
+    assert "Not a pass" in page.inner_text(".not-pass") and "part of the flow was not compared" in page.inner_text("h1")
     assert "run-state-incomplete" in page.get_attribute(".run-head", "class")
     assert page.locator(".lane-side-live.lane-failed a").count() == 1
 

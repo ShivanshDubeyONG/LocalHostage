@@ -10,8 +10,10 @@ from jinja2 import Environment, FileSystemLoader
 from localhostage import __version__
 from localhostage.config import ConfigError, load_config
 from localhostage.demo import BROKEN, NONE
+from localhostage.export_cmd import VERDICTS
 from localhostage.index_html import build_rows
 from localhostage.report_html import PACKAGE_DIR, page_css
+from localhostage.runs import RUN_NAME
 
 # autoescape=True on purpose, as for the report: ".html.j2" would not match select_autoescape
 _ENV = Environment(loader=FileSystemLoader(PACKAGE_DIR / "templates"), autoescape=True)
@@ -50,8 +52,12 @@ def find_saved_flows(folder: Path) -> list[SavedFlow]:
 
 
 def split_runs(out_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """(project runs, demo runs), newest first."""
-    rows = build_rows(out_dir)
+    """(project runs, demo runs), newest first.
+
+    Only folders that hold a run: named like one, with a readable report.json and a verdict. Anything else in the
+    runs folder (screenshots, a half-written run) is left on disk and not listed.
+    """
+    rows = [r for r in build_rows(out_dir) if RUN_NAME.fullmatch(r["name"]) and r["readable"] and r["verdict"] in VERDICTS]
     return [r for r in rows if not r.get("demo")], [r for r in rows if r.get("demo")]
 
 

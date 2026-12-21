@@ -1,40 +1,13 @@
-{% macro run_table(rows, caption, empty) -%}
-{% if rows %}
-<div class="table-wrap">
-<table class="dash-runs">
-  <caption>{{ caption }}</caption>
-  <thead><tr><th scope="col">Run</th><th scope="col">When</th><th scope="col">Live</th><th scope="col">Verdict</th><th scope="col">Findings</th></tr></thead>
-  <tbody>
-  {% for r in rows %}
-  <tr>
-    <th scope="row"><a class="mono" href="/runs/{{ r.name }}/overview">{{ r.name }}</a></th>
-    <td>{{ r.when if r.readable else "unreadable" }}</td>
-    <td class="url">{% if r.demo %}demo: {{ r.demo }}{% else %}{{ r.live }}{% endif %}</td>
-    <td><span class="verdict verdict-{{ r.verdict }}">{{ r.verdict if r.readable else "?" }}</span></td>
-    <td>{% if r.readable %}{{ r.total }}{% if r.counts %} ({{ r.counts }}){% endif %}{% endif %}</td>
-  </tr>
-  {% endfor %}
-  </tbody>
-</table>
-</div>
-{% else %}
-<p class="empty">{{ empty }}</p>
-{% endif %}
-{%- endmacro %}
-
-{# The compact list on New check: one line per run, verdict first. #}
-{% macro run_list(rows, empty) -%}
-{% if rows %}
+{# A list of runs, newest first. Each row says what was checked, what happened and when; all of it opens the run. #}
+{% macro run_list(rows) -%}
 <ol class="run-list">
   {% for r in rows %}
-  <li>
-    <span class="verdict verdict-{{ r.verdict }}">{{ r.verdict if r.readable else "?" }}</span>
-    <a class="mono" href="/runs/{{ r.name }}/overview">{{ r.name }}</a>
-    <span class="run-list-meta">{% if r.readable %}{{ r.total }} finding{{ "" if r.total == 1 else "s" }}{% if r.counts %} ({{ r.counts }}){% endif %}{% if r.live %} · <span class="url">{{ r.live }}</span>{% endif %}{% else %}no valid report.json{% endif %}</span>
+  <li class="run-row">
+    <p class="run-what"><a href="/runs/{{ r.name }}/overview">{{ r.checked }}</a>
+      {% if r.live_host %}<span class="run-where">on <span class="url">{{ r.live_host }}</span></span>{% endif %}</p>
+    <p class="run-result"><span class="verdict verdict-{{ r.verdict }}">{{ r.verdict }}</span> <span class="run-outcome">{{ r.result }}</span></p>
+    <p class="run-when">{{ r.minute }} <span class="run-id mono">{{ r.name }}</span></p>
   </li>
   {% endfor %}
 </ol>
-{% else %}
-<p class="empty">{{ empty }}</p>
-{% endif %}
 {%- endmacro %}
