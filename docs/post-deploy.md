@@ -9,7 +9,7 @@ A GitHub-hosted runner is a separate machine. `http://localhost:3000` on your la
 ## Use it
 
 1. Copy the file to `.github/workflows/post-deploy.yml` in your app's repository.
-2. Edit the two steps marked `EDIT`: the address your app listens on, and the commands that install and start it. The example starts `python -m http.server` as a stand-in so it has something to run; it is not your app.
+2. Edit the two steps marked `EDIT`: the address your app listens on, and the commands that install and start it. The startup step is named `PLACEHOLDER (EDIT)`: it starts `python -m http.server` as a stand-in so the file has something to run; it is not your app.
 3. Start it by hand: Actions, "post-deploy check", Run workflow, and give the deployed base URL and one route (default `/`).
 
 It starts with `workflow_dispatch` only. It does not deploy anything, has no hook for any hosting provider, and uses no secrets. To run it after a deploy, call it from your own deploy system once the deploy is confirmed successful (for example with the GitHub API's workflow dispatch endpoint). I have not tested any provider's hook, so the example does not include one.
@@ -32,4 +32,4 @@ The step saves stdout to `ci-out/summary.json` with a redirect and then ends wit
 
 `tests/test_postdeploy_workflow.py` parses the example with PyYAML (the trigger, the exit-code handling, the single uploaded path) and runs the compare step's own shell code, with the runner's `bash -eo pipefail` flags, against local fixture servers: a pass exits 0, a live 500 exits 1, a closed live port exits 2, and invalid input exits 2. In each case the summary file exists and the step's exit code is the check's.
 
-Not tested: a real run on GitHub, `actions/upload-artifact` itself, installing LocalHostage with `pip install git+...` in a runner, and starting a real app. The action versions (`checkout@v7`, `setup-python@v7`, `upload-artifact@v7`) are the ones this repository's own workflows already use; I did not check them against the Marketplace for this task. The pending acceptance item is a real post-deploy trial on an owned app.
+The install step is pinned to commit `8648a91` (full SHA in the file), which has `check --ci` and its handling of bad options. Not tested: a real run on GitHub, `actions/upload-artifact` itself, installing LocalHostage with `pip install git+...` in a runner, and starting a real app. The action versions (`checkout@v7`, `setup-python@v7`, `upload-artifact@v7`) are the ones this repository's own workflows already use; I did not check them against the Marketplace for this task. The pending acceptance item is a real post-deploy trial on an owned app.

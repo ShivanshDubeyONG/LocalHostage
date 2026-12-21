@@ -35,12 +35,14 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install LocalHostage
-        # Not on PyPI. This installs from the GitHub repository; pin a commit if you want it stable.
+        # Not on PyPI. Pinned to the exact commit whose check --ci was tested; change it only on purpose.
         run: |
-          python -m pip install "git+https://github.com/ShivanshDubeyONG/LocalHostage"
+          python -m pip install "git+https://github.com/ShivanshDubeyONG/LocalHostage@8648a917ef595d77c2ea447f07b6fc8dfdaf584f"
           python -m playwright install --with-deps chromium
-      - name: Start the baseline app inside the runner
-        # EDIT: install and start YOUR app on LOCAL_URL in the background, then wait for it.
+      - name: "PLACEHOLDER (EDIT): start your app inside the runner"
+        # PLACEHOLDER. This serves the checked-out files with python's http.server only so the file runs
+        # as-is; it is not your app. EDIT: install and start YOUR app on LOCAL_URL in the background,
+        # then wait for it.
         run: |
           python -m pip install -r requirements.txt
           nohup python -m http.server 8000 --bind 127.0.0.1 > app.log 2>&1 &

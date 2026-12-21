@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -59,6 +60,14 @@ def test_only_the_summary_json_is_uploaded() -> None:
     assert step["if"] == "always()"
     assert step["with"]["path"] == "ci-out/summary.json"
     assert steps()[-1] == step
+
+
+def test_install_is_pinned_to_one_commit_and_startup_is_a_placeholder() -> None:
+    run = step_named("Install LocalHostage")["run"]
+    assert re.search(r"git\+https://github\.com/ShivanshDubeyONG/LocalHostage@[0-9a-f]{40}\"", run), run
+    startup = next(s for s in steps() if "start your app" in s.get("name", ""))
+    assert startup["name"].startswith("PLACEHOLDER")
+    assert "# PLACEHOLDER. This serves the checked-out files" in EXAMPLE.read_text(encoding="utf-8")
 
 
 def test_no_provider_hook_or_secrets() -> None:
