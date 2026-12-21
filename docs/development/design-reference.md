@@ -1,4 +1,20 @@
-# Design reference for Phase 10
+# Design reference
+
+## Current look (after the frontend redesign that followed Phase 10)
+
+This section wins where it disagrees with the Phase 10 notes below, which are kept for history.
+
+- Paper is pale sage, ink and actions are deep green, olive is only for the drawn name. Green that means "verified"
+  has its own token (`--verified`). Rust means live differs or failed. Amber with a dashed edge means blocked or incomplete.
+- Local is always solid, live is always hollow: line, step marker and legend. The two lines run side by side and live
+  turns away only where a finding's evidence says so. On New check the same picture is an illustration and says so.
+- Headlines are a light system sans, labels are sentence case, mono is for URLs, ids and code. No side stripes, no cards
+  around every block, no uppercase labels.
+- The mark is a startled little terminal (`_brand.html.j2`). Its eyes follow the verdict in a run's header.
+- Motion explains a change once and stops: the lines draw, live eases away, the tab marker slides over. No bounce, no
+  scripts, and everything is in place at once under `prefers-reduced-motion: reduce`. Only a run in progress loops.
+
+## Phase 10 notes
 
 Phase 10 borrows the layout and graphic principles of the author's SecondLook frontend. The loop cannot read
 outside this repo, so this note records what those files do. It describes principles; do not copy SecondLook

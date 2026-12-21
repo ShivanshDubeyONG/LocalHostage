@@ -616,3 +616,18 @@ Problems: could not run `gh run view` (needs approval), so run 50813881935 is li
 Next-risk: none known; nothing was committed or published.
 
 GATE P10-T4: tests pass, ticked=True, denials=10, cost=0.41296010000000005
+
+## Frontend redesign, phase 1 (author's brief, not a PLAN.md task) — New Check — DONE
+Changed: dash/home.html.j2, dash/job.html.j2, new _artwork/_rail/_handoff templates (replace _plate), workbench.css, tokens in base.css (paper/olive/forest, --cobalt renamed --action, new --verified), new dashboard/progress.py, optional on_phase callback in pair.py and check_cmd.py, jobs.py, server.py, smoke asset list, README; tests updated, new tests/test_progress.py.
+Tests: whole suite, one pytest process per file, six at a time: 680 passed, 2 failed (both hard-coded the old paper colour). After updating that colour, tests/test_dashboard_pages_browser.py: 14 passed.
+Verified by: real comparison against slow local fixtures at 1440, 1280 and 390; form fields, button and artwork keep the same coordinates on the waiting page; looked at empty, filled, running, form-error and failed-run screenshots (kept outside the repo).
+Problems: the shared tokens recolour the other pages and report.html before their own redesign (phase 2). CLAUDE.md and design-reference.md still describe the P10 look. The installed-wheel smoke was not run; only its asset list was checked against src. Hallmark, Unslop and Hairline were not installed, so the audit was done from screenshots.
+Next-risk: the run pages still use the 76rem width and old headline style, so the step from the waiting page to the result is a visible change until phase 2.
+
+## Frontend redesign, phase 2 (author's brief, not a PLAN.md task) — whole dashboard and report — DONE
+Changed: New Check rebuilt around the drawn name and two lines (_artwork, home, job, workbench.css); new terminal mark and favicon (_brand); Overview now has one drawing instead of lanes + table + trace (_lanes, _overview, run_lanes.py; run_trace.py replaced by run_requests.py; _trace, _rail, _handoff removed); new run.css; base, dashboard, report and index styles; README, design-reference.md; tests and smoke asset list.
+Tests: one pytest process per file, six at a time, 55 files: 689 passed, 0 failed. Installed-wheel smoke in a clean venv: PASS. git diff --check: clean.
+Verified by: stepped through the hero animation frame by frame; looked at New Check and a failed Overview at 1440, 1280 and 390, plus pass, crash, blocked, incomplete and recovered runs, every tab, history, demos and report.html offline; one real fixture run by keyboard only, including the summary download.
+Problems: an earlier full run and the first smoke attempt hung at 03:11 when Windows reset its network interfaces; both passed when rerun. Switching tabs starts at the top of the page, because keeping the scroll position needs a script. Page transitions depend on browser support; others just load the page. Only Chromium was tested.
+Design audit: Hallmark's static linter still reports two rules on purpose: its stamp comment (no tool attribution here) and clipping sideways overflow on every page (it would hide real overflow from the tests). Unslop and Hairline were used as reading checklists.
+Next-risk: the Overview marker follows finding evidence only, so a new check without evidence links would mark the Page row.

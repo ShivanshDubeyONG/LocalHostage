@@ -25,11 +25,11 @@ from pathlib import Path
 ASSETS = [
     "templates/report.html.j2", "templates/index.html.j2", "templates/_brand.html.j2", "templates/_scope.html.j2",
     "templates/dash/base.html.j2", "templates/dash/run.html.j2", "templates/dash/home.html.j2",
-    "templates/dash/_overview.html.j2", "templates/dash/_trace.html.j2", "templates/dash/_requests.html.j2",
+    "templates/dash/_overview.html.j2", "templates/dash/_requests.html.j2",
     "templates/dash/_steps.html.j2", "templates/dash/_retest.html.j2", "templates/dash/_lanes.html.j2",
-    "templates/dash/_plate.html.j2", "templates/dash/history.html.j2", "templates/dash/demos.html.j2",
+    "templates/dash/_artwork.html.j2", "templates/dash/history.html.j2", "templates/dash/demos.html.j2",
     "startup_retry.py", "startup_recovery.py",
-    "static/base.css", "static/workbench.css", "static/report.css", "static/index.css", "static/dashboard.css", "demo_apps/demo.flow.yaml",
+    "static/base.css", "static/workbench.css", "static/report.css", "static/index.css", "static/dashboard.css", "static/run.css", "demo_apps/demo.flow.yaml",
 ]
 
 
