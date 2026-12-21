@@ -1,0 +1,23 @@
+{% if retest %}
+<section aria-labelledby="h-diff">
+  <h2 id="h-diff">Compared with <a class="mono" href="/runs/{{ retest.compared_to }}/overview">{{ retest.compared_to }}</a></h2>
+  <ul class="diff-summary">{% for group, items in retest.groups %}<li class="diff-chip diff-{{ group|replace(' ', '-') }}">{{ group|capitalize }} <strong>{{ items|length }}</strong></li>{% endfor %}</ul>
+  {% for group, items in retest.groups %}
+  <div class="diff-group diff-group-{{ group|replace(' ', '-') }}">
+    <h3>{{ group|capitalize }} ({{ items|length }})</h3>
+    {% if items %}<ul class="diff-list">{% for f in items %}<li><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> <span class="mono">{{ f.check_id }}</span> {{ f.title }}{% if f.reason %}<br><span class="hint">Why: {{ f.reason }}</span>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="empty">None.</p>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="panel" aria-labelledby="h-retest">
+  <h2 id="h-retest">Retest this run</h2>
+  <p>Runs the same targets, flow and timeout again{% if demo %} (starts the {{ demo }} demo again){% endif %} and compares the findings with this run: fixed, still present, new, and not verified when a fix could not be confirmed.</p>
+  <form method="post" action="/runs/{{ run_name }}/retest">
+    <input type="hidden" name="token" value="{{ token }}">
+    <button type="submit" class="primary">Retest {{ run_name }}</button>
+  </form>
+</section>
+{% if not retest %}<p class="empty retest-none">This run is not a retest of another run, so there is nothing to compare yet.</p>{% endif %}

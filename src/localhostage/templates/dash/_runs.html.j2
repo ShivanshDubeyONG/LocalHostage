@@ -7,7 +7,7 @@
   <tbody>
   {% for r in rows %}
   <tr>
-    <th scope="row"><a href="/runs/{{ r.name }}/overview">{{ r.name }}</a></th>
+    <th scope="row"><a class="mono" href="/runs/{{ r.name }}/overview">{{ r.name }}</a></th>
     <td>{{ r.when if r.readable else "unreadable" }}</td>
     <td class="url">{% if r.demo %}demo: {{ r.demo }}{% else %}{{ r.live }}{% endif %}</td>
     <td><span class="verdict verdict-{{ r.verdict }}">{{ r.verdict if r.readable else "?" }}</span></td>
@@ -17,6 +17,23 @@
   </tbody>
 </table>
 </div>
+{% else %}
+<p class="empty">{{ empty }}</p>
+{% endif %}
+{%- endmacro %}
+
+{# The compact list on New check: one line per run, verdict first. #}
+{% macro run_list(rows, empty) -%}
+{% if rows %}
+<ol class="run-list">
+  {% for r in rows %}
+  <li>
+    <span class="verdict verdict-{{ r.verdict }}">{{ r.verdict if r.readable else "?" }}</span>
+    <a class="mono" href="/runs/{{ r.name }}/overview">{{ r.name }}</a>
+    <span class="run-list-meta">{% if r.readable %}{{ r.total }} finding{{ "" if r.total == 1 else "s" }}{% if r.counts %} ({{ r.counts }}){% endif %}{% if r.live %} · <span class="url">{{ r.live }}</span>{% endif %}{% else %}no valid report.json{% endif %}</span>
+  </li>
+  {% endfor %}
+</ol>
 {% else %}
 <p class="empty">{{ empty }}</p>
 {% endif %}

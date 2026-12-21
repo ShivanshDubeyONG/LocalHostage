@@ -24,7 +24,7 @@
   </nav>
 </header>
 {% if running_job and not refresh %}
-<p class="busy" role="status">Running now: {{ running_job.label }}. <a href="/jobs/{{ running_job.id }}">Follow it</a></p>
+<p class="busy" role="status"><span class="busy-dot" aria-hidden="true"></span>Running now: {{ running_job.label }}. <a href="/jobs/{{ running_job.id }}">Follow it</a></p>
 {% endif %}
 <main id="main" tabindex="-1">
 {% block main %}{% endblock %}

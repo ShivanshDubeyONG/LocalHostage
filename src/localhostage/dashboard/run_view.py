@@ -7,6 +7,9 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+from localhostage.dashboard.run_trace import compare_rows, request_lanes, split_rows, step_lanes
+from localhostage.export_cmd import ExportError, build_export
+from localhostage.recovery import NOT_VERIFIED
 from localhostage.report_html import SIDES, load_side, request_rows, sorted_findings, variant_runs
 from localhostage.run_scope import browser_errors
 from localhostage.report_view import cited_by, headline, report_scope, nice_time, row_state
@@ -14,6 +17,8 @@ from localhostage.retest import RETEST_FILE
 from localhostage.runner import Run
 
 TABS = [("overview", "Overview"), ("requests", "Requests"), ("steps", "Steps & Console"), ("retest", "Retest")]
+# Retest groups, the ones that still need work first. Only the groups a retest.json has are shown.
+RETEST_ORDER = ["still present", "new", NOT_VERIFIED, "fixed"]
 
 
 def step_anchor(variant: str, side: str, index: int) -> str:
@@ -30,7 +35,9 @@ def _variants(report: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
         for i, row in enumerate(rows):
             row["state"], row["cited"] = row_state(row, refs)
             row["anchor"] = f"req-{name}-{i}"
-        variants.append({"name": name, "runs": runs, "rows": rows, "summary": {s: entry[s] for s in SIDES}})
+        look, matched = split_rows(rows)
+        variants.append({"name": name, "runs": runs, "rows": rows, "look": look, "matched": matched,
+                         "summary": {s: entry[s] for s in SIDES}})
     return variants
 
 
@@ -103,7 +110,9 @@ def _steps(variant: dict[str, Any], run_name: str) -> dict[str, Any]:
             "page_errors": run.page_errors if run else [],
             "shots": _shots(run, run_name, variant["name"], side),
         }
-    return {"name": variant["name"], "pairs": pairs, "sides": sides}
+    failed = [{"side": side, "step": s, "anchor": step_anchor(variant["name"], side, s.index)}
+              for side in SIDES if variant["runs"][side] for s in variant["runs"][side].steps if not s.ok]
+    return {"name": variant["name"], "pairs": pairs, "sides": sides, "failed": failed}
 
 
 def _retest(run_dir: Path) -> dict[str, Any] | None:
@@ -111,7 +120,31 @@ def _retest(run_dir: Path) -> dict[str, Any] | None:
         data = json.loads((run_dir / RETEST_FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return data if isinstance(data, dict) and isinstance(data.get("diff"), dict) else None
+    if not isinstance(data, dict) or not isinstance(data.get("diff"), dict):
+        return None
+    diff = data["diff"]
+    keys = [k for k in RETEST_ORDER if k in diff] + [k for k in diff if k not in RETEST_ORDER]
+    return {**data, "groups": [(k, diff[k] if isinstance(diff[k], list) else []) for k in keys]}
+
+
+def _summary_ok(report: dict[str, Any]) -> bool:
+    try:
+        build_export(report)
+    except ExportError:
+        return False
+    return True
+
+
+def _overview_trace(v: dict[str, Any], env: dict[str, Any], compared: bool) -> dict[str, Any]:
+    return {
+        "name": v["name"],
+        "steps": step_lanes(v["name"], v["runs"], step_anchor),
+        "requests": request_lanes(v["rows"]),
+        "total": len(v["rows"]),
+        "look": len(v["look"]),
+        "compare": compare_rows(env, v["runs"], compared),
+        "compared": compared,
+    }
 
 
 def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, Any]:
@@ -121,6 +154,8 @@ def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, An
     for f in findings:
         _evidence_links(f, anchors, variants)
     demo = report.get("demo") if isinstance(report.get("demo"), dict) else {}
+    environments = [{"name": v["name"], **{s: _first_goto(v["runs"][s]) for s in SIDES}} for v in variants]
+    steps = [_steps(v, run_dir.name) for v in variants]
     return {
         "tab": tab,
         "tabs": TABS,
@@ -134,10 +169,16 @@ def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, An
         "browser_errors": browser_errors(variant_runs(report, run_dir), (report.get("config") or {}).get("masks")),
         "created": nice_time(report.get("created", "")),
         "demo": demo.get("broken", ""),
-        "environments": [{"name": v["name"], **{s: _first_goto(v["runs"][s]) for s in SIDES}} for v in variants],
+        "environments": environments,
+        "traces": [_overview_trace(v, env, report.get("status") != "blocked") for v, env in zip(variants, environments)],
         "next_action": next_action(report, findings, run_dir.name),
         "variants": variants,
-        "steps": [_steps(v, run_dir.name) for v in variants],
+        "steps": steps,
         "step_anchor": step_anchor,
         "retest": _retest(run_dir),
+        "summary_ok": _summary_ok(report),
+        "tab_counts": {
+            "requests": sum(len(v["look"]) for v in variants),
+            "steps": sum(len(s["failed"]) for s in steps),
+        },
     }

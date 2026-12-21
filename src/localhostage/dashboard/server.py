@@ -17,7 +17,9 @@ from localhostage.config import ConfigError
 from localhostage.dashboard import pages
 from localhostage.dashboard.jobs import DONE, RUNNING, JobBusy, JobRunner, demo_work, quick_check_work, retest_work, saved_flow_work
 from localhostage.dashboard.run_view import TABS, run_context
+from localhostage.dashboard.summary import SUMMARY_PATH, summary_download
 from localhostage.demo import valid_name
+from localhostage.export_cmd import ExportError
 from localhostage.quick_check import DEFAULT_PATH, check_path
 from localhostage.runs import RunsError, list_run_dirs, load_report
 
@@ -71,9 +73,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     # responses
 
-    def _send(self, status: int, body: bytes, content_type: str = "text/html; charset=utf-8") -> None:
+    def _send(self, status: int, body: bytes, content_type: str = "text/html; charset=utf-8",
+              download: str = "") -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
+        if download:
+            self.send_header("Content-Disposition", f'attachment; filename="{download}"')
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Content-Security-Policy", CSP)
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -170,7 +175,16 @@ class DashboardHandler(BaseHTTPRequestHandler):
             except RunsError as e:
                 return self._error(500, str(e))
             return self._page("run", **run_context(report, run_dir, rest[0]))
+        if rest == [SUMMARY_PATH]:
+            return self._summary(run_dir)
         self._file(run_dir, rest)
+
+    def _summary(self, run_dir: Path) -> None:
+        try:
+            body, name = summary_download(run_dir)
+        except (RunsError, ExportError) as e:
+            return self._error(422, f"No shareable summary for this run: {e}")
+        self._send(200, body, "application/json; charset=utf-8", download=name)
 
     def _file(self, run_dir: Path, rest: list[str]) -> None:
         # only the standalone report and screenshots inside this run folder

@@ -1,0 +1,52 @@
+{% macro status_text(code) %}{% if code is none %}no answer{% else %}HTTP {{ code }}{% endif %}{% endmacro %}
+{% for v in steps %}
+<section aria-labelledby="h-steps-{{ loop.index }}">
+  <h2 id="h-steps-{{ loop.index }}">Steps and console{% if steps|length > 1 %}, variant {{ v.name }}{% endif %}</h2>
+
+  {% if v.failed %}
+  <div class="failed-steps">
+    <h3 class="group-h group-look">Failed steps ({{ v.failed|length }})</h3>
+    <ul>{% for f in v.failed %}<li><span class="side side-{{ f.side }}">{{ f.side }}</span> <a href="#{{ f.anchor }}">step {{ f.step.index + 1 }} ({{ f.step.kind }})</a> <code class="detail">{{ f.step.error }}</code></li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <h3 class="group-h{% if v.sides.local.console or v.sides.local.page_errors or v.sides.live.console or v.sides.live.page_errors %} group-look{% endif %}">Console and page errors</h3>
+  <div class="lanes-2">
+    {% for side in ["local", "live"] %}{% set d = v.sides[side] %}
+    <div class="lane-card lane-card-{{ side }}" id="console-{{ v.name }}-{{ side }}">
+      <h4><span class="lane-dot lane-dot-{{ side }}" aria-hidden="true"></span>{{ side|capitalize }} <span class="hint">{{ d.console|length + d.page_errors|length }} logged</span></h4>
+      {% if d.console or d.page_errors %}<ul class="console">
+        {% for e in d.page_errors %}<li><span class="mono con-kind">page error</span> <code class="detail">{{ e }}</code></li>{% endfor %}
+        {% for c in d.console %}<li><span class="mono con-kind">{{ c.type }}</span> <code class="detail">{{ c.text }}</code></li>{% endfor %}
+      </ul>{% else %}<p class="empty">None.</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <h3 class="group-h">Every step</h3>
+  <div class="table-wrap"><table class="lane-table step-table">
+    <thead><tr><th scope="col">#</th><th scope="col" class="cmp-local"><span class="lane-dot lane-dot-local" aria-hidden="true"></span>Local</th><th scope="col" class="cmp-live"><span class="lane-dot lane-dot-live" aria-hidden="true"></span>Live</th></tr></thead>
+    <tbody>{% for pair in v.pairs %}
+      <tr{% if (pair[0] and not pair[0].ok) or (pair[1] and not pair[1].ok) %} class="step-failed"{% endif %}>
+        <th scope="row">{{ loop.index }}</th>
+        {% for side, s in [("local", pair[0]), ("live", pair[1])] %}
+        <td id="{{ step_anchor(v.name, side, loop.index0 if s is none else s.index) }}">{% if s %}
+          <span class="{{ 'ok' if s.ok else 'bad' }}">{{ "ok" if s.ok else "failed" }}</span> <span class="mono">{{ s.kind }} {{ s.args.get("value") or s.args.get("selector") or "" }}</span>
+          {% if s.status is not none %}<br>{{ status_text(s.status) }} <span class="url">{{ s.final_url }}</span>{% endif %}
+          {% if s.error %}<br><code class="detail">{{ s.error }}</code>{% endif %}
+        {% else %}<span class="empty">not run</span>{% endif %}</td>
+        {% endfor %}
+      </tr>{% endfor %}
+    </tbody>
+  </table></div>
+
+  {% if v.sides.local.shots or v.sides.live.shots %}
+  <h3 class="group-h">Screenshots</h3>
+  <div class="lanes-2">
+    {% for side in ["local", "live"] %}
+    <div class="shots-col">{% for shot in v.sides[side].shots %}<figure class="shot"><a href="{{ shot.src }}"><img src="{{ shot.src }}" alt="{{ side }} screenshot: {{ shot.name }}" loading="lazy"></a><figcaption>{{ side }}: {{ shot.name }}</figcaption></figure>{% else %}<p class="empty">No {{ side }} screenshots.</p>{% endfor %}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endfor %}

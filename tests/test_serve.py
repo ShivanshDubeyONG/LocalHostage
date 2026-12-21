@@ -88,6 +88,10 @@ def test_dashboard_opens_in_chromium_without_errors_and_links_resolve(tmp_path: 
                 page.goto(f"{base}{start_page}")
                 hrefs |= set(page.eval_on_selector_all("a", "els => els.map(e => e.href.split('#')[0])"))
             for href in sorted(hrefs):
+                if href.endswith("/summary.json"):  # a download, not a page
+                    answer = page.request.get(href)
+                    assert answer.status == 200 and "attachment" in answer.headers["content-disposition"], href
+                    continue
                 assert page.goto(href).status == 200, href
             browser.close()
     finally:

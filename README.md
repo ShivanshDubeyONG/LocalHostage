@@ -79,14 +79,19 @@ Exit code 0 means no high or medium difference, 1 means a difference, 2 means th
 
 `localhostage serve` starts a small web app on http://127.0.0.1:8000/ that uses the same engine as the CLI:
 
-- **New check**: localhost URL, live URL and route fields and a Run comparison button (a Quick Check), plus the saved flows it finds next to where you started it (`localhostage.yaml` and `localhostage.<name>.yaml`), each with a Run button.
+- **New check**: Local URL, Live URL, Route and Run comparison at the top (a Quick Check, with a timeout field). Below it, your recent project runs (verdict first) and the saved flows it finds next to where you started it (`localhostage.yaml` and `localhostage.<name>.yaml`), each with a Run button. Demo apps are only linked from here.
 - **History**: your project runs and the demo runs in separate tables, with the latest project run linked at the top.
 - **Demo gallery**: the built-in demo apps, each with a Run button. Demo runs never mix with your own runs in History.
-- **A run**: tabs for Overview (verdict, what the run covered, the strongest difference, both environments side by side, browser errors and the next thing to do), Requests (local and live in two columns, flagged rows highlighted), Steps & Console (each step on both sides, console and page errors, screenshots) and Retest (rerun it and see what was fixed, not verified, still present or new). Evidence in a finding links to its request or step.
+- **A run**: the verdict and what the run covered come first. A blocked or incomplete run has a striped amber header and says "Not a pass" with the reason, so it never looks like a pass or a fail. Then four tabs, each a real link: Overview (the strongest difference with its evidence, a compact local/live table that marks the rows where live differs, a trace of both sides' steps and requests from `run.json`, the next action, browser errors and every finding), Requests (rows that need a look first: cited by a finding, failed on either side, or made on one side only; then the requests that matched), Steps & Console (failed steps and console/page errors first, then every step on both sides, then screenshots) and Retest (rerun it and see what is still present, new, not verified or fixed). The active tab is marked, and a tab shows how many items need a look. Evidence in a finding, and the orange marks in the trace, link to the request row or step.
 
-While a run is going, its page reloads every 2 seconds and then opens the result. A blocked or incomplete run shows that state and its reason, never a pass. Each run still writes the standalone `report.html`, which is one file with inlined CSS and no network requests; the dashboard links to it.
+While a run is going, its page reloads every 2 seconds and then opens the result. Each run still writes the standalone `report.html`, which is one file with inlined CSS and no network requests.
 
-What it will and will not do: it listens on 127.0.0.1 only, refuses requests whose Host header is not 127.0.0.1 or localhost on its port, and refuses any form post without its own Origin and a per-start token. The only actions are Quick Check, run a listed saved flow, run a named demo and retest a listed run; inputs are validated the same way as on the CLI, saved flows are picked by their place in the list (no file paths from the browser) and only `report.html` and screenshots are served from a run folder. The pages have no scripts.
+Each finished run has two outputs on its page:
+
+- **Download shareable summary**: `localhostage-summary-<run>.json`, the same allowlisted JSON as `localhostage export` (verdict, coverage counts, check states, check ids, severities, HTTP statuses and per-side counts). No URLs, page text, headers, cookies, file names or variant names. A run whose report has no known verdict gets no download.
+- **Full report** (marked private evidence): the standalone `report.html`, with your URLs, page text, requests and screenshots. Keep it on your machine.
+
+What it will and will not do: it listens on 127.0.0.1 only, refuses requests whose Host header is not 127.0.0.1 or localhost on its port, and refuses any form post without its own Origin and a per-start token. The only actions are Quick Check, run a listed saved flow, run a named demo and retest a listed run; inputs are validated the same way as on the CLI, saved flows are picked by their place in the list (no file paths from the browser), and from a run folder it serves only `report.html`, screenshots and the summary it builds from `report.json` (never `report.json`, `run.json`, `replay.json` or `retest.json` themselves). The pages have no scripts.
 
 ## Demo gallery (built-in fixture apps)
 

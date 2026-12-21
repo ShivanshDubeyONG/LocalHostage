@@ -77,7 +77,8 @@ def test_quick_check_from_the_form_then_follow_the_finding_and_retest(env: dict)
     strongest = page.inner_text(".strongest")
     assert "document_http_error" in strongest and "HTTP 500" in strongest
     assert "read the live server log" in page.inner_text(".next")
-    assert "HTTP 200" in page.inner_text(".lane-card-local") and "HTTP 500" in page.inner_text(".lane-card-live")
+    assert page.inner_text("tr.cmp-status td.cmp-local") == "HTTP 200"
+    assert page.inner_text("tr.cmp-status td.cmp-live").startswith("HTTP 500")
 
     page.click("text=Go to step 1 on live")
     assert "/steps#step-default-live-0" in page.url
@@ -106,6 +107,7 @@ def test_unreachable_local_shows_blocked_not_pass(env: dict) -> None:
     s.close()
     run_form(page, env["dash"], dead, env["live"])
     assert page.inner_text(".verdict-line .verdict").lower() == "blocked"
+    assert "Not a pass" in page.inner_text(".not-pass")
     assert "Comparison blocked" in page.inner_text("h1")
     assert "Could not open the local URL" in page.inner_text(".run-problems")
     page.goto(f"{env['dash']}/history")
@@ -137,7 +139,60 @@ def test_narrow_screen_has_no_sideways_scroll(env: dict) -> None:
     page: Page = env["page"]
     page.set_viewport_size({"width": 360, "height": 740})
     run_form(page, env["dash"], env["local"], env["live"])
-    for path in ("/", "/history", "/demos", page.url, page.url.replace("overview", "steps")):
+    run = page.url
+    for path in ("/", "/history", "/demos", run, *(run.replace("overview", t) for t in ("requests", "steps", "retest"))):
         page.goto(path if path.startswith("http") else f"{env['dash']}{path}")
         wide = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         assert wide <= 1, f"{path} scrolls sideways by {wide}px"
+
+
+def test_new_check_form_and_button_are_above_the_fold(env: dict) -> None:
+    page: Page = env["page"]
+    for width, height in ((1280, 720), (390, 844)):
+        page.set_viewport_size({"width": width, "height": height})
+        page.goto(f"{env['dash']}/")
+        for selector in ("#local", "#live", "#path", "button:has-text('Run comparison')"):
+            box = page.locator(selector).bounding_box()
+            assert box and box["y"] + box["height"] <= height, f"{selector} is below the fold at {width}x{height}"
+
+
+def test_incomplete_saved_flow_is_marked_not_a_pass(env: dict, tmp_path: Path) -> None:
+    # labelled fixture: a saved flow whose selector exists on neither side, so the flow itself is wrong
+    (tmp_path / "broken.flow.yaml").write_text(
+        "name: fixture flow with a wrong selector\nsteps:\n  - goto: /search\n  - wait_for: '#no-such-element'\n", encoding="utf-8")
+    (tmp_path / "localhostage.yaml").write_text(
+        f"local_url: {env['local']}\nlive_url: {env['local']}\nflow: broken.flow.yaml\n", encoding="utf-8")
+    page: Page = env["page"]
+    page.goto(f"{env['dash']}/")
+    page.fill("#timeout-0", "2")
+    page.click("button:has-text('Run localhostage.yaml')")
+    page.wait_for_url("**/overview", timeout=60_000)
+    assert page.inner_text(".verdict-line .verdict").lower() == "incomplete"
+    assert "part of the flow was not compared" in page.inner_text(".not-pass")
+    assert "run-state-incomplete" in page.get_attribute(".run-head", "class")
+    assert page.locator(".trace-live .tstep-failed a").count() == 1
+
+
+def test_tabs_by_keyboard_deep_links_and_the_summary_download(env: dict) -> None:
+    page: Page = env["page"]
+    run_form(page, env["dash"], env["local"], env["live"])
+    overview = page.url
+    page.focus("nav.tabs a[aria-current='page']")
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    page.wait_for_url("**/requests")
+    assert page.get_attribute("nav.tabs a[aria-current='page']", "href").endswith("/requests")
+    active = page.eval_on_selector("nav.tabs a[aria-current='page']", "e => getComputedStyle(e).borderTopColor")
+    other = page.eval_on_selector("nav.tabs a:not([aria-current])", "e => getComputedStyle(e).borderTopColor")
+    assert active != other  # the active tab is marked by more than its text weight
+    row = page.get_attribute("table.req-table tbody tr", "id")
+    page.goto(f"{overview.replace('overview', 'requests')}#{row}")
+    assert page.evaluate("document.querySelector(':target').id") == row
+    page.goto(overview)
+    with page.expect_download() as info:
+        page.click("text=Download shareable summary")
+    download = info.value
+    assert download.suggested_filename.startswith("localhostage-summary-")
+    text = Path(download.path()).read_text(encoding="utf-8")
+    assert '"verdict": "fail"' in text and env["live"] not in text and "/search" not in text
+    assert env["errors"] == []

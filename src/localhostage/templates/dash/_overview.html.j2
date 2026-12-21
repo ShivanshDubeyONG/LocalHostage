@@ -1,0 +1,63 @@
+{% from "_scope.html.j2" import errors_block %}
+{% if report.problems %}
+<div class="run-problems" role="alert"><p class="run-problems-title">Why this run is {{ run_state }}</p>
+  <ul>{% for p in report.problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<section class="panel strongest strongest-{{ strongest.severity if strongest else 'none' }}" aria-labelledby="h-strongest">
+  <h2 id="h-strongest">Strongest difference</h2>
+  {% if strongest %}
+  <p class="strongest-id"><span class="badge sev-{{ strongest.severity }}">{{ strongest.severity }}</span> <span class="mono">{{ strongest.check_id }}</span></p>
+  <p class="finding-title">{{ strongest.title }}</p>
+  <p>{{ strongest.summary }}</p>
+  {% if strongest.evidence %}<ul class="evidence-list">{% for e in strongest.evidence[:3] %}
+    <li><span class="side side-{{ e.side }}">{{ e.side }}</span> <code class="detail">{{ e.detail }}</code>{% if e.link %} <a href="{{ e.link }}">Go to {{ e.link_text }}</a>{% endif %}</li>
+  {% endfor %}</ul>{% endif %}
+  {% elif run_state == "complete" %}<p>None. The checks found no difference in what this run covered.</p>
+  {% else %}<p>Nothing was compared far enough to name one.</p>{% endif %}
+</section>
+
+{% for t in traces %}
+<section class="compare-block" aria-labelledby="h-compare-{{ loop.index }}">
+  <h2 id="h-compare-{{ loop.index }}">Local and live{% if traces|length > 1 %} <span class="hint">variant {{ t.name }}</span>{% endif %}</h2>
+  <div class="compare-grid">
+    {% if t.compare %}
+    <div class="table-wrap"><table class="compare">
+      {% if not t.compared %}<caption>Not compared: one side could not be opened, so no row is marked as a difference.</caption>{% endif %}
+      <thead><tr><th scope="col"><span class="vh">What</span></th><th scope="col" class="cmp-local"><span class="lane-dot lane-dot-local" aria-hidden="true"></span>Local</th><th scope="col" class="cmp-live"><span class="lane-dot lane-dot-live" aria-hidden="true"></span>Live</th></tr></thead>
+      <tbody>{% for r in t.compare %}
+        <tr class="cmp-{{ r.key }}{% if r.differs %} differs{% endif %}">
+          <th scope="row">{{ r.label }}</th><td class="cmp-local">{{ r.local }}</td><td class="cmp-live">{{ r.live }}{% if r.differs %} <span class="diff-mark">differs</span>{% endif %}</td>
+        </tr>{% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<p class="empty">A run.json is missing for one side, so there is nothing to compare here.</p>{% endif %}
+    {% include "dash/_trace.html.j2" %}
+  </div>
+</section>
+{% endfor %}
+
+<section class="panel next-panel" aria-labelledby="h-next">
+  <h2 id="h-next">Next action</h2>
+  <p class="next">{{ next_action }}</p>
+</section>
+
+{{ errors_block(browser_errors, "steps#console-") }}
+{% if report.checks %}
+<section aria-labelledby="h-checks"><h2 id="h-checks">What ran</h2>
+  <ul class="checks">{% for c in report.checks %}<li><span class="check-state check-{{ c.state }}">{{ c.state }}</span> {{ c.name }}: {{ c.detail }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+<section aria-labelledby="h-findings">
+  <h2 id="h-findings">Findings ({{ findings|length }})</h2>
+  {% for f in findings %}
+  <article class="finding finding-{{ f.severity }}" id="finding-{{ loop.index }}">
+    <h3><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> {{ f.title }} <span class="mono check-id">{{ f.check_id }}</span></h3>
+    <p>{{ f.summary }}</p>
+    {% if f.evidence %}<ul class="evidence-list">{% for e in f.evidence %}
+      <li><span class="side side-{{ e.side }}">{{ e.side }}</span> <code class="detail">{{ e.detail }}</code>{% if e.link %} <a href="{{ e.link }}">Go to {{ e.link_text }}</a>{% endif %}</li>
+    {% endfor %}</ul>{% endif %}
+    {% if f.suggested_fix %}<p class="fix"><strong>Try:</strong> {{ f.suggested_fix }}</p>{% endif %}
+  </article>
+  {% else %}<p class="empty">No findings.</p>{% endfor %}
+</section>
