@@ -197,7 +197,7 @@ With `--ci`, stdout is exactly one JSON object and nothing else; messages go to 
 | 1 | a high or medium finding |
 | 2 | a side could not be opened, the run is incomplete, or the input or config is invalid |
 
-Invalid input still prints a JSON object (`verdict` `blocked`, an `error` code) and exits 2. The shell must keep that exit code: redirect with `>`, do not pipe into `tee` without `pipefail`.
+Invalid input, including a bad option such as `--timeout abc` or an unknown flag, still prints one JSON object (`verdict` `blocked`, `error` `invalid_input`) and exits 2. The message on stderr is fixed text and does not repeat what you typed; run the same command without `--ci` to see argparse's usual error. The shell must keep that exit code: redirect with `>`, do not pipe into `tee` without `pipefail`.
 
 The JSON summary is the shareable part: it is built from an allowlist of fields and has no URLs, page text, headers, cookies or request bodies. The run folder (`report.html`, `report.json`, screenshots, captured requests) is private evidence from your own app. Keep it local and do not upload it. `export` makes the same summary from an existing run folder.
 

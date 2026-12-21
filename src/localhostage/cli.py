@@ -1,8 +1,10 @@
 import argparse
+import contextlib
+import io
 import sys
 
 from localhostage import __version__
-from localhostage.check_cmd import DEFAULT_TIMEOUT_S, run_check
+from localhostage.check_cmd import DEFAULT_TIMEOUT_S, ci_invalid, run_check
 from localhostage.demo import DEFAULT_BROKEN, run_demo
 from localhostage.config import ConfigError, load_config
 from localhostage.export_cmd import run_export
@@ -109,7 +111,6 @@ def run_scan(config_path: str, timeout_s: float = DEFAULT_TIMEOUT_S) -> int:
 
 def _usage_error(message: str, ci: bool = False) -> int:
     if ci:
-        from localhostage.check_cmd import ci_invalid
         return ci_invalid("invalid_input", "the options are not valid. Run without --ci to see why.")
     print(f"error: {message}", file=sys.stderr)
     return 2
@@ -129,9 +130,32 @@ def _check(args: argparse.Namespace) -> int:
     return run_check(args.config or DEFAULT_CONFIG, args.out, args.timeout, args.ci)
 
 
+def _ci_requested(argv: list[str]) -> bool:
+    # read before argparse runs, so a bad option can still be answered in JSON
+    command = next((a for a in argv if not a.startswith("-")), None)
+    return command == "check" and "--ci" in argv
+
+
+def _parse_for_ci(parser: argparse.ArgumentParser, argv: list[str]) -> argparse.Namespace | None:
+    """Parse with argparse's own error text hidden: it repeats the bad value, which can be a URL or a token."""
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            return parser.parse_args(argv)
+    except SystemExit as e:
+        if e.code == 0:  # --help printed to stdout, as usual
+            raise
+        return None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    args = parser.parse_args(argv)
+    argv = sys.argv[1:] if argv is None else argv
+    if _ci_requested(argv):
+        args = _parse_for_ci(parser, argv)
+        if args is None:
+            return ci_invalid("invalid_input", "the command-line options are not valid. Run without --ci to see why.")
+    else:
+        args = parser.parse_args(argv)
     if args.command == "scan":
         return run_scan(args.config, args.timeout)
     if args.command == "check":

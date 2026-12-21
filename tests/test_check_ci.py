@@ -163,6 +163,34 @@ def test_invalid_input_exits_2_with_json_and_no_echo(tmp_path: Path) -> None:
     no_secrets(proc)
 
 
+@pytest.mark.parametrize("bad", [
+    ["--timeout", "SECRET-query-token"],
+    ["--timeout", "-1"],
+    ["--bogus", "SECRET-header-token"],
+    ["SECRET-page-text"],
+    ["--local"],
+])
+def test_bad_options_exit_2_with_one_json_object_and_no_echo(tmp_path: Path, bad: list[str]) -> None:
+    proc, data = run_ci(tmp_path, *bad)
+    assert proc.returncode == 2
+    assert data == {"schema_version": 1, "verdict": "blocked", "error": "invalid_input", "exit_code": 2}
+    assert "usage:" not in proc.stderr and "SECRET" not in proc.stderr
+    no_secrets(proc)
+
+
+def test_bad_options_without_ci_still_get_argparse_errors(tmp_path: Path) -> None:
+    proc = subprocess.run([sys.executable, "-m", "localhostage", "check", "--timeout", "abc"],
+                          capture_output=True, text=True, timeout=60, cwd=tmp_path)
+    assert proc.returncode == 2 and proc.stdout == ""
+    assert "usage: localhostage check" in proc.stderr and "'abc' is not a number of seconds" in proc.stderr
+
+
+def test_help_with_ci_still_prints_help(tmp_path: Path) -> None:
+    proc = subprocess.run([sys.executable, "-m", "localhostage", "check", "--ci", "--help"],
+                          capture_output=True, text=True, timeout=60, cwd=tmp_path)
+    assert proc.returncode == 0 and "--ci" in proc.stdout
+
+
 def test_missing_config_exits_2_with_json(tmp_path: Path) -> None:
     proc, data = run_ci(tmp_path, "--config", str(tmp_path / "SECRET-page-text.yaml"))
     assert proc.returncode == 2 and data["error"] == "invalid_config"
