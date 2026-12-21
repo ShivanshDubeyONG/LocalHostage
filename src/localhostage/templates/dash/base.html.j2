@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {% if refresh %}<meta http-equiv="refresh" content="2">{% endif %}
+<meta name="description" content="{% block description %}LocalHostage dashboard, served on this machine only.{% endblock %}">
 <title>{% block title %}{% endblock %} - LocalHostage</title>
 {{ favicon() }}
 <style>
@@ -18,7 +19,7 @@
   <nav class="dash-nav" aria-label="Main">
     <ul>
       {% for href, key, label in [("/", "new", "New check"), ("/history", "history", "History"), ("/demos", "demos", "Demo gallery")] %}
-      <li><a href="{{ href }}"{% if section == key %} aria-current="page"{% endif %}>{{ label }}</a></li>
+      <li><a href="{{ href }}"{% if section == key %} aria-current="page"{% endif %}>{{ label }}</a>{% if section == key %}<span class="nav-mark" aria-hidden="true"></span>{% endif %}</li>
       {% endfor %}
     </ul>
   </nav>

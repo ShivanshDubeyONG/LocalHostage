@@ -59,8 +59,12 @@ def demo_choices() -> list[dict[str, str]]:
     return [{"name": n, "note": DEMO_NOTES.get(n, ""), "check": BROKEN.get(n, "")} for n in [NONE, *BROKEN]]
 
 
+# extra styles per page; the form and the page that waits for its result share one layout
+SHEETS = {"home": "workbench.css", "job": "workbench.css", "run": "run.css"}
+
+
 def render(template: str, **context: Any) -> str:
     css = page_css("dashboard")
-    if template == "home":  # only New check has the workbench look so far
-        css += "\n" + (PACKAGE_DIR / "static" / "workbench.css").read_text(encoding="utf-8")
+    if template in SHEETS:
+        css += "\n" + (PACKAGE_DIR / "static" / SHEETS[template]).read_text(encoding="utf-8")
     return _ENV.get_template(f"dash/{template}.html.j2").render(css=css, version=__version__, **context)
