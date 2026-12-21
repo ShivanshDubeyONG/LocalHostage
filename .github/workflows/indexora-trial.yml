@@ -23,7 +23,7 @@ jobs:
         shell: bash
     env:
       LOCALHOSTAGE_REV: 12c1e863994422374a01bcd690586a1a9eebb283
-      INDEXORA_REV: 2b9541c7293d174bd39db0562a841c91d626ba4a
+      INDEXORA_REV: f905606df943766269669251d5c73ff8df300622
       BASELINE_PORT: "10000"
       LIVE_URL: https://indexora.onrender.com
     steps:
