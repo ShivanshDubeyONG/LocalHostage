@@ -17,7 +17,7 @@ import sys
 import sysconfig
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from importlib import resources
+from importlib import metadata, resources
 from pathlib import Path
 
 ASSETS = [
@@ -45,6 +45,17 @@ def check_install() -> None:
     if missing:
         fail(f"package files missing from the installed wheel: {missing}")
     print(f"ok: {len(ASSETS)} templates, stylesheets and demo files are installed")
+    check_license()
+
+
+def check_license() -> None:
+    dist = metadata.distribution("localhostage")
+    files = [f for f in dist.files or [] if f.name == "LICENSE"]
+    if not files or "MIT License" not in files[0].read_text(encoding="utf-8"):
+        fail("the MIT LICENSE file is not in the installed wheel's metadata folder")
+    if dist.metadata.get("License-Expression") != "MIT":
+        fail(f"wheel metadata License-Expression is {dist.metadata.get('License-Expression')!r}, expected 'MIT'")
+    print(f"ok: LICENSE installed at {files[0]} (License-Expression: MIT)")
 
 
 def cli(*args: str, expect: int) -> str:

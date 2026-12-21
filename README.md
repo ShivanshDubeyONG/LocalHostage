@@ -1,5 +1,8 @@
 # LocalHostage
 
+[![tests](https://github.com/ShivanshDubeyONG/LocalHostage/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ShivanshDubeyONG/LocalHostage/actions/workflows/tests.yml)
+[![wheel smoke test](https://github.com/ShivanshDubeyONG/LocalHostage/actions/workflows/wheel-smoke.yml/badge.svg?branch=main)](https://github.com/ShivanshDubeyONG/LocalHostage/actions/workflows/wheel-smoke.yml)
+
 LocalHostage runs the same browser flow against your localhost app and your deployed app and reports where the deployed one behaves differently, with the evidence: failing requests, response bodies, page statuses and screenshots.
 
 The usual case it targets: the app works on localhost, but after deploying the frontend calls the wrong API host, a bundle still contains a localhost URL, a page or request returns 500 or is blocked by CORS, or the live app ignores the user's input.
@@ -301,4 +304,8 @@ I wrote these apps myself, after writing the checks, so this is a regression sui
 
 LocalHostage was first built task by task by a scripted loop (`run_loop.py`). The spec, the task list, the per-task reports and the loop's setup notes are in [`docs/development/`](docs/development/). They are kept as a record, not as current documentation.
 
-Before a release I go through [`docs/release-checklist.md`](docs/release-checklist.md). The repo has no LICENSE file yet; until one is added, the default copyright rules apply.
+Before a release I go through [`docs/release-checklist.md`](docs/release-checklist.md).
+
+## License
+
+MIT, see [LICENSE](LICENSE). The license file is included in the built wheel.
