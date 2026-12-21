@@ -522,3 +522,12 @@ Problems: no real incomplete or legacy report was produced; those tests use hand
 Next-risk: P8-T2 should reuse build_export for `check --ci`; it takes a report dict, so build_report output works directly.
 
 GATE P8-T1: tests pass, ticked=True, denials=5, cost=0.5298059
+
+## P8-T2 — Add CI output to a real check — DONE
+Changed: check_cmd.py (ci_invalid, print_ci, ci flag), quick_check.py, cli.py (--ci), new tests/test_check_ci.py.
+Tests: python -m pytest -q: 556 passed in 586.75s (tests/test_check_ci.py: 10 tests, 8 browser)
+Verified by: ran check --ci as a subprocess on Quick Check and a saved flow: pass (0), http_500 gallery app (1), closed live port (2, blocked), saved assertion redirected to a generic 200 page (1), same assertion failing on both sides (2, incomplete), bad input or config (2). stdout parsed with json.loads; planted secrets in query, headers, cookies and page text absent from stdout and stderr.
+Problems: for the redirect case the reported finding is redirect_differs, not flow_step_failed (step failures are skipped when a serious finding exists); the test accepts either and checks live ok is false. Invalid input prints fixed messages in --ci, not the real error, to avoid echoing URLs. JSON gets an extra exit_code field.
+Next-risk: P8-T3 must keep the exit code when uploading; the full suite now takes about 10 minutes.
+
+GATE P8-T2: tests pass, ticked=True, denials=1, cost=0.4419743

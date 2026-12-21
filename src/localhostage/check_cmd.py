@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 from dataclasses import replace
 from datetime import datetime
@@ -12,6 +13,7 @@ from playwright.sync_api import Error as PlaywrightError
 from localhostage.checks import run_checks
 from localhostage.config import Config, ConfigError, load_config
 from localhostage.document_status import document_findings
+from localhostage.export_cmd import build_export
 from localhostage.flow import Flow, FlowError, load_flow
 from localhostage.format_text import format_findings
 from localhostage.models import Finding, sort_findings
@@ -118,6 +120,23 @@ def print_result(findings: list[Finding], report: dict[str, Any], report_path: P
     print(f"HTML report: {report_path.with_name(HTML_FILE)}")
 
 
+def ci_invalid(code: str, message: str) -> int:
+    """--ci for a run that never started. The message is fixed text: the real error can contain URLs or paths."""
+    print(json.dumps({"schema_version": 1, "verdict": "blocked", "error": code, "exit_code": 2}))
+    print(f"localhostage: {message}", file=sys.stderr)
+    return 2
+
+
+def print_ci(report: dict[str, Any], findings: list[Finding]) -> int:
+    """One JSON object on stdout, from the same allowlist as `export`. No raw evidence."""
+    code = exit_code(report, findings)
+    print(json.dumps({**build_export(report), "exit_code": code}))
+    if code == 2:
+        print(f"localhostage: the run was {report.get('status')}. Open the private report in the run folder for details.",
+              file=sys.stderr)
+    return code
+
+
 def run_config(
     cfg: Config,
     out_dir: str,
@@ -126,6 +145,7 @@ def run_config(
     demo: str | None = None,
     flow: Flow | None = None,
     quick_path: str | None = None,
+    ci: bool = False,
 ) -> int:
     """Run the full check for a loaded config; shared by `check`, Quick Check and `demo`."""
     try:
@@ -133,21 +153,30 @@ def run_config(
         write_html_report(report, report_path.parent)
         write_index(report_path.parent.parent)
     except (FlowError, CheckError, OSError) as e:
+        if ci:
+            return ci_invalid("invalid_run", "the flow or the run folder could not be used. Run without --ci to see why.")
         print(f"error: {e}", file=sys.stderr)
         return 2
     except PlaywrightError as e:
+        if ci:
+            return ci_invalid("browser_failed", "the browser failed. Run `playwright install chromium` and try again.")
         # not a page problem: the browser itself could not start
         first = (str(e).strip().splitlines() or ["browser error"])[0]
         print(f"error: The browser failed ({first}). Run `playwright install chromium` and try again.", file=sys.stderr)
         return 2
+    if ci:
+        return print_ci(report, findings)
     print_result(findings, report, report_path)
     return exit_code(report, findings)
 
 
-def run_check(config_path: str, out_dir: str = DEFAULT_OUT_DIR, timeout_s: float = DEFAULT_TIMEOUT_S) -> int:
+def run_check(config_path: str, out_dir: str = DEFAULT_OUT_DIR, timeout_s: float = DEFAULT_TIMEOUT_S,
+              ci: bool = False) -> int:
     try:
         cfg = load_config(config_path)
     except ConfigError as e:
+        if ci:
+            return ci_invalid("invalid_config", "the config file could not be used. Run without --ci to see why.")
         print(f"error: {e}", file=sys.stderr)
         return 2
-    return run_config(cfg, out_dir, config_path, timeout_s)
+    return run_config(cfg, out_dir, config_path, timeout_s, ci=ci)

@@ -122,7 +122,7 @@ Generated runs, exports, wheels and smoke-test venvs go under runs/, build/, dis
 - [x] P8-T1 — Export a shareable run summary
   - Add `localhostage export RUN_DIR --format json`. Build the versioned JSON from an allowlist: verdict, numeric coverage, known check IDs and severities, check execution states, and typed HTTP statuses or error counts where available. Preserve blocked and incomplete verdicts. Exclude arbitrary text, URLs, headers, inputs, bodies, console messages, paths, request IDs, screenshots, and replay data. Leave existing private reports and retest unchanged. Export exit 0 means serialization succeeded.
   - Done when: CLI tests cover pass, fail, blocked, incomplete and legacy reports, and planted secrets in every excluded field are absent from stdout.
-- [ ] P8-T2 — Add CI output to a real check
+- [x] P8-T2 — Add CI output to a real check
   - Add `check --ci` using the same summary serializer and comparison engine. It must work with Quick Check and saved flows. Emit one JSON object to stdout, with safe diagnostics and no raw evidence in CI output. Keep exit 0 for the existing successful check outcome, 1 for findings that fail the check, and 2 for a blocked, incomplete, or invalid run. Keep normal CLI output unchanged. A redirect to a generic 200 page or missing result must not satisfy a saved assertion.
   - Done when: CLI tests exercise all three exit codes, validate stdout as JSON, check that deliberately planted secrets do not appear in stdout or stderr, and cover a saved-flow assertion failure.
 - [ ] P8-T3 — Provide an adoptable post-deploy workflow

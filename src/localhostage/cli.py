@@ -58,6 +58,8 @@ def build_parser() -> argparse.ArgumentParser:
     check_cmd.add_argument("--path", help=f"Quick Check: route to open on both (default: {DEFAULT_PATH})")
     check_cmd.add_argument("--config", default=None, help=f"config file for a saved flow (default: {DEFAULT_CONFIG})")
     check_cmd.add_argument("--out", default=DEFAULT_OUT_DIR, help=f"folder for run results (default: {DEFAULT_OUT_DIR})")
+    check_cmd.add_argument("--ci", action="store_true",
+                           help="print one shareable JSON summary to stdout instead of the report text; exit 0 pass, 1 fail, 2 blocked/incomplete/invalid")
     _add_timeout(check_cmd)
     retest_cmd = sub.add_parser("retest", help="rerun a past run's config and show what was fixed")
     retest_cmd.add_argument("run_dir", nargs="?", help="run folder to repeat (default: latest in the runs folder)")
@@ -105,7 +107,10 @@ def run_scan(config_path: str, timeout_s: float = DEFAULT_TIMEOUT_S) -> int:
     return 1 if any(f.severity in serious for f in findings) else 0
 
 
-def _usage_error(message: str) -> int:
+def _usage_error(message: str, ci: bool = False) -> int:
+    if ci:
+        from localhostage.check_cmd import ci_invalid
+        return ci_invalid("invalid_input", "the options are not valid. Run without --ci to see why.")
     print(f"error: {message}", file=sys.stderr)
     return 2
 
@@ -114,14 +119,14 @@ def _check(args: argparse.Namespace) -> int:
     # a URL flag means Quick Check; mixing it with --config could silently pick the wrong target
     quick = args.local is not None or args.live is not None
     if quick and args.config is not None:
-        return _usage_error("Use --config or --local/--live, not both.")
+        return _usage_error("Use --config or --local/--live, not both.", args.ci)
     if args.path is not None and not quick:
-        return _usage_error("--path only works with --local and --live (Quick Check). A saved flow sets its own pages.")
+        return _usage_error("--path only works with --local and --live (Quick Check). A saved flow sets its own pages.", args.ci)
     if quick:
         if args.local is None or args.live is None:
-            return _usage_error("Quick Check needs both --local and --live.")
-        return run_quick_check(args.local, args.live, args.path or DEFAULT_PATH, args.out, args.timeout, DEFAULT_CONFIG)
-    return run_check(args.config or DEFAULT_CONFIG, args.out, args.timeout)
+            return _usage_error("Quick Check needs both --local and --live.", args.ci)
+        return run_quick_check(args.local, args.live, args.path or DEFAULT_PATH, args.out, args.timeout, DEFAULT_CONFIG, args.ci)
+    return run_check(args.config or DEFAULT_CONFIG, args.out, args.timeout, args.ci)
 
 
 def main(argv: list[str] | None = None) -> int:
