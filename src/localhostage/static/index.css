@@ -4,20 +4,19 @@
 
 /* first screen: what it does, what to do now, what happens, why it helps */
 .intro { padding: var(--s7) 0 var(--s6); }
-.intro h1 { max-width: 22ch; font: 800 var(--fs-5)/0.95 var(--display); letter-spacing: -0.025em; }
+.intro h1 { max-width: 22ch; font-size: var(--fs-5); line-height: 1.04; }
 .intro .lede { margin-top: var(--s4); max-width: var(--measure); color: var(--ink-2); font-size: var(--fs-2); }
 .steps {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5);
   margin-top: var(--s6); padding: 0; list-style: none; counter-reset: step;
 }
-.steps li { counter-increment: step; padding-top: var(--s3); border-top: 2px solid var(--ink); color: var(--ink-2); font-size: var(--fs-1); }
-.steps li:last-child { border-top-color: var(--signal-fill); }
-.steps li::before { content: counter(step); display: block; color: var(--muted); font: 700 var(--fs-3)/1 var(--mono); margin-bottom: var(--s2); }
+.steps li { counter-increment: step; padding-top: var(--s3); border-top: 1px solid var(--rule-strong); color: var(--ink-2); font-size: var(--fs-1); }
+.steps li::before { content: counter(step); display: block; color: var(--muted); font: 400 var(--fs-3)/1 var(--display); margin-bottom: var(--s2); }
 .step-do { color: var(--ink); font-weight: 600; font-size: var(--fs-2); margin-bottom: var(--s1); }
 
 /* runs ledger */
 .runs-section { margin-top: var(--s5); }
-.runs-section h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s2) var(--s3); font: 700 var(--fs-4)/1.1 var(--display); margin-bottom: var(--s3); }
+.runs-section h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s2) var(--s3); font: 400 var(--fs-4)/1.15 var(--display); letter-spacing: -0.02em; margin-bottom: var(--s3); }
 .runs-section .count { color: var(--muted); font: 400 var(--fs-1) var(--sans); }
 .runs { width: 100%; border-collapse: collapse; font-size: var(--fs-1); }
 .runs th, .runs td { padding: var(--s3) var(--s4) var(--s3) 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
@@ -27,21 +26,16 @@
 .when { display: block; color: var(--ink); }
 .run-id { display: block; color: var(--muted); font-size: var(--fs-0); }
 .run-live { max-width: 22rem; overflow-wrap: anywhere; }
-.stamp { display: inline-block; padding: 0.1em 0.5em; border: 1px solid currentColor; border-radius: var(--radius); font: 600 var(--fs-0)/1.4 var(--mono); }
+.stamp { display: inline-block; padding: 0.1em 0.5em; border: 1px solid currentColor; border-radius: var(--radius); font: 600 var(--fs-0)/1.4 var(--sans); }
 .run-fail .stamp { background: var(--signal-fill); border-color: var(--signal-fill); color: var(--on-signal); }
 .counts-text { color: var(--muted); }
 .run-open { text-align: right; white-space: nowrap; padding-right: 0; }
 .run-open a { display: inline-flex; align-items: center; min-height: var(--target); margin: calc(var(--s3) * -1) 0; font-weight: 600; }
 .run-open a::after { content: ""; position: absolute; inset: 0; }
 .run-open a:focus-visible { outline: none; }
-.run-open a:focus-visible::after { outline: 2px solid var(--cobalt); outline-offset: -2px; }
+.run-open a:focus-visible::after { outline: 2px solid var(--action); outline-offset: -2px; }
 .empty-runs { padding: var(--s4) 0; border-top: 1px solid var(--rule); max-width: var(--measure); }
 @keyframes row-arrive { from { opacity: 0; transform: translateY(0.35rem); } }
-
-/* the mark draws itself once per load: local lane first, then live stepping off */
-.masthead .mark path { stroke-dasharray: 22; animation: mark-draw 700ms var(--ease) both; }
-.masthead .mark .mark-live { animation-delay: 220ms; }
-@keyframes mark-draw { from { stroke-dashoffset: 22; } }
 
 @media (max-width: 860px) {
   .steps { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }

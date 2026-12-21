@@ -1,11 +1,23 @@
-{# The mark: two runs of one flow. The top line is local; the bottom line is live, which keeps
-   the same course and then steps off. Drawn on a 16px grid so it is also the favicon. #}
-{% macro mark(cls="mark") -%}
-<svg class="{{ cls }}" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="mark-local" d="M1.5 4.5h13"/><path class="mark-live" d="M1.5 9.5h5l3 3.5h5"/></svg>
+{# The mark: a small terminal that has just been startled. Bent corner, worried eyes, crooked cursor for a mouth.
+   Drawn on a 32px grid; the favicon is the same drawing without pupils, which are under a pixel at 16px.
+   mood is only used beside a verdict: calm for a pass, shut eyes for blocked, one eye open for incomplete. #}
+{% macro mark(cls="mark", mood="startled") -%}
+<svg class="{{ cls }}" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+<path class="mark-body" d="M5 7.6L21.5 5.4L27.4 10.4V26L5 27Z"/>
+{%- if mood == "calm" %}
+<path class="mark-eyes" d="M8.4 12.2H14.6V19.4H8.4ZM17.6 12.2H23.8V19.4H17.6Z"/><g class="mark-pupil"><circle cx="11.5" cy="15.8" r="1.5"/><circle cx="20.7" cy="15.8" r="1.5"/></g><path class="mark-cursor" d="M12.4 23.4H19.8"/>
+{%- elif mood == "blocked" %}
+<path class="mark-cursor" d="M8.8 16.6H14.4M17.8 16.6H23.4M12.4 23.4H19.8"/>
+{%- elif mood == "incomplete" %}
+<path class="mark-eyes" d="M8.4 13.4L14.6 10.4V19.4H8.4Z"/><g class="mark-pupil"><circle cx="12.6" cy="15.8" r="1.5"/></g><path class="mark-cursor" d="M17.8 16.6H23.4M12.4 24L19.8 22.6"/>
+{%- else %}
+<path class="mark-eyes" d="M8.4 13.4L14.6 10.4V19.4H8.4ZM17.6 10.4L23.8 13.4V19.4H17.6Z"/><g class="mark-pupil"><circle cx="11.8" cy="15.9" r="1.5"/><circle cx="20.4" cy="15.9" r="1.5"/></g><path class="mark-cursor" d="M12.2 24.2L19.6 22.4"/>
+{%- endif %}
+</svg>
 {%- endmacro %}
 
 {% macro favicon() -%}
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cstyle%3Epath%7Bstroke:%2317181b%7D@media(prefers-color-scheme:dark)%7Bpath%7Bstroke:%23eceae4%7D%7D%3C/style%3E%3Cpath d='M1.5 4.5h13M1.5 9.5h5l3 3.5h5' fill='none' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cstyle%3E.b%7Bfill:%232f432a;stroke:%232f432a%7D.e%7Bfill:%23f0f2e4%7D.c%7Bstroke:%23f0f2e4%7D@media(prefers-color-scheme:dark)%7B.b%7Bfill:%23dce0c5;stroke:%23dce0c5%7D.e%7Bfill:%23252b22%7D.c%7Bstroke:%23252b22%7D%7D%3C/style%3E%3Cpath class='b' stroke-width='5' stroke-linejoin='round' d='M5.5 7L20.5 5L27.5 10V25.5L5.5 26.5Z'/%3E%3Cpath class='e' d='M8 13.6L14 10.4V19H8ZM18 10.4L24 13.6V19H18Z'/%3E%3Cpath class='c' stroke-width='3' d='M12 24.4L20 22.6'/%3E%3C/svg%3E">
 {%- endmacro %}
 
 {% macro footer(version) -%}

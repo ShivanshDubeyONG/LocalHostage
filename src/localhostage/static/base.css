@@ -7,8 +7,12 @@ where live steps off are what the pages are about.
 
 Colour roles (each colour means one thing; change the tokens, not the rules)
   paper   --paper, --paper-2, --paper-3   page background, inset blocks, recessed rows
+          --paper-up                      a field while it is hovered or focused
+          --paper-low                     where the dashboard background gradient ends
   ink     --ink, --ink-2, --ink-3         text, rules, lanes, requests that matched
-  cobalt  --cobalt (mineral blue)                        something you can act on: links, focus, open disclosures
+  action  --action, --action-up           something you can act on: links, focus, open disclosures
+  olive   --olive                         brand only: display lettering. It never means "passed"
+  verified --verified                     a verified positive result, and nothing else
   signal  --signal, --signal-fill         live diverged: high/medium findings, fail verdict,
                                           flagged requests, still-present and new retest items
   --rule, --rule-strong                   hairlines that separate groups
@@ -19,10 +23,10 @@ Older names kept for compatibility (they now point at the roles above)
   --pass, --fail  verdict colours
   --good, --bad   request status colours
 
-Type: --display (heavy system sans, headlines), --sans (interface), --mono (URLs, ids, statuses, numbers).
+Type: --display (light system sans, headlines), --sans (interface), --mono (URLs, ids, statuses, numbers).
 
 Class names used by the templates
-  .masthead, .brand, .mark        top bar and the mark (two lanes, the lower one steps off)
+  .masthead, .brand, .mark        top bar and the mark (a startled little terminal)
   .page-header                    verdict block: .verdict-line, h1, .lede, .counts, .meta
   .verdict                        verdict stamp; also .verdict-pass / -fail / -blocked / -incomplete; .verdict-note beside it
   .meta                           dl with URLs and time
@@ -45,20 +49,25 @@ Class names used by the templates
 
 :root {
   color-scheme: light;
-  --paper: #efe7d7;
-  --paper-2: #f6f0e4;
-  --paper-3: #e6dcc7;
-  --ink: #121c33;
-  --ink-2: #394158;
-  --ink-3: #565e6e;
-  --rule: #d3c8b2;
-  --rule-strong: #9f927a;
-  --cobalt: #1d5a8a;
-  --signal: #b5380a;
-  --signal-fill: #b5380a;
+  --paper: #dce0c5;
+  --paper-2: #e8ebd7;
+  --paper-3: #ced2b6;
+  --paper-up: #f0f2e4;
+  --paper-low: #cacfb4;
+  --ink: #252b22;
+  --ink-2: #3b4436;
+  --ink-3: #4c5644;
+  --rule: #a4aa8e;
+  --rule-strong: #6a7158;
+  --action: #2f432a;
+  --action-up: #3d5636;
+  --olive: #627d57;
+  --verified: #0a5a31;
+  --signal: #962b08;
+  --signal-fill: #962b08;
   --on-signal: #ffffff;
-  --hold: #8a4f00;
-  --hold-fill: #f4e6c8;
+  --hold: #734400;
+  --hold-fill: #efe1b6;
 
   --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
@@ -75,10 +84,11 @@ Class names used by the templates
   --page: 76rem;
   --gutter: clamp(1rem, 4vw, 3rem);
   --measure: 66ch;
-  --radius: 2px;
+  --radius: 3px;
   --target: 2.75rem;
 
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-both: cubic-bezier(0.65, 0, 0.35, 1);
   --t-fast: 160ms;
   --t-mid: 380ms;
 
@@ -91,27 +101,27 @@ Class names used by the templates
   --sev-medium: var(--signal);
   --sev-low: var(--ink-2);
   --sev-info: var(--ink-3);
-  --pass: var(--ink);
+  --pass: var(--verified);
   --fail: var(--signal);
   --good: var(--ink-2);
   --bad: var(--signal);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; caret-color: var(--action); }
+::selection { background: var(--action); color: var(--paper-up); }
 body {
   margin: 0; background: var(--bg); color: var(--fg);
   font: 400 var(--fs-2)/1.55 var(--sans);
   font-feature-settings: "kern", "tnum" 0;
 }
 h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.2; text-wrap: balance; }
-h1 { font-family: var(--display); font-weight: 800; letter-spacing: -0.025em; }
-.tag { font: 600 0.75rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--cobalt); }
+h1 { font-family: var(--display); font-weight: 380; letter-spacing: -0.03em; color: var(--action); }
 p, ul, ol, dl, figure { margin: 0; }
 code, .mono, .url, .ref, .detail { font-family: var(--mono); font-size: 0.88em; overflow-wrap: anywhere; }
-a { color: var(--cobalt); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+a { color: var(--action); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 a:hover { text-decoration-thickness: 2px; }
-:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }
 img { max-width: 100%; height: auto; display: block; }
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .empty { color: var(--muted); }
@@ -125,24 +135,32 @@ img { max-width: 100%; height: auto; display: block; }
   max-width: var(--page); margin: 0 auto; padding: var(--s4) var(--gutter);
   border-bottom: 1px solid var(--rule);
 }
-.brand { display: inline-flex; align-items: center; gap: var(--s3); min-height: var(--target); color: var(--ink); text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--target); color: var(--ink); text-decoration: none; }
 a.brand:hover .brand-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .brand-name { font: 600 var(--fs-2)/1 var(--sans); letter-spacing: 0.01em; }
-.mark { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; overflow: visible; }
-.mark-live { stroke: var(--signal-fill); }
+.mark { flex: none; width: 2rem; height: 2rem; overflow: visible; }
+.mark-body { fill: var(--action); stroke: var(--action); stroke-width: 3; stroke-linejoin: round; }
+.mark-eyes { fill: var(--paper-up); }
+.mark-pupil { fill: var(--action); }
+.mark-cursor { fill: none; stroke: var(--paper-up); stroke-width: 1.8; }
+/* it looks both ways once when the page opens, and again when you point at it */
+.brand .mark-pupil { animation: glance 1.6s 0.5s var(--ease-both); }
+.brand:hover .mark-pupil { animation: glance-again 1.6s var(--ease-both); }
+@keyframes glance { 20%, 40% { transform: translateX(-1.4px); } 60%, 80% { transform: translateX(1.6px); } }
+@keyframes glance-again { 20%, 40% { transform: translateX(-1.4px); } 60%, 80% { transform: translateX(1.6px); } }
 .masthead-run { color: var(--muted); font-size: var(--fs-1); }
 main { max-width: var(--page); margin: 0 auto; padding: 0 var(--gutter); }
 
 /* severity tags and verdict stamps: square, text first, colour second */
 .badge {
   display: inline-block; padding: 0.1em 0.5em; border: 1px solid currentColor; border-radius: var(--radius);
-  font: 600 var(--fs-0)/1.4 var(--mono); letter-spacing: 0.02em; white-space: nowrap;
+  font: 600 var(--fs-0)/1.4 var(--sans); white-space: nowrap;
 }
 .sev-high { background: var(--sev-high); border-color: var(--sev-high); color: var(--on-signal); }
 .sev-medium { color: var(--sev-medium); }
 .sev-low { color: var(--sev-low); }
 .sev-info { color: var(--sev-info); border-style: dotted; }
-.verdict-pass { color: var(--pass); }
+.verdict-pass { color: var(--verified); }
 .verdict-fail { color: var(--fail); }
 /* blocked / incomplete: never green, never the same as a fail */
 .verdict-blocked, .verdict-incomplete { color: var(--ink); border-style: dashed; }
@@ -155,11 +173,11 @@ details > summary {
 details > summary::-webkit-details-marker { display: none; }
 details > summary::before {
   content: ""; flex: none; width: 0.45rem; height: 0.45rem; margin: 0 0.15rem;
-  border-right: 2px solid var(--cobalt); border-bottom: 2px solid var(--cobalt);
+  border-right: 2px solid var(--action); border-bottom: 2px solid var(--action);
   transform: rotate(-45deg); transition: transform var(--t-fast) var(--ease);
 }
 details[open] > summary::before { transform: rotate(45deg); }
-details > summary:hover { color: var(--cobalt); }
+details > summary:hover { color: var(--action); }
 details[open] > :not(summary) { animation: reveal var(--t-mid) var(--ease) both; }
 @keyframes reveal { from { opacity: 0; transform: translateY(-0.25rem); } }
 
@@ -170,7 +188,7 @@ details[open] > :not(summary) { animation: reveal var(--t-mid) var(--ease) both;
   display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s4) var(--s7);
 }
 .footer-statement { display: flex; gap: var(--s4); align-items: flex-start; }
-.footer-statement p { font: 700 var(--fs-3)/1.25 var(--display); max-width: 30ch; }
+.footer-statement p { font: 400 var(--fs-3)/1.3 var(--display); max-width: 30ch; }
 .mark-footer { width: 2rem; height: 2rem; flex: none; margin-top: 0.2rem; }
 .footer-runtime { color: var(--muted); font-size: var(--fs-1); align-self: end; }
 .limits { grid-column: 1 / -1; border-top: 1px solid var(--rule); }
