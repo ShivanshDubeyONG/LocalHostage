@@ -9,10 +9,10 @@ from localhostage.capture import ConsoleRecord, RequestRecord
 from localhostage.report_html import render_report, write_html_report
 from localhostage.runner import Run, StepResult, save_run
 from localhostage.demo_apps.harness import running_app
+from tests.qa import qa_dir
 from tests.test_cli_check import write_config
 
 EVIL = "<script>alert('x')</script>"
-SCREENSHOT_DIR = Path(__file__).parent.parent / "runs"
 
 
 def summary(url: str) -> dict:
@@ -130,8 +130,7 @@ def test_real_run_report_renders_in_chromium(tmp_path: Path, capsys: pytest.Capt
     assert "wrong_api_host" in html and "Verdict: fail" in html
     assert 'src="a/local/final.png"' in html and (run_dir / "a" / "local" / "final.png").is_file()
 
-    SCREENSHOT_DIR.mkdir(exist_ok=True)
-    shot = SCREENSHOT_DIR / "report-html-check.png"
+    shot = qa_dir("report") / "report-html-check.png"
     messages: list[tuple[str, str]] = []
     page_errors: list[str] = []
     with sync_playwright() as p:

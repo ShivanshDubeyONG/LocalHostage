@@ -13,8 +13,8 @@ from localhostage.demo_apps.harness import running_app
 from localhostage.index_html import write_index
 from localhostage.report_html import write_html_report
 from localhostage.runner import load_run, save_run
+from tests.qa import qa_dir
 
-SHOT_DIR = Path(__file__).parent.parent / "runs"
 WIDTHS = (1280, 400)
 LONG = "https://api.example.com/v1/search?q=" + "x" * 300
 LONG_BODY = "token=" + "abcdef0123456789" * 40  # no spaces, so it cannot wrap by itself
@@ -83,8 +83,7 @@ def overflow(page: Page) -> tuple[int, int]:
 def test_layout_has_no_overflow_or_console_errors(browser, runs: dict[str, Path], kind: str, width: int, page_name: str, tmp_path: Path) -> None:
     run_dir = runs[kind]
     target = run_dir / "report.html" if page_name == "report" else run_dir.parent / "index.html"
-    SHOT_DIR.mkdir(exist_ok=True)
-    shot = SHOT_DIR / f"layout-{page_name}-{kind}-{width}.png"
+    shot = qa_dir("report") / f"layout-{page_name}-{kind}-{width}.png"
     page, problems = open_page(browser, width, target)
     try:
         scroll_width, inner_width = overflow(page)
