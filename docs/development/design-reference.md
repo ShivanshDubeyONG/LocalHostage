@@ -5,13 +5,18 @@
 This section wins where it disagrees with the Phase 10 notes below, which are kept for history.
 
 - Paper is pale sage, ink and actions are deep green, olive is only for the drawn name. Green that means "verified"
-  has its own token (`--verified`). Rust means live differs or failed. Amber with a dashed edge means blocked or incomplete.
+  has its own token (`--verified`). States are ink on tinted paper, never a loud fill: forest on pale sage for a pass, rust
+  on clay for a fail, ochre with a dashed edge for blocked or incomplete. Each stamp also has its own small shape.
 - Local is always solid, live is always hollow: line, step marker and legend. The two lines run side by side and live
   turns away only where a finding's evidence says so. On New check the same picture is an illustration and says so.
+- The name is composed: LOCAL with HOSTAGE stepped in under it, the lines passing over some letters and behind others, the
+  heading in the space the step leaves.
+- What can be opened answers the pointer with a lighter surface, a stronger edge or an underline, and does not move. Panels
+  that do nothing do not react.
 - Headlines are a light system sans, labels are sentence case, mono is for URLs, ids and code. No side stripes, no cards
   around every block, no uppercase labels.
 - The mark is a startled little terminal (`_brand.html.j2`). Its eyes follow the verdict in a run's header.
-- Motion explains a change once and stops: the lines draw, live eases away, the tab marker slides over. No bounce, no
+- Motion explains a change once and stops: the lines draw, the markers glide in together, live sweeps away, the tab marker slides over. No bounce, no
   scripts, and everything is in place at once under `prefers-reduced-motion: reduce`. Only a run in progress loops.
 
 ## Phase 10 notes
