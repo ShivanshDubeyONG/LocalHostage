@@ -51,4 +51,4 @@ Next-risk: <one thing the next task could trip over>
 - Use `main` for this project. Do not create another branch unless the author explicitly asks for one.
 
 ## Scope
-- The loop ends after Phase P9. Do not build the recorder or fancy styling. The only GitHub Actions work allowed is the copyable post-deploy example and the smoke-test changes described in P8 and P9; never wire it into a real deployment. The author does the final visual design himself.
+- The loop ends after Phase P10. Do not build the recorder. The only GitHub Actions work allowed is the copyable post-deploy example and the smoke-test changes described in P8 and P9; never wire it into a real deployment. Styling work is limited to the P10 frontend pass the author asked for, following docs/development/design-reference.md.
