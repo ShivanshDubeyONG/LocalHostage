@@ -142,7 +142,7 @@ Goal: tell a persistent live failure apart from a page that recovered on one ret
   Show the two attempt outcomes and observed timing in CLI output, the dashboard, and the standalone report. Use "Recovered on retry" only if the second navigation actually succeeds. Use "Failed again" when it does not. Do not label either result a cold start. Keep the original failure or blocked exit code even if the retry recovers. Persist the opt-in setting in replay data for new Quick Checks, and preserve compatibility with older runs. If attempt data appears in the shareable JSON, limit it to validated status codes, numeric timings, and fixed enum values. Never include raw URLs, exception text, or screenshots there.
   Done when: end-to-end tests verify the verdict, exit code, displayed evidence, replay behavior, older-run compatibility, and safe CI JSON output.
 
-- [ ] P9-T3 — Verify the installed startup check and document its limits
+- [x] P9-T3 — Verify the installed startup check and document its limits
   Run the new option using the installed wheel from outside the checkout. Document exactly when it retries, what recovery means, how timing is measured, and why recovery leaves the first failure visible. Include a small reproducible example. Keep saved flows, normal Quick Check runs, and the existing Indexora workflow unchanged.
   Done when: targeted tests, full pytest, the fresh installed-wheel smoke check, and git diff --check pass. Report what the fixture verification proves and leave real deploy validation pending.
 

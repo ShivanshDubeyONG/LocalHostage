@@ -25,6 +25,7 @@ ASSETS = [
     "templates/dash/base.html.j2", "templates/dash/run.html.j2", "templates/dash/home.html.j2",
     "templates/dash/_overview.html.j2", "templates/dash/_trace.html.j2", "templates/dash/_requests.html.j2",
     "templates/dash/_steps.html.j2", "templates/dash/_retest.html.j2",
+    "startup_retry.py", "startup_recovery.py",
     "static/base.css", "static/report.css", "static/index.css", "static/dashboard.css", "demo_apps/demo.flow.yaml",
 ]
 
@@ -123,6 +124,33 @@ def start_site(status: int = 200) -> ThreadingHTTPServer:
     return server
 
 
+def start_flaky(script: list[int], after: int = 200) -> ThreadingHTTPServer:
+    """A site whose i-th request for / gets script[i], then `after`. Counts the requests in server.root_hits."""
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args: object) -> None:
+            pass
+
+        def do_GET(self) -> None:
+            status = 404
+            if self.path.split("?")[0] == "/":
+                with self.server.lock:  # type: ignore[attr-defined]
+                    i = self.server.root_hits  # type: ignore[attr-defined]
+                    self.server.root_hits += 1  # type: ignore[attr-defined]
+                status = script[i] if i < len(script) else after
+            body = b"<html><body><h1>Smoke page</h1></body></html>"
+            self.send_response(status)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+    server.root_hits, server.lock = 0, threading.Lock()  # type: ignore[attr-defined]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
 def url_of(server: ThreadingHTTPServer) -> str:
     return f"http://127.0.0.1:{server.server_address[1]}"
 
@@ -175,6 +203,45 @@ def check_ci_path(work: Path) -> None:
             server.server_close()
 
 
+def check_startup_retry(work: Path) -> None:
+    """--retry-live-once on the installed CLI: one recovered case, one persistent failure, one status it must not retry."""
+    cases = [  # name, live script, live status after the script, expected result, first and second status
+        ("recovered", [503], 200, "recovered", [503, 200]),
+        ("persistent", [], 503, "failed_again", [503, 503]),
+        ("not_retried", [429], 200, "not_retried", [429]),
+    ]
+    for name, script, after, result, statuses in cases:
+        local, live = start_site(), start_flaky(script, after)
+        try:
+            data = ci(work / name, "--local", url_of(local), "--live", url_of(live), "--retry-live-once",
+                      expect=1, verdict="fail")
+        finally:
+            for server in (local, live):
+                server.shutdown()
+                server.server_close()
+        retry = data.get("startup_retry", {})
+        variants = retry.get("variants") or [{}]
+        got = (retry.get("enabled"), variants[0].get("result"), [a.get("status") for a in variants[0].get("attempts", [])])
+        if got != (True, result, statuses):
+            fail(f"{name}: startup_retry in the --ci summary is {got}, expected {(True, result, statuses)}")
+        if "://" in json.dumps(retry):
+            fail(f"{name}: the startup_retry part of the --ci summary contains a URL")
+        replay = json.loads(next((work / name).glob("2*/replay.json")).read_text(encoding="utf-8"))
+        if replay.get("retry_live_once") is not True:
+            fail(f"{name}: replay.json does not record retry_live_once")
+        print(f"ok: --retry-live-once {name}: exit 1 kept, result {result}, attempts {statuses}, replay.json records the flag")
+    local, plain = start_site(), start_flaky([], 200)
+    try:
+        ci(work / "no_flag", "--local", url_of(local), "--live", url_of(plain), expect=0, verdict="pass")
+    finally:
+        for server in (local, plain):
+            server.shutdown()
+            server.server_close()
+    if "startup_retry" in (work / "summary-no_flag.json").read_text(encoding="utf-8"):
+        fail("a check without --retry-live-once has startup_retry in its summary")
+    print("ok: without the flag there is no startup_retry in the summary")
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         fail("usage: smoke_installed.py <empty runs folder>")
@@ -201,6 +268,7 @@ def main() -> None:
     print("ok: retest lists wrong_api_host as still present")
     check_runs(runs)
     check_ci_path(runs.parent / "ci")
+    check_startup_retry(runs.parent / "retry")
     print("PASS")
 
 

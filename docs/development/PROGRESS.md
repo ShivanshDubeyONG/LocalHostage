@@ -569,3 +569,12 @@ Problems: decisions made: a recovered 503/502/504 adds a high finding live_first
 Next-risk: P9-T3 must run this from the installed wheel; startup_recovery.py must ship in the wheel, and the retry delay is a real 3s there.
 
 GATE P9-T2: tests pass, ticked=True, denials=3, cost=0.3397564
+
+## P9-T3 — Verify the installed startup check and document its limits — DONE
+Changed: .github/scripts/smoke_installed.py (startup_*.py asset check, check_startup_retry section, now ~280 lines); README.md ("Live startup retry" section, Known limits line); docs/release-checklist.md.
+Tests: python -m pytest -q: 632 passed (11m17s); targeted tests/test_startup_retry.py + tests/test_startup_recovery.py: 43 passed; git diff --check: no output. No new pytest tests (the existing 43 already cover the code; the new coverage is in the smoke script).
+Verified by: built a wheel from `git archive HEAD` into build/p9t3 (gitignored), installed it in a fresh venv, ran smoke_installed.py with -I from outside the checkout: PASS (twice), including startup_retry.py and startup_recovery.py in the package. Installed CLI against tests/flaky_site.py: recovered 503 -> exit 1, "Recovered on retry", attempts [503,200], live_first_load_failed; persistent 503 -> exit 1, "Failed again"; first 429 -> exit 1, "Not retried", one attempt; --ci export has attempts as numbers/enums only and no "://". Without the flag replay.json has no retry key and the --ci summary has no startup_retry. The README one-liner prints the fixture URL. Demo runs, retest and plain check --ci in the same smoke run are unchanged.
+Problems: this proves the logic against local fixtures on Windows only. Not tested: real deployments, Linux, the GitHub runners (the new smoke section has not run there). Real deploy validation stays pending. Without the flag a scripted first 503 is consumed by the static scan, so the browser sees 200 (exit 0); documented in README as a fixture quirk. Smoke script is over the ~250-line guideline. The Indexora workflow and saved-flow code were not touched; no new test exercises them beyond the existing suite.
+Next-risk: the 3s retry delay is real in the smoke run, adding a few seconds per case; GitHub runners may need the first run watched.
+
+GATE P9-T3: tests pass, ticked=True, denials=0, cost=0.6630775000000001

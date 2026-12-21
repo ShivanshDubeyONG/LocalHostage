@@ -287,11 +287,41 @@ Flow steps (one per list item, run in order; `${name}` is replaced by the varian
 
 I wrote these apps myself, after writing the checks, so this is a regression suite and not an independent benchmark. It shows the checks keep working on the cases I thought of. It says nothing about how often the tool is right on other people's apps.
 
+## Live startup retry (`--retry-live-once`)
+
+Opt-in flag for Quick Check (`localhostage check --local URL --live URL --retry-live-once`). Without it nothing changes. It is rejected together with `--config`, so saved flows never use it.
+
+When it retries: only the first browser navigation to the live URL, and only if that navigation timed out or returned HTTP 502, 503 or 504. It waits 3 seconds (a constant in `startup_retry.py`) and navigates once more. It never retries HTTP 429, a plain 500, other browser errors, a wrong page, localhost, or anything after the first page load. There is no hidden request before the first attempt; the browser goes first and the static scan runs after it. After a timeout the browser first goes to `about:blank` (no network request) because Chromium otherwise fails the second navigation at once without sending anything.
+
+What "recovered" means: the second navigation got a response below HTTP 400. The report says "Recovered on retry" only then, "Failed again" if the second try also failed, and "Not retried" if the first failure was not eligible.
+
+How timing is measured: for each attempt, the time from calling the navigation until it answered or gave up, in milliseconds. The 3 second wait is not included.
+
+Why the first failure stays visible: a visitor who arrived at that moment would have seen it. A recovered 502/503/504 adds a high `live_first_load_failed` finding, so the exit code stays 1; a recovered timeout keeps the run incomplete (exit 2). Both attempts are saved in the live `run.json`, shown in the console, dashboard and `report.html`, and (as status codes, fixed result names and millisecond numbers only, no URLs or error text) in the `--ci` JSON under `startup_retry`. The flag is saved in `replay.json` only when on, so `retest` repeats it and older runs load as off.
+
+What it does not do: it does not diagnose cold starts. A second success shows the page can load; it does not show that the server was asleep, deploying or restarting. Read the live server log for the time of the first request.
+
+Small reproducible example, using the fixture server in `tests/flaky_site.py` (a site whose first request for `/` gets a 503, then 200):
+
+```
+python -c "import sys; sys.path.insert(0, 'tests'); from flaky_site import FlakySite; import time; print(FlakySite(['503'], '200').start().url, flush=True); time.sleep(300)"
+```
+
+Copy the printed URL, start any other site as local (for example `python -m http.server 8000`), then in another terminal:
+
+```
+localhostage check --local http://localhost:8000 --live <printed URL> --retry-live-once
+```
+
+On Windows 11 with the installed wheel this printed "Recovered on retry" (HTTP 503, then HTTP 200), one high `live_first_load_failed` finding and exited 1. A persistent 503 printed "Failed again" and exited 1; a first 429 printed "Not retried" and exited 1. Without the flag, the static scan reaches the site before the browser does and takes the 503 itself, so that first request does not show up as a browser failure; this is a quirk of the scripted fixture.
+
+What was verified: `.github/scripts/smoke_installed.py` builds on fixtures only. From outside the checkout it runs `check --ci --retry-live-once` on the installed wheel against local scripted servers for the recovered, persistent and not-retried cases, and checks the exit code, verdict, attempt statuses, no URL in the `startup_retry` JSON and the flag in `replay.json`. Not tested: any real deployment, Linux, and the GitHub runners (the workflow runs this script, but it has not run there yet). Real deploy validation is still pending.
+
 ## Known limits / future work
 
 - Fallback header signal does not work. `fallback_signal` with `header:` cannot fire on a real run, because the capture step only keeps a fixed set of response headers (content-type, content-length, cache-control, location, access-control-allow-origin). The check is only tested on synthetic data. `json_field` works for fetch/XHR JSON responses, top-level fields only, and only if the body is under 2048 bytes. There is no gallery app for this check.
 - Stale build detection is not built. LocalHostage can see what the deployed bundle contains, but it cannot tell whether the deployed build is older than your current code.
-- Cold start detection is not built. A first request to a sleeping live server may be slow or fail. There is no warm-up or retry logic, so a slow first run can show up as a finding or a failed step.
+- Cold start detection is not built. A first request to a sleeping live server may be slow or fail, and a slow first run can show up as a finding or a failed step. The opt-in `--retry-live-once` (see "Live startup retry") gives evidence about one retry; it does not say why the first try failed.
 - Cookie and SameSite analysis is not built. Each run uses a fresh browser with no cookies, and differences caused by cookies, storage or sessions are not modelled.
 - Auth flows. There is no login support. Flows that need a signed-in user cannot be run.
 - Recorder. `save-flow` writes simple flows (open a page, optionally type and submit, expect a result). Anything longer is written by hand in YAML. There is no recorder.
