@@ -48,6 +48,7 @@ Next-risk: <one thing the next task could trip over>
 - Stay inside this project folder.
 - Never run `rm -rf`, `git push`, `git reset --hard`, `curl | sh`, or anything that touches files outside the repo.
 - Never write secrets, tokens, or real credentials into files. Fixtures use fake data only.
+- Use `main` for this project. Do not create another branch unless the author explicitly asks for one.
 
 ## Scope
 - The loop ends after Phase P8. Do not build the recorder or fancy styling. The only GitHub Actions work allowed is the copyable post-deploy example and the smoke-test changes described in P8; never wire it into a real deployment. The author does the final visual design himself.
