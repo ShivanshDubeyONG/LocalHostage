@@ -15,7 +15,8 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from localhostage.config import ConfigError
 from localhostage.dashboard import pages
-from localhostage.dashboard.jobs import DONE, RUNNING, JobBusy, JobRunner, demo_work, quick_check_work, retest_work, saved_flow_work
+from localhostage.dashboard.jobs import DONE, FAILED, RUNNING, JobBusy, JobRunner, demo_work, quick_check_work, retest_work, saved_flow_work
+from localhostage.dashboard.progress import Progress, phase_rows
 from localhostage.dashboard.run_view import TABS, run_context
 from localhostage.dashboard.summary import SUMMARY_PATH, summary_download
 from localhostage.demo import valid_name
@@ -161,7 +162,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return self._error(404, "No such run in progress. It may be from before the server restarted.")
         if job.state == DONE:
             return self._redirect(f"/runs/{job.run_name}/overview")
-        self._page("job", job=job, refresh=job.state == RUNNING)
+        phases = phase_rows(job.progress, job.state == FAILED) if job.progress else []
+        self._page("job", job=job, phases=phases, refresh=job.state == RUNNING)
 
     def _run(self, name: str, rest: list[str]) -> None:
         run_dir = self.server.run_dir(name)
@@ -222,8 +224,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return self._error(409, str(e))
         self._error(404, "There is no action at this address.")
 
-    def _started(self, label: str, work: Any) -> None:
-        job = self.server.jobs.start(label, work)
+    def _started(self, label: str, work: Any, details: dict[str, str] | None = None, progress: Progress | None = None) -> None:
+        job = self.server.jobs.start(label, work, details, progress)
         self._redirect(f"/jobs/{job.id}")
 
     def _start_quick(self, form: dict[str, str]) -> None:
@@ -231,10 +233,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
         try:
             path = check_path(values["path"] or DEFAULT_PATH)
             timeout = parse_timeout(values["timeout"])
-            work = quick_check_work(str(self.server.out_dir), values["local"], values["live"], path, timeout)
+            progress = Progress()
+            work = quick_check_work(str(self.server.out_dir), values["local"], values["live"], path, timeout, progress)
         except ConfigError as e:
             return self._home(400, str(e), values)
-        self._started(f"Quick Check {path}", work)
+        details = {"local": values["local"], "live": values["live"], "path": path, "timeout": f"{timeout:g}"}
+        self._started(f"Quick Check {path}", work, details, progress)
 
     def _start_saved(self, form: dict[str, str]) -> None:
         saved = pages.find_saved_flows(self.server.flows_dir)
@@ -243,9 +247,11 @@ class DashboardHandler(BaseHTTPRequestHandler):
             if chosen.error:
                 raise ConfigError(f"{chosen.file}: {chosen.error}")
             timeout = parse_timeout(form.get("timeout", ""))
-            work = saved_flow_work(str(self.server.out_dir), self.server.flows_dir / chosen.file, timeout)
+            progress = Progress()
+            work = saved_flow_work(str(self.server.out_dir), self.server.flows_dir / chosen.file, timeout, progress)
         except (ValueError, IndexError):
             return self._home(400, "That saved flow is no longer in the list. Reload the page.")
         except ConfigError as e:
             return self._home(400, str(e))
-        self._started(f"saved flow {chosen.file}", work)
+        details = {"local": chosen.local_url, "live": chosen.live_url, "flow": chosen.flow, "timeout": f"{timeout:g}"}
+        self._started(f"saved flow {chosen.file}", work, details, progress)

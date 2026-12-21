@@ -17,7 +17,7 @@ from localhostage.export_cmd import build_export
 from localhostage.flow import Flow, FlowError, load_flow
 from localhostage.format_text import format_findings
 from localhostage.models import Finding, sort_findings
-from localhostage.pair import DEFAULT_OUT_DIR, run_pair
+from localhostage.pair import DEFAULT_OUT_DIR, OnPhase, no_phase, run_pair
 from localhostage.index_html import write_index
 from localhostage.report import build_report, has_serious, new_run_dir, write_report
 from localhostage.replay import save_replay
@@ -56,6 +56,7 @@ def run_pipeline(
     flow: Flow | None = None,
     quick_path: str | None = None,
     retry_live_once: bool = False,
+    on_phase: OnPhase = no_phase,
 ) -> tuple[list[Finding], dict[str, Any], Path]:
     """Run the flow on both sides, run the checks and write a new run folder.
 
@@ -72,13 +73,16 @@ def run_pipeline(
         # the browser must make the first live request: a scan first could wake the app and hide the failure
         started = datetime.now()
         target = new_run_dir(out_dir, started)
-        pairs = run_pair(cfg, flow, target, int(timeout_s * 1000), retry_live_once=True)
+        pairs = run_pair(cfg, flow, target, int(timeout_s * 1000), retry_live_once=True, on_phase=on_phase)
+        on_phase("scan", "")
         scan_result, scan_error = _scan(scan_url, timeout_s)
     else:
+        on_phase("scan", "")
         scan_result, scan_error = _scan(scan_url, timeout_s)
         started = datetime.now()
         target = new_run_dir(out_dir, started)
-        pairs = run_pair(cfg, flow, target, int(timeout_s * 1000))
+        pairs = run_pair(cfg, flow, target, int(timeout_s * 1000), on_phase=on_phase)
+    on_phase("report", "")
     status = run_status(pairs)
     findings = run_checks([check_view(p) for p in status.compared], scan_result, cfg)
     findings += [f for f in (recovery_finding(p) for p in status.compared) if f is not None]
