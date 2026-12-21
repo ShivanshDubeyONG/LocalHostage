@@ -1,0 +1,40 @@
+{# Two lanes of recorded steps for one variant (l). The first-difference marker follows the evidence a finding cites. #}
+{% macro cell(c, side) -%}
+<div class="lane-cell lane-{{ c.state }} lane-side-{{ side }}" data-side="{{ side }}" data-state="{{ c.state }}">
+  <span class="lane-side-name">{{ side|capitalize }}</span>
+  {%- if c.href and c.state != "ok" %}<a class="lane-link" href="{{ c.href }}"><span class="lane-word">{{ c.word }}</span> <span class="mono">{{ c.kind }}</span> <span class="lane-text">{{ c.text }}</span></a>
+  {%- else %}<span class="lane-word">{{ c.word }}</span> <span class="mono">{{ c.kind }}</span> <span class="lane-text">{{ c.text }}</span>{% endif %}
+  {% if c.attempts %}<ol class="lane-attempts" aria-label="Live startup attempts">{% for a in c.attempts %}<li>{{ a }}</li>{% endfor %}</ol>{% endif %}
+</div>
+{%- endmacro %}
+<section class="first-diff" aria-labelledby="h-first-{{ l.name }}">
+  <h2 id="h-first-{{ l.name }}">Local and live, step by step{% if lanes|length > 1 %} <span class="hint">variant {{ l.name }}</span>{% endif %}</h2>
+  <div class="first-diff-grid">
+    <ol class="lane-rows" aria-label="Steps in order, local beside live">
+      {% for r in l.rows %}
+      <li class="lane-row{% if r.differs %} lane-differs{% endif %}{% if l.first_row == loop.index0 %} lane-first{% endif %}" id="lane-{{ l.name }}-{{ r.n }}" data-step="{{ r.n }}">
+        <span class="lane-n"><span class="vh">Step </span>{{ r.n }}</span>
+        {{ cell(r.cells.local, "local") }}{{ cell(r.cells.live, "live") }}
+        {% if l.first_row == loop.index0 %}<p class="first-mark"><span class="first-flag">First difference</span>
+          {% if l.marker.evidence and l.marker.evidence.link %}<a href="{{ l.marker.evidence.link }}">Go to {{ l.marker.evidence.link_text }}</a>{% endif %}</p>{% endif %}
+      </li>
+      {% else %}<li class="lane-row"><span class="empty">No steps were recorded for this variant.</span></li>{% endfor %}
+      <li class="lane-row lane-browser{% if l.marker and l.marker.row == 'browser' %} lane-first{% endif %}" id="lane-{{ l.name }}-browser" data-step="browser">
+        <span class="lane-n">Page</span>
+        <div class="lane-cell lane-side-local"><span class="lane-side-name">Local</span><span class="lane-text">{{ l.browser.local }}</span></div>
+        <div class="lane-cell lane-side-live"><span class="lane-side-name">Live</span><span class="lane-text">{{ l.browser.live }}</span></div>
+        {% if l.marker and l.marker.row == 'browser' %}<p class="first-mark"><span class="first-flag">First difference</span>
+          {% if l.marker.evidence and l.marker.evidence.link %}<a href="{{ l.marker.evidence.link }}">Go to {{ l.marker.evidence.link_text }}</a>{% else %}<span class="hint">No step or request is cited for it.</span>{% endif %}</p>{% endif %}
+      </li>
+    </ol>
+    <aside class="lane-evidence" aria-labelledby="h-evidence-{{ l.name }}">
+      <h3 id="h-evidence-{{ l.name }}">Selected evidence</h3>
+      {% if l.marker %}
+      <p><span class="badge sev-{{ l.marker.finding.severity }}">{{ l.marker.finding.severity }}</span> <span class="mono">{{ l.marker.finding.check_id }}</span></p>
+      <p class="finding-title">{{ l.marker.finding.title }}</p>
+      {% if l.marker.evidence %}<p><code class="detail">{{ l.marker.evidence.detail }}</code></p>{% endif %}
+      {% else %}<p class="empty">{% if run_state == "complete" %}No finding cites a step or request, so no row is marked.{% else %}Nothing was compared far enough to mark a row.{% endif %}</p>{% endif %}
+      <p class="next"><strong>Next:</strong> {{ next_action }}</p>
+    </aside>
+  </div>
+</section>

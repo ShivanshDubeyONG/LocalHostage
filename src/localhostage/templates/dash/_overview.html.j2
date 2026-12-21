@@ -19,6 +19,8 @@
   {% else %}<p>Nothing was compared far enough to name one.</p>{% endif %}
 </section>
 
+{% for l in lanes %}{% include "dash/_lanes.html.j2" %}{% endfor %}
+
 {% for t in traces %}
 <section class="compare-block" aria-labelledby="h-compare-{{ loop.index }}">
   <h2 id="h-compare-{{ loop.index }}">Local and live{% if traces|length > 1 %} <span class="hint">variant {{ t.name }}</span>{% endif %}</h2>

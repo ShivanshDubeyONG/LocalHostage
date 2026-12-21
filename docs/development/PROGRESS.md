@@ -587,3 +587,12 @@ Problems: first desktop layout pushed Run comparison below the 720px fold (exist
 Next-risk: workbench.css overrides base tokens under .page-new; T3 should move them into base.css and drop the home-only hook in pages.render.
 
 GATE P10-T1: tests pass, ticked=True, denials=5, cost=0.6014862000000001
+
+## P10-T2 — Make the first divergence the report's signature screen — DONE
+Changed: new dashboard/run_lanes.py, new dash/_lanes.html.j2, dash/_overview.html.j2 (includes the lanes), dashboard/run_view.py (lanes context, console and trailing-slash evidence links), static/dashboard.css (lane styles), new tests/test_run_overview_browser.py (15 tests).
+Tests: python -m pytest -q: 654 passed in 1008s; tests/test_run_overview_browser.py alone: 15 passed; git diff --check: clean.
+Verified by: real CLI runs against fixture servers (live-only page error with HTTP 200 on both sides, scoped pass, blocked via a closed port, incomplete flow, recovered 503 with --retry-live-once), served by the dashboard and driven in Chromium. Asserts lane rows and states against run.json, marker on the right row, each link's target is visible, unreached cells labelled, both attempts shown with verdict still fail, scrollWidth <= clientWidth at 1280 and 390. Looked at crash-1280 and incomplete-390 screenshots (runs/qa-p10-t2/, not in git status).
+Problems: the crash fixture's finding cites no step or request, so the marker sits on a "Page" row linking to the live console card (Steps tab), not a request. Unreached steps have no record, so their link goes to the step that stopped that side. Planned step rows come from scope.planned_steps (older runs without it show recorded steps only). The old trace and compare table are kept under the lanes, so steps appear twice; T3 can consolidate. Only the crash and recovered screenshots were looked at beyond those two; others were checked by assertions only. Marker choice among findings: earliest cited step of high/medium findings, else the strongest finding's page row.
+Next-risk: T3 should restyle the rest of the dashboard to the paper theme; lane CSS uses the current base tokens.
+
+GATE P10-T2: tests pass, ticked=True, denials=0, cost=1.2430274

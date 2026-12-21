@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+from localhostage.dashboard.run_lanes import lanes_for
 from localhostage.dashboard.run_trace import compare_rows, request_lanes, split_rows, step_lanes
 from localhostage.export_cmd import ExportError, build_export
 from localhostage.recovery import NOT_VERIFIED
@@ -48,7 +49,7 @@ def _request_anchors(variants: list[dict[str, Any]]) -> dict[str, str]:
         for row in v["rows"]:
             for side in SIDES:
                 if row[side] is not None:
-                    anchors.setdefault(row[side].url, row["anchor"])
+                    anchors.setdefault(row[side].url.rstrip("/"), row["anchor"])
     return anchors
 
 
@@ -59,8 +60,12 @@ def _evidence_links(finding: dict[str, Any], anchors: dict[str, str], variants: 
         if isinstance(e.get("step_index"), int):
             e["link"] = f"steps#{step_anchor(e.get('variant') or first_variant, e.get('side', 'live'), e['step_index'])}"
             e["link_text"] = f"step {e['step_index'] + 1} on {e.get('side', 'live')}"
-        elif e.get("ref") in anchors:
-            e["link"] = f"requests#{anchors[e['ref']]}"
+        elif e.get("kind") == "console":  # a page or console error: the evidence is the side's console card
+            side = e.get("side", "live")
+            e["link"] = f"steps#console-{e.get('variant') or first_variant}-{side}"
+            e["link_text"] = f"{side} console errors"
+        elif e.get("ref", "").rstrip("/") in anchors:  # a page URL is often cited without its trailing slash
+            e["link"] = f"requests#{anchors[e['ref'].rstrip('/')]}"
             e["link_text"] = "request"
 
 
@@ -150,6 +155,14 @@ def _overview_trace(v: dict[str, Any], env: dict[str, Any], compared: bool) -> d
     }
 
 
+def _lanes(variants: list[dict[str, Any]], findings: list[dict[str, Any]], startup: list[dict[str, Any]] | None,
+           scope: dict[str, Any] | None) -> list[dict[str, Any]]:
+    first = variants[0]["name"] if variants else ""
+    attempts = {v["variant"]: v["lines"] for v in startup or [] if v["result"] in (RECOVERED, "failed_again")}
+    planned = scope.get("planned_steps") if scope and isinstance(scope.get("planned_steps"), int) else 0
+    return [lanes_for(v, findings, first, step_anchor, attempts.get(v["name"]), planned) for v in variants]
+
+
 def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, Any]:
     findings = sorted_findings(report.get("findings", []))
     variants = _variants(report, run_dir)
@@ -175,6 +188,7 @@ def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, An
         "demo": demo.get("broken", ""),
         "environments": environments,
         "traces": [_overview_trace(v, env, report.get("status") != "blocked") for v, env in zip(variants, environments)],
+        "lanes": _lanes(variants, findings, startup_view(report), report_scope(report)),
         "next_action": next_action(report, findings, run_dir.name),
         "variants": variants,
         "steps": steps,

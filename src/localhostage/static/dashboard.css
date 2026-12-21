@@ -210,3 +210,30 @@
   .lane-table td { width: auto; }
   .tabs a { padding: 0 var(--s3); }
 }
+
+/* two lanes: one row per recorded step, local beside live */
+.first-diff-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--s4); align-items: start; }
+.lane-rows { margin: 0; padding: 0; list-style: none; border-top: 2px solid var(--ink); }
+.lane-row { display: grid; grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 1fr); gap: var(--s2); padding: var(--s2) 0; border-bottom: 1px solid var(--rule); }
+.lane-n { font: 600 var(--fs-1) var(--mono); color: var(--ink-2); }
+.lane-cell { min-width: 0; padding: var(--s1) var(--s2); border: 1px solid var(--rule-strong); overflow-wrap: anywhere; }
+.lane-side-name { display: none; color: var(--muted); font-size: var(--fs-0); margin-right: var(--s1); }
+.lane-side-local { border-left: 4px solid var(--ink); }
+.lane-side-live { border-left: 4px double var(--ink); }
+.lane-word { font-weight: 600; }
+.lane-failed { border-color: var(--signal-fill); background: var(--paper-2); }
+.lane-failed .lane-word { color: var(--signal); }
+.lane-unreached, .lane-unavailable { border-style: dashed; color: var(--muted); }
+.lane-link { color: inherit; }
+.lane-attempts { margin: var(--s1) 0 0; padding-left: 1.2em; font: var(--fs-0) var(--mono); }
+.lane-first { border-left: 4px solid var(--signal-fill); padding-left: var(--s2); background: var(--paper-2); }
+.first-mark { grid-column: 2 / -1; margin: 0; }
+.first-flag { display: inline-block; padding: 0 var(--s2); margin-right: var(--s2); background: var(--signal-fill); color: var(--on-signal); font: 600 var(--fs-0) var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
+.lane-evidence { padding: var(--s3) var(--s4); border: 2px solid var(--ink); background: var(--paper-2); }
+.lane-evidence h3 { margin-top: 0; }
+@media (max-width: 900px) { .first-diff-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) {
+  .lane-row { grid-template-columns: minmax(0, 1fr); }
+  .lane-side-name { display: inline; }
+  .first-mark { grid-column: 1; }
+}
