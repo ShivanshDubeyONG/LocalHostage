@@ -10,6 +10,7 @@ import pytest
 from playwright.sync_api import sync_playwright
 
 from localhostage.capture import RequestRecord
+from localhostage.dashboard.pages import render as render_page
 from localhostage.index_html import build_rows, render_index, write_index
 from localhostage.report_html import render_report, write_html_report
 from localhostage.report_view import cited_by, headline, nice_time, row_state, trace
@@ -97,6 +98,16 @@ def test_pages_are_self_contained(tmp_path: Path) -> None:
         assert not re.search(r'(?:src|href)="(?:https?:)?//', html), "a page must not load anything from the network"
 
 
+def test_report_and_index_carry_the_same_mark_as_the_dashboard(tmp_path: Path) -> None:
+    make_run_folder(tmp_path / "20260101-100000")
+    report = render_report(cited_report(), tmp_path / "20260101-100000")
+    mark = re.search(r'<svg class="mark".*?</svg>', render_page("home", latest=None, recent=[], saved=[], flows_dir="", values={}, token="t"), re.S)
+    assert mark and "mark-eyes" in mark.group(0)
+    for html in (report, render_index(tmp_path)):
+        assert mark.group(0) in html
+        assert 'rel="icon" type="image/svg+xml" href="data:image/svg+xml,' in html
+
+
 # --- palette ----------------------------------------------------------------------
 
 def _tokens(block: str) -> dict[str, str]:
@@ -122,11 +133,14 @@ def test_palette_meets_wcag_aa() -> None:
     assert "prefers-color-scheme" not in css
     t = _tokens(css.split(":root {")[1])
     text_pairs = [("ink", "paper"), ("ink-2", "paper"), ("ink-3", "paper"), ("ink-3", "paper-2"), ("ink-2", "paper-2"),
-                  ("cobalt", "paper"), ("cobalt", "paper-2"), ("signal", "paper"), ("signal", "paper-2"),
-                  ("on-signal", "signal-fill"), ("hold", "paper"), ("hold", "hold-fill")]
+                  ("action", "paper"), ("action", "paper-2"), ("verified", "paper"), ("verified", "paper-2"), ("signal", "paper"), ("signal", "paper-2"),
+                  ("on-signal", "signal-fill"), ("hold", "paper"),
+                  *((fg, "paper-low") for fg in ("ink", "ink-2", "ink-3", "action", "verified", "signal", "hold")),
+                  ("hold", "hold-fill")]
     for fg, bg in text_pairs:
         assert contrast(t[fg], t[bg]) >= 4.5, f"--{fg} on --{bg} is {contrast(t[fg], t[bg]):.2f}"
     assert contrast(t["signal-fill"], t["paper"]) >= 3, "flag marks must stand out from the page"
+    assert contrast(t["rule-strong"], t["paper-low"]) >= 3, "input borders must be visible"
 
 
 # --- in the browser ---------------------------------------------------------------

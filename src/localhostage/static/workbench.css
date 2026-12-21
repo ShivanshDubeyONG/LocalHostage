@@ -1,61 +1,133 @@
-/* New check page only. Light "paper and ink" theme with a mineral-blue accent; layout is a split poster:
-   headline and form on the left, an illustrative plate on the right. Tokens are in base.css. */
+/* New check and the page that waits for its result. One composition for both: the name across the page with two
+   lines running past it, the heading underneath on the left, then the form as a single strip. Tokens are in base.css. */
 
-.page-new .tag { margin: 0 0 var(--s3); }
+.page-new { overflow-x: clip; --glide: cubic-bezier(0.6, 0, 0.15, 1); --cell: 4.25rem; }
 
-.poster { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-areas: "head art" "main art";
-  column-gap: clamp(2rem, 4.5vw, 5rem); row-gap: var(--s4); align-items: start; padding-top: var(--s5); }
-.poster-head { grid-area: head; }
-.poster-main { grid-area: main; align-self: start; }
-.plate { grid-area: art; align-self: stretch; }
-.page-new .poster h1 { margin: 0; font: 800 clamp(2.4rem, 1.4rem + 2.8vw, 3.5rem)/0.92 var(--display); letter-spacing: -0.025em; text-wrap: balance; }
-.lede { margin-top: var(--s3); max-width: 52ch; color: var(--ink-2); font-size: var(--fs-2); }
+.poster { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); padding: var(--s5) 0 var(--s7); }
+.artwork, .poster-head { grid-area: 1 / 1; min-width: 0; }
+.poster-form { grid-row: 2; min-width: 0; padding-top: var(--s4); }
+.poster-head { align-self: end; width: 56%; }
+.page-new h1 { margin: 0; max-width: none; font-size: clamp(1.75rem, 0.9rem + 1.9vw, 2.5rem); line-height: 1.1; overflow-wrap: anywhere; }
+.lede { max-width: 52ch; margin-top: var(--s2); color: var(--ink-2); font-size: var(--fs-1); }
 
-/* the form as an instrument: a 2px frame, a second hairline frame out of register, an accent rule on focus */
-.page-new .poster-main { position: relative; }
-.page-new .check-form { position: relative; z-index: 1; gap: var(--s4) var(--s3); padding: var(--s4) var(--s4) 0; border: 2px solid var(--ink); background: var(--paper-2); overflow: hidden; }
-.page-new .check-form::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--cobalt);
-  transform: scaleX(0); transform-origin: left; transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1); }
-.page-new .check-form:focus-within::after { transform: scaleX(1); }
-.page-new .poster-main::before { content: ""; position: absolute; inset: 6px -6px -6px 6px; border: 1px solid var(--ink-2); pointer-events: none; }
-.page-new .form-error { position: relative; z-index: 1; margin-bottom: var(--s4); background: var(--paper-2); }
-.page-new .field-local, .page-new .field-live { grid-column: 1 / -1; }
-.page-new .field-route { grid-column: span 8; }
-.page-new .field-timeout { grid-column: span 4; }
-.page-new .field-submit { grid-column: 1 / -1; align-self: stretch; margin: var(--s2) calc(-1 * var(--s4)) 0; padding: 0; border-top: 2px solid var(--ink); }
-.page-new .field-submit button { display: block; width: 100%; min-height: 3.25rem; border: 0; border-radius: 0; background: var(--ink); color: var(--paper);
-  font: 700 var(--fs-2)/1 var(--sans); letter-spacing: 0.02em; text-align: left; padding: 0 var(--s4); }
-.page-new .field-submit button:hover { background: var(--ink-2); filter: none; }
-.page-new .field-submit button:focus-visible { outline: 3px solid var(--cobalt); outline-offset: -6px; }
-.page-new input { background: var(--paper); border-color: var(--ink-3); }
-.page-new input:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; border-color: var(--cobalt); }
+/* the strip: every field is one cell and the whole cell is the input */
+.page-new .check-form, .submitted-fields { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, 0.75fr) 7rem 13rem; }
+.submitted-fields { grid-column: 1 / 5; grid-template-columns: subgrid; }
+.page-new .check-form .field { position: relative; display: block; margin-right: -1px; }
+.field label, .field dt { position: absolute; z-index: 1; top: 0.6rem; left: 0.9rem; pointer-events: none; color: var(--ink-2); font: 600 var(--fs-0)/1.3 var(--sans); }
+.page-new .field input, .submitted dd { width: 100%; height: var(--cell); margin: 0; padding: 1.5rem 0.9rem 0.25rem; border: 1px solid var(--rule-strong); border-radius: 0; background: var(--paper-2); color: var(--ink); font: 400 0.9375rem/1.4 var(--mono); transition: background-color var(--t-fast); }
+.page-new .field-local input, .submitted .field-local dd { border-radius: var(--radius) 0 0 var(--radius); }
+.page-new input::placeholder { color: var(--ink-3); opacity: 1; }
+.page-new .field input:hover { background: var(--paper-up); }
+.page-new .field input:focus-visible { position: relative; outline: 2px solid var(--action); outline-offset: -2px; background: var(--paper-up); }
+.submitted dd { display: flex; align-items: center; background: transparent; overflow: hidden; white-space: nowrap; }
+.check-form .hint { grid-column: 1 / -1; margin-top: var(--s2); }
+.poster-form > .form-error { margin: 0 0 var(--s3); }
+.check-form + .form-error { margin: var(--s4) 0 0; }
 
-/* the plate: a plane printed in the opposite tone; tokens inside it are remapped */
-.plate { --ink: #f1e9d8; --paper: #13203a; --rule-strong: #5b6a8c; --cobalt: #8fb8e6;
-  display: flex; flex-direction: column; margin: 0; padding: var(--s5); background: #13203a; color: #f1e9d8; border: 2px solid var(--ink); }
-.plate svg { display: block; width: 100%; max-width: 35rem; height: auto; margin: 0 auto; flex: 1 1 auto; }
-.plate figcaption { margin-top: var(--s3); padding-top: var(--s2); border-top: 1px solid #5b6a8c; font: 400 0.75rem/1.5 var(--mono); color: #cfc8b8; }
-.plate .p-tag { font: 600 12px var(--mono); letter-spacing: 0.08em; fill: #cfc8b8; }
-.plate .p-hair { stroke: #5b6a8c; stroke-width: 1; }
-.plate .p-line { fill: none; stroke: #f1e9d8; stroke-width: 2; stroke-linejoin: round; }
-.plate .p-guide { fill: none; stroke: #8fb8e6; stroke-width: 1; stroke-dasharray: 3 5; }
-.plate .p-node { fill: #f1e9d8; stroke: #f1e9d8; stroke-width: 2; }
-.plate .p-ring { fill: #13203a; stroke: #8fb8e6; stroke-width: 2; }
+/* The button is the hit target and never moves; the face inside it gives a little under the finger. */
+.page-new .run-button { display: block; min-height: 0; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+.run-face { display: flex; align-items: center; justify-content: center; height: var(--cell); padding: 0 var(--s4); border-radius: 0 var(--radius) var(--radius) 0; background: var(--action); color: var(--paper-2); text-decoration: none;
+  font: 600 var(--fs-2)/1.2 var(--sans); view-transition-name: run-face; transition: transform 320ms var(--ease), background-color var(--t-fast); }
+.run-button:hover .run-face, a.run-face:hover { background: var(--action-up); }
+.page-new .run-button:active { transform: none; }
+.run-button:active .run-face { transform: scale(0.985, 0.92); transition-duration: 90ms; }
+.run-stopped, .run-progress { grid-column: 5; }
 
-.page-new .home-grid { margin-top: var(--s7); padding-top: var(--s4); border-top: 2px solid var(--ink); }
-.page-new .side-panel { background: transparent; border: 0; border-top: 1px solid var(--rule-strong); padding: var(--s3) 0 0; }
-.page-new .dash-nav a[aria-current="page"] { border-bottom-color: var(--cobalt); }
+/* While the run is going there is no percentage to show, so the track only says "still working". */
+.run-progress { position: relative; }
+.run-progress .run-face { justify-content: space-between; gap: var(--s2); font-size: var(--fs-1); }
+.run-elapsed { font: 400 var(--fs-0)/1 var(--mono); white-space: nowrap; }
+.run-track { position: absolute; left: var(--s4); right: var(--s4); bottom: 0.7rem; height: 2px; overflow: hidden; background: var(--olive); }
+.run-track::before { content: ""; position: absolute; inset: 0 70% 0 0; background: var(--paper-2); animation: sweep 1.8s ease-in-out var(--elapsed) infinite alternate; }
+@keyframes sweep { to { transform: translateX(233.4%); } }
 
-@media (max-width: 64rem) {
-  .poster { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "main" "art"; padding-top: var(--s5); }
-  .plate { max-width: 35rem; justify-self: start; width: 100%; margin-top: var(--s5); }
+/* artwork */
+.artwork svg { display: block; width: 100%; height: auto; overflow: visible; }
+.artwork .art-tall { display: none; }
+.art-type { fill: var(--olive); }
+.line { fill: none; stroke: var(--ink); stroke-width: 6; stroke-dasharray: 1; animation: draw 1.4s cubic-bezier(0.45, 0, 0.25, 1) backwards; transition: stroke-width var(--t-mid) var(--ease); }
+.line-live-edge { stroke-width: 9; }
+.line-live-core { stroke: var(--paper-2); stroke-width: 4; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.line-parts { animation: draw 1.4s cubic-bezier(0.45, 0, 0.25, 1) backwards, part-wide 1.7s 0.95s var(--glide) backwards; }
+.flow-tall .line-parts { animation-name: draw, part-tall; }
+@keyframes part-wide { from { d: path("M-500 296C-160 334 120 230 420 240C720 250 900 320 1180 284C1460 248 1640 184 2340 210"); } }
+@keyframes part-tall { from { d: path("M-120 598C140 678 300 518 520 438C740 358 800 208 1180 168"); } }
+.bead { stroke: var(--ink); stroke-width: 5; animation: bead-in 420ms calc(0.4s + var(--i) * 110ms) var(--ease) backwards; }
+.bead-local { fill: var(--ink); }
+.bead-live { fill: var(--paper-2); }
+@keyframes bead-in { from { opacity: 0; transform: scale(0.4); } }
+.bead-parts { animation: bead-part 1.7s 0.95s var(--glide) backwards; }
+@keyframes bead-part { from { transform: translate(var(--dx), var(--dy)); } }
+.tethers { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 2 8; animation: appear 700ms 2.1s ease-out backwards; }
+@keyframes appear { from { opacity: 0; } }
+/* the line you are filling in answers: focus a URL and its line gets heavier */
+.poster:has(#local:focus) .line-local { stroke-width: 11; }
+.poster:has(#live:focus) .line-live-edge { stroke-width: 15; }
+.poster:has(#live:focus) .line-live-core { stroke-width: 8; }
+
+.artwork figcaption { position: absolute; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--s4); color: var(--ink-2); font-size: var(--fs-0); }
+.artwork { position: relative; }
+
+/* waiting: no entrance, the ends stay open, and a light travels along both lines. When the run starts live first
+   comes back beside local, because nothing is known about it yet. */
+.artwork-waiting .line, .artwork-waiting .bead, .artwork-waiting .bead-parts { animation: none; }
+.page-fresh .artwork-waiting .line-live { animation: rejoin-wide 1.1s var(--glide) backwards; }
+.page-fresh .artwork-waiting .flow-tall .line-live { animation-name: rejoin-tall; }
+.page-fresh .artwork-waiting .bead-parts { animation: bead-part 1.1s var(--glide) backwards; }
+@keyframes rejoin-wide { from { d: path("M-500 296C-160 334 120 230 420 240C720 250 880 292 1180 296C1460 300 1620 432 2340 436"); } }
+@keyframes rejoin-tall { from { d: path("M-120 598C140 670 300 510 520 494C740 478 820 690 1180 700"); } }
+.artwork-waiting .flow { mask: linear-gradient(90deg, var(--ink) 58%, transparent 88%); }
+.artwork-waiting .pulse { stroke: var(--paper-2); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 0.03 0.97; stroke-dashoffset: 0; opacity: 0; }
+.page-running .artwork-waiting .pulse { opacity: 1; animation: travel 3.2s linear var(--elapsed) infinite; }
+.page-running .artwork-waiting .pulse-live { stroke: var(--ink); stroke-width: 4; }
+@keyframes travel { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* phases of a real run */
+.phases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); margin: var(--s5) 0 0; padding: 0; list-style: none; }
+.phase { display: flex; gap: var(--s3); }
+.phase strong { display: block; font-weight: 600; line-height: 1.3; }
+.phase-note { color: var(--ink-2); font-size: var(--fs-0); }
+.phase-mark { flex: none; width: 0.875rem; height: 0.875rem; margin-top: 0.2rem; border: 2px solid var(--ink-2); border-radius: 50%; }
+.phase-done .phase-mark { background: var(--ink-2); }
+.phase-now .phase-mark { border: 4px solid var(--action); }
+.phase-waiting { color: var(--ink-3); }
+.phase-stopped .phase-mark { border-radius: 0; background: var(--signal-fill); border-color: var(--signal-fill); }
+
+/* below the poster */
+.ledger { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--s6) clamp(2rem, 6vw, 6rem); }
+.ledger h2 { margin-top: 0; }
+.ledger .empty { max-width: 56ch; color: var(--ink-2); font-size: var(--fs-1); }
+.ledger .empty + .empty { margin-top: var(--s2); }
+.ledger .saved-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--s2) var(--s4); }
+.ledger .saved-about { min-width: 0; }
+
+@media (max-width: 75rem) {
+  .artwork { grid-row: 1; }
+  .poster-head { grid-row: 2; width: auto; padding-top: var(--s4); }
+  .poster-form { grid-row: 3; }
+  .page-new .check-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.7fr) 6.5rem 10.5rem; }
+  .run-face { font-size: var(--fs-1); }
 }
-@media (max-width: 720px) {
-  .page-new .poster h1 { font-size: 2.1rem; }
-  .lede { margin-top: var(--s2); font-size: var(--fs-1); }
-  .page-new .check-form { padding: var(--s3) var(--s3) 0; gap: var(--s3); }
-  .page-new .field-submit { margin: var(--s2) calc(-1 * var(--s3)) 0; }
-  .page-new .field-route { grid-column: span 7; }
-  .page-new .field-timeout { grid-column: span 5; }
-  .plate { padding: var(--s4); }
+@media (max-width: 56rem) {
+  .page-new .check-form { grid-template-columns: minmax(0, 1fr) 7rem; gap: var(--s2); }
+  .submitted-fields { grid-column: 1 / -1; gap: var(--s2); }
+  .field-local, .field-live, .run-button, .run-progress, .run-stopped { grid-column: 1 / -1; }
+  .page-new .check-form .field { margin-right: 0; }
+  .page-new .check-form .field input, .submitted .field dd, .run-face { border-radius: var(--radius); }
+  .phases, .ledger { grid-template-columns: minmax(0, 1fr); }
+  .phases { gap: var(--s3); }
+}
+@media (max-width: 40rem) {
+  .page-new { --cell: 3.75rem; }
+  .poster { padding-top: var(--s3); }
+  /* controls first, and room for two lines so nothing moves when the form becomes the waiting page */
+  .poster-head { grid-row: 1; padding-top: 0; }
+  .page-new h1, .lede { min-height: 2lh; }
+  .poster-form { grid-row: 2; }
+  .artwork { grid-row: 3; margin-top: var(--s6); }
+  .artwork .art-wide { display: none; }
+  .artwork .art-tall { display: block; }
+  .artwork figcaption { position: static; justify-content: flex-start; margin-top: var(--s3); }
 }

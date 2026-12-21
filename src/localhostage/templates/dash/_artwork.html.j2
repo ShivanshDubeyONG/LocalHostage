@@ -1,0 +1,79 @@
+{# The name, drawn as vector letters, with one flow running past it twice. Local is the solid line, live the hollow one.
+   They pass the same steps side by side until live eases away. While a run is going (parted=False) live stays in line
+   and both ends fade out, because the result is not known. No statuses, counts or findings in here.
+   There are two layouts: one line for wide screens, LOCAL over HOSTAGE for narrow ones. CSS shows one of them. #}
+
+{% set glyphs = {
+  "L": (120, "M0 0H62V242H120V300H0Z"),
+  "O": (152, "M56 0H96A56 56 0 0 1 152 56V244A56 56 0 0 1 96 300H56A56 56 0 0 1 0 244V56A56 56 0 0 1 56 0ZM76 50A13 13 0 0 0 63 63V237A13 13 0 0 0 89 237V63A13 13 0 0 0 76 50Z"),
+  "C": (150, "M56 0H94A56 56 0 0 1 150 56V114H88V63A13 13 0 0 0 62 63V237A13 13 0 0 0 88 237V186H150V244A56 56 0 0 1 94 300H56A56 56 0 0 1 0 244V56A56 56 0 0 1 56 0Z"),
+  "A": (162, "M48 0H114L162 300H100L94 250H68L62 300H0ZM74 200H88L81 112Z"),
+  "H": (152, "M0 0H62V122H90V0H152V300H90V176H62V300H0Z"),
+  "S": (150, "M150 104V56A56 56 0 0 0 94 0H56A56 56 0 0 0 0 56V92C0 128 14 146 44 162L74 178C84 183 88 190 88 200V237A13 13 0 0 1 62 237V190H0V244A56 56 0 0 0 56 300H94A56 56 0 0 0 150 244V200C150 166 136 148 106 132L76 116C66 111 62 104 62 94V63A13 13 0 0 1 88 63V104Z"),
+  "T": (142, "M0 0H142V58H102V300H40V58H0Z"),
+  "G": (150, "M56 0H94A56 56 0 0 1 150 56V108H88V63A13 13 0 0 0 62 63V237A13 13 0 0 0 88 237V194H74V144H150V300H112L108 280C98 294 86 300 70 300H56A56 56 0 0 1 0 244V56A56 56 0 0 1 56 0Z"),
+  "E": (122, "M0 0H120V58H62V120H110V176H62V242H122V300H0Z"),
+} %}
+{# gaps after a letter are even except where a slanted or open side leaves a hole #}
+{% set gaps = {"CA": 1, "AL": 7, "TA": -20, "AG": 3, "LH": 20} %}
+
+{% macro word(text, x, y) -%}
+<g class="art-type" transform="translate({{ x }} {{ y }})">
+{%- set pen = namespace(x=0) -%}
+{%- for ch in text %}<path transform="translate({{ pen.x }})" fill-rule="evenodd" d="{{ glyphs[ch][1] }}"/>
+{%- set pen.x = pen.x + glyphs[ch][0] + gaps.get(text[loop.index0:loop.index0 + 2], 10) -%}
+{%- endfor -%}
+</g>
+{%- endmacro %}
+
+{# each step: local x y, live x y while in line, live x y once it has drifted #}
+{% set wide = [
+  (268.3, 209.5, 268.3, 243.5, 268.3, 243.5),
+  (563.7, 215.5, 563.7, 249.5, 562.2, 247.5),
+  (877.9, 252.9, 877.9, 286.9, 869.3, 277.4),
+  (1277.6, 236.0, 1277.6, 270.0, 1276.8, 302.5),
+  (1472.4, 205.7, 1472.4, 239.7, 1467.5, 338.1),
+  (1665.2, 183.9, 1665.2, 217.9, 1656.9, 378.2)] %}
+{% set tall = [
+  (104.1, 573.6, 104.1, 611.6, 104.1, 608.2),
+  (345.8, 479.0, 345.8, 517.0, 345.8, 533.1),
+  (581.7, 374.1, 581.7, 412.1, 582.2, 495.6),
+  (763.5, 265.9, 763.5, 303.9, 770.2, 571.7),
+  (925.5, 185.5, 925.5, 223.5, 934.2, 653.5)] %}
+
+{% macro flow(steps, local, aligned, parting, parted) -%}
+<path class="line line-local" pathLength="1" d="{{ local }}"/>
+{% if parted %}<g class="tethers">{% for lx, ly, ax, ay, fx, fy in steps %}<path d="M{{ lx }} {{ ly }}L{{ fx }} {{ fy }}"/>{% endfor %}</g>{% endif %}
+<path class="line line-live line-live-edge{% if parted %} line-parts{% endif %}" pathLength="1" d="{{ parting if parted else aligned }}"/>
+<path class="line line-live line-live-core{% if parted %} line-parts{% endif %}" pathLength="1" d="{{ parting if parted else aligned }}"/>
+{% if not parted %}<path class="line pulse pulse-local" pathLength="1" d="{{ local }}"/><path class="line pulse pulse-live" pathLength="1" d="{{ aligned }}"/>{% endif %}
+{% for lx, ly, ax, ay, fx, fy in steps %}
+<g transform="translate({{ lx }} {{ ly }})"><circle class="bead bead-local" style="--i:{{ loop.index0 }}" r="11"/></g>
+<g transform="translate({{ fx if parted else ax }} {{ fy if parted else ay }})">{% set way = 1 if parted else -1 %}<g class="bead-parts" style="--dx:{{ ((ax - fx) * way)|round(1) }}px;--dy:{{ ((ay - fy) * way)|round(1) }}px"><circle class="bead bead-live" style="--i:{{ loop.index0 }}" r="10"/></g></g>
+{% endfor %}
+{%- endmacro %}
+
+{% macro artwork(parted=True, pending=False) -%}
+{% set about = "Illustration: the name LocalHostage with two lines passing the same steps. " ~ ("The live line keeps to the local one at first, then eases away." if parted else "Both lines run side by side and fade out before the end.") %}
+<figure class="artwork{% if not parted %} artwork-waiting{% endif %}">
+  <svg class="art-wide" viewBox="0 0 1807 540" role="img" aria-label="{{ about }}">
+    {{ word("LOCALHOSTAGE", 0, 0) }}
+    <g class="flow flow-wide" transform="translate(0 72)">
+      {{ flow(wide, "M-500 262C-160 300 120 196 420 206C720 216 900 286 1180 250C1460 214 1640 150 2340 176",
+              "M-500 296C-160 334 120 230 420 240C720 250 900 320 1180 284C1460 248 1640 184 2340 210",
+              "M-500 296C-160 334 120 230 420 240C720 250 880 292 1180 296C1460 300 1620 432 2340 436", parted) }}
+    </g>
+  </svg>
+  <svg class="art-tall" viewBox="0 0 1090 740" role="img" aria-label="{{ about }}">
+    {{ word("LOCAL", 0, 0) }}{{ word("HOSTAGE", 0, 318) }}
+    <g class="flow flow-tall">
+      {{ flow(tall, "M-120 560C140 640 300 480 520 400C740 320 800 170 1180 130",
+              "M-120 598C140 678 300 518 520 438C740 358 800 208 1180 168",
+              "M-120 598C140 670 300 510 520 494C740 478 820 690 1180 700", parted) }}
+    </g>
+  </svg>
+  <figcaption><span class="art-key"><span class="lane-dot lane-dot-local" aria-hidden="true"></span>Local</span>
+    <span class="art-key"><span class="lane-dot lane-dot-live" aria-hidden="true"></span>Live</span>
+    <span class="art-note">{% if pending %}Illustrative drawing. The result is not known yet.{% else %}Illustrative drawing, not data from a run.{% endif %}</span></figcaption>
+</figure>
+{%- endmacro %}
