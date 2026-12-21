@@ -8,7 +8,8 @@ import json
 from pathlib import Path
 
 from localhostage.capture import ConsoleRecord, RequestRecord
-from localhostage.dashboard.run_trace import compare_rows, request_lanes, split_rows, step_lanes
+from localhostage.dashboard.run_lanes import lanes_for
+from localhostage.dashboard.run_requests import split_rows
 from localhostage.export_cmd import build_export
 from localhostage.runner import Run, StepResult, save_run
 from tests.test_dashboard import Dash, dash  # noqa: F401  (dash is a fixture)
@@ -100,18 +101,18 @@ def test_run_without_a_known_verdict_has_no_summary_link_and_the_route_refuses(d
     assert answer.status_code == 422 and "no known verdict" in answer.text
 
 
-def test_overview_leads_with_verdict_strongest_compare_and_next_action(dash: Dash, tmp_path: Path) -> None:
+def test_overview_leads_with_verdict_strongest_next_action_and_one_comparison(dash: Dash, tmp_path: Path) -> None:
     write_run(tmp_path / "runs", "20260101-100000")
     page = dash.get("/runs/20260101-100000/overview").text
-    order = [page.index(s) for s in ('class="verdict verdict-fail"', "Strongest difference", 'class="compare"', "Next action", "Findings (2)")]
+    order = [page.index(s) for s in ('class="verdict verdict-fail"', "Strongest difference", 'id="h-next"', 'class="lane-rows"', "Other findings (1)")]
     assert order == sorted(order)
     assert 'href="/runs/20260101-100000/summary.json" download>Download shareable summary' in page
     assert 'href="/runs/20260101-100000/report.html">Full report</a> <span class="private-tag">Private evidence' in page
-    assert '<tr class="cmp-status">' in page  # 200 on both sides: not marked
-    assert '<tr class="cmp-stopped differs">' in page and "differs</span>" in page
-    assert 'class="tstep tstep-failed"' in page and 'href="steps#step-PLANTED-VARIANT-live-1"' in page
-    assert 'class="tstep tstep-not-run"' in page  # live never reached step 3
-    assert page.count('class="rtick rtick-failed"') == 1 and 'href="requests#req-PLANTED-VARIANT-2"' in page
+    assert page.count('class="lane-rows"') == 1 and "<table" not in page  # the lines are the only comparison on Overview
+    assert 'data-side="live" data-state="failed"' in page and 'href="steps#step-PLANTED-VARIANT-live-1"' in page
+    assert 'data-side="live" data-state="unreached"' in page  # live never reached step 3
+    assert 'href="requests">3 requests</a>' in page and 'href="requests#req-PLANTED-VARIANT-2"' in page
+    assert 'href="steps#console-PLANTED-VARIANT-live">2 browser errors</a>' in page
     assert "<script" not in page
 
 
@@ -126,8 +127,7 @@ def test_blocked_and_incomplete_runs_never_look_like_a_pass(dash: Dash, tmp_path
     assert 'run-head run-state-incomplete' in incomplete and "Not a pass: part of the flow was not compared" in incomplete
     assert "Why this run is blocked" in blocked and "Why this run is incomplete" in incomplete
     assert 'run-head run-state-pass' in passed and "Not a pass" not in passed
-    assert "Not compared: one side could not be opened" in blocked and "differs</span>" not in blocked
-    assert "differs</span>" in incomplete
+    assert "Not compared: one side could not be opened" in blocked and "Not compared: one side" not in incomplete
 
 
 def test_requests_tab_lists_rows_that_need_a_look_first(dash: Dash, tmp_path: Path) -> None:
@@ -161,21 +161,22 @@ def test_retest_tab_keeps_all_four_groups_in_a_fixed_order(dash: Dash, tmp_path:
     assert "not a retest" in dash.get("/runs/20260101-100000/retest").text
 
 
-def test_trace_helpers_on_the_fixture_runs() -> None:
+def test_rows_that_need_a_look_are_split_from_the_matched_ones() -> None:
     runs = {s: side_run(s, "v") for s in ("local", "live")}
-    lanes = step_lanes("v", runs, lambda v, s, i: f"{v}-{s}-{i}")
-    assert [b["state"] for b in lanes["local"]] == ["ok", "ok", "ok"]
-    assert [b["state"] for b in lanes["live"]] == ["ok", "failed", "not-run"]
-    assert lanes["live"][1]["href"] == "steps#v-live-1"
     rows = [{"local": a, "live": b, "state": "same", "cited": [], "anchor": f"r{i}"}
             for i, (a, b) in enumerate(zip(runs["local"].requests, runs["live"].requests))]
     look, matched = split_rows(rows)
     assert [r["anchor"] for r in look] == ["r2"] and [r["anchor"] for r in matched] == ["r0", "r1"]
-    ticks = request_lanes(rows)
-    assert [t["state"] for t in ticks["live"]] == ["same", "same", "failed"] and ticks["live"][2]["href"] == "requests#r2"
-    assert ticks["local"][2]["href"] == "requests#r2" and ticks["local"][0]["href"] == ""
-    env = {"local": {"missing": False, "url": "a", "status": 200, "final_url": "http://a/", "failed": "", "requests": 3, "errors": 0},
-           "live": {"missing": False, "url": "b", "status": 500, "final_url": "http://b/x", "failed": "step 2", "requests": 3, "errors": 2}}
-    differs = {r["key"]: r["differs"] for r in compare_rows(env, runs)}
-    assert differs == {"url": False, "status": True, "final": True, "steps": True, "stopped": True, "requests": False, "errors": True}
-    assert compare_rows({"local": {"missing": True}, "live": env["live"]}, runs) == []
+
+
+def test_live_line_turns_away_at_the_cited_row_and_nowhere_else() -> None:
+    variant = {"name": "v", "runs": {s: side_run(s, "v") for s in ("local", "live")}}
+
+    def paths(evidence: list[dict] | None) -> list[str]:
+        findings = [{"severity": "high", "evidence": evidence}] if evidence is not None else []
+        lanes = lanes_for(variant, findings, "v", lambda v, s, i: f"{v}-{s}-{i}", None)
+        return [r["path"] for r in lanes["rows"]] + [lanes["browser_path"]]
+
+    assert paths(None) == ["together"] * 4  # live failed step 2, but no finding says it differs
+    assert paths([{"step_index": 1}]) == ["together", "turns", "apart", "apart"]
+    assert paths([{"kind": "console"}]) == ["together", "together", "together", "turns"]  # belongs to no step: the Page row

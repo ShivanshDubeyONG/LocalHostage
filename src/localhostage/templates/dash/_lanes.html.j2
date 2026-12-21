@@ -1,40 +1,51 @@
-{# Two lanes of recorded steps for one variant (l). The first-difference marker follows the evidence a finding cites. #}
+{# The one graphic on Overview: two lines, one step per row, local on the left and live on the right (variant l).
+   Live turns away at the row the strongest finding cites, and nowhere else. A line is dashed once its side stopped. #}
 {% macro cell(c, side) -%}
 <div class="lane-cell lane-{{ c.state }} lane-side-{{ side }}" data-side="{{ side }}" data-state="{{ c.state }}">
   <span class="lane-side-name">{{ side|capitalize }}</span>
-  {%- if c.href and c.state != "ok" %}<a class="lane-link" href="{{ c.href }}"><span class="lane-word">{{ c.word }}</span> <span class="mono">{{ c.kind }}</span> <span class="lane-text">{{ c.text }}</span></a>
-  {%- else %}<span class="lane-word">{{ c.word }}</span> <span class="mono">{{ c.kind }}</span> <span class="lane-text">{{ c.text }}</span>{% endif %}
+  {%- if c.href and c.state != "ok" %}<a class="lane-link" href="{{ c.href }}"><span class="lane-word">{{ c.word }}</span> <span class="mono">{{ c.kind }}</span></a>
+  {%- else %}<span class="lane-word">{{ c.word }}</span> <span class="mono">{{ c.kind }}</span>{% endif %}
+  <span class="lane-text">{{ c.text }}</span>
   {% if c.attempts %}<ol class="lane-attempts" aria-label="Live startup attempts">{% for a in c.attempts %}<li>{{ a }}</li>{% endfor %}</ol>{% endif %}
+</div>
+{%- endmacro %}
+{% macro page_cell(c, side) -%}
+<div class="lane-cell lane-side-{{ side }}">
+  <span class="lane-side-name">{{ side|capitalize }}</span>
+  {%- if c.state == "unavailable" %}<span class="lane-text">no run.json for this side</span>
+  {%- else %}<a class="lane-link{% if c.errors %} lane-errors{% endif %}" href="{{ c.console }}">{{ c.errors_text }}</a>, <a class="lane-link" href="requests">{{ c.requests_text }}</a>{% endif %}
+</div>
+{%- endmacro %}
+{% macro track(local, live, last=False) -%}
+<span class="lane-track{% if last %} lane-track-last{% endif %}" aria-hidden="true"><i class="wire wire-local wire-{{ local }}"></i><i class="wire wire-live wire-{{ live }}"></i><b class="stop stop-local stop-{{ local }}"></b><b class="stop stop-live stop-{{ live }}"></b></span>
+{%- endmacro %}
+{% macro turn(marker) -%}
+<span class="lane-turn" aria-hidden="true"><i class="wire wire-local"></i>{% for size, w, b, c in [("wide", 84, 38, 68), ("slim", 56, 24, 46)] %}<svg class="turn-{{ size }}" viewBox="0 0 {{ w }} 100" preserveAspectRatio="none"><path class="turn-edge" d="M{{ b }} 0C{{ b }} 62 {{ c }} 38 {{ c }} 100"/><path class="turn-core" d="M{{ b }} 0C{{ b }} 62 {{ c }} 38 {{ c }} 100"/></svg>{% endfor %}</span>
+<div class="first-mark lane-evidence">
+  <p><span class="first-flag">First difference</span> <span class="mono">{{ marker.finding.check_id }}</span></p>
+  {% if marker.evidence %}<p><code class="detail">{{ marker.evidence.detail }}</code></p>{% endif %}
+  <p>{% if marker.evidence and marker.evidence.link %}<a href="{{ marker.evidence.link }}">Go to {{ marker.evidence.link_text }}</a>{% else %}<span class="hint">No step or request is cited for it.</span>{% endif %}</p>
 </div>
 {%- endmacro %}
 <section class="first-diff" aria-labelledby="h-first-{{ l.name }}">
   <h2 id="h-first-{{ l.name }}">Local and live, step by step{% if lanes|length > 1 %} <span class="hint">variant {{ l.name }}</span>{% endif %}</h2>
-  <div class="first-diff-grid">
-    <ol class="lane-rows" aria-label="Steps in order, local beside live">
-      {% for r in l.rows %}
-      <li class="lane-row{% if r.differs %} lane-differs{% endif %}{% if l.first_row == loop.index0 %} lane-first{% endif %}" id="lane-{{ l.name }}-{{ r.n }}" data-step="{{ r.n }}">
-        <span class="lane-n"><span class="vh">Step </span>{{ r.n }}</span>
-        {{ cell(r.cells.local, "local") }}{{ cell(r.cells.live, "live") }}
-        {% if l.first_row == loop.index0 %}<p class="first-mark"><span class="first-flag">First difference</span>
-          {% if l.marker.evidence and l.marker.evidence.link %}<a href="{{ l.marker.evidence.link }}">Go to {{ l.marker.evidence.link_text }}</a>{% endif %}</p>{% endif %}
-      </li>
-      {% else %}<li class="lane-row"><span class="empty">No steps were recorded for this variant.</span></li>{% endfor %}
-      <li class="lane-row lane-browser{% if l.marker and l.marker.row == 'browser' %} lane-first{% endif %}" id="lane-{{ l.name }}-browser" data-step="browser">
-        <span class="lane-n">Page</span>
-        <div class="lane-cell lane-side-local"><span class="lane-side-name">Local</span><span class="lane-text">{{ l.browser.local }}</span></div>
-        <div class="lane-cell lane-side-live"><span class="lane-side-name">Live</span><span class="lane-text">{{ l.browser.live }}</span></div>
-        {% if l.marker and l.marker.row == 'browser' %}<p class="first-mark"><span class="first-flag">First difference</span>
-          {% if l.marker.evidence and l.marker.evidence.link %}<a href="{{ l.marker.evidence.link }}">Go to {{ l.marker.evidence.link_text }}</a>{% else %}<span class="hint">No step or request is cited for it.</span>{% endif %}</p>{% endif %}
-      </li>
-    </ol>
-    <aside class="lane-evidence" aria-labelledby="h-evidence-{{ l.name }}">
-      <h3 id="h-evidence-{{ l.name }}">Selected evidence</h3>
-      {% if l.marker %}
-      <p><span class="badge sev-{{ l.marker.finding.severity }}">{{ l.marker.finding.severity }}</span> <span class="mono">{{ l.marker.finding.check_id }}</span></p>
-      <p class="finding-title">{{ l.marker.finding.title }}</p>
-      {% if l.marker.evidence %}<p><code class="detail">{{ l.marker.evidence.detail }}</code></p>{% endif %}
-      {% else %}<p class="empty">{% if run_state == "complete" %}No finding cites a step or request, so no row is marked.{% else %}Nothing was compared far enough to mark a row.{% endif %}</p>{% endif %}
-      <p class="next"><strong>Next:</strong> {{ next_action }}</p>
-    </aside>
+  {% if not compared %}<p class="lane-note">Not compared: one side could not be opened, so no step is marked as a difference.</p>{% endif %}
+  <div class="lane-head">
+    {% for side in ["local", "live"] %}<p class="lane-head-{{ side }}"><span class="lane-dot lane-dot-{{ side }}" aria-hidden="true"></span>{{ side|capitalize }} <span class="url">{{ l.opened[side] or "run.json is missing" }}</span></p>{% endfor %}
   </div>
+  <ol class="lane-rows" aria-label="Steps in order, local beside live">
+    {% for r in l.rows %}
+    <li class="lane-row path-{{ r.path }}{% if l.first_row == loop.index0 %} lane-first{% endif %}" id="lane-{{ l.name }}-{{ r.n }}" data-step="{{ r.n }}" style="--i:{{ [loop.index0, 8]|min }}">
+      {% if l.first_row == loop.index0 %}{{ turn(l.marker) }}{% endif %}
+      <span class="lane-n"><span class="vh">Step </span>{{ r.n }}</span>
+      {{ cell(r.cells.local, "local") }}{{ track(r.cells.local.state, r.cells.live.state) }}{{ cell(r.cells.live, "live") }}
+    </li>
+    {% else %}<li class="lane-row"><p class="empty">No steps were recorded for this variant.</p></li>{% endfor %}
+    <li class="lane-row lane-browser path-{{ l.browser_path }}{% if l.marker and l.marker.row == 'browser' %} lane-first{% endif %}" id="lane-{{ l.name }}-browser" data-step="browser" style="--i:{{ [l.rows|length, 8]|min }}">
+      {% if l.marker and l.marker.row == "browser" %}{{ turn(l.marker) }}{% endif %}
+      <span class="lane-n">Page</span>
+      {{ page_cell(l.browser.local, "local") }}{{ track(l.browser.local.state, "failed" if l.marker and l.marker.row == "browser" else l.browser.live.state, True) }}{{ page_cell(l.browser.live, "live") }}
+    </li>
+  </ol>
+  {% if not l.marker %}<p class="lane-evidence empty">{% if run_state == "complete" %}No finding cites a step or request, so live stays beside local.{% else %}Nothing was compared far enough to mark a row.{% endif %}</p>{% endif %}
 </section>

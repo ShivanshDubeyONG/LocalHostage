@@ -8,7 +8,7 @@ from typing import Any
 from urllib.parse import quote
 
 from localhostage.dashboard.run_lanes import lanes_for
-from localhostage.dashboard.run_trace import compare_rows, request_lanes, split_rows, step_lanes
+from localhostage.dashboard.run_requests import split_rows
 from localhostage.export_cmd import ExportError, build_export
 from localhostage.recovery import NOT_VERIFIED
 from localhostage.report_html import SIDES, load_side, request_rows, sorted_findings, variant_runs
@@ -69,23 +69,6 @@ def _evidence_links(finding: dict[str, Any], anchors: dict[str, str], variants: 
             e["link_text"] = "request"
 
 
-def _first_goto(run: Run | None) -> dict[str, Any]:
-    if run is None:
-        return {"missing": True}
-    goto = next((s for s in run.steps if s.kind == "goto"), None)
-    failed = next((s for s in run.steps if not s.ok), None)
-    return {
-        "missing": False,
-        "url": run.url,
-        "status": goto.status if goto else None,
-        "final_url": goto.final_url if goto else "",
-        "redirects": goto.redirects if goto else [],
-        "failed": f"step {failed.index + 1} ({failed.kind}): {failed.error}" if failed else "",
-        "requests": len(run.requests),
-        "errors": sum(1 for c in run.console if c.type == "error") + len(run.page_errors),
-    }
-
-
 def next_action(report: dict[str, Any], findings: list[dict[str, Any]], run_name: str) -> str:
     status = report.get("status", "complete")
     if status == "blocked":
@@ -143,18 +126,6 @@ def _summary_ok(report: dict[str, Any]) -> bool:
     return True
 
 
-def _overview_trace(v: dict[str, Any], env: dict[str, Any], compared: bool) -> dict[str, Any]:
-    return {
-        "name": v["name"],
-        "steps": step_lanes(v["name"], v["runs"], step_anchor),
-        "requests": request_lanes(v["rows"]),
-        "total": len(v["rows"]),
-        "look": len(v["look"]),
-        "compare": compare_rows(env, v["runs"], compared),
-        "compared": compared,
-    }
-
-
 def _lanes(variants: list[dict[str, Any]], findings: list[dict[str, Any]], startup: list[dict[str, Any]] | None,
            scope: dict[str, Any] | None) -> list[dict[str, Any]]:
     first = variants[0]["name"] if variants else ""
@@ -170,7 +141,6 @@ def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, An
     for f in findings:
         _evidence_links(f, anchors, variants)
     demo = report.get("demo") if isinstance(report.get("demo"), dict) else {}
-    environments = [{"name": v["name"], **{s: _first_goto(v["runs"][s]) for s in SIDES}} for v in variants]
     steps = [_steps(v, run_dir.name) for v in variants]
     return {
         "tab": tab,
@@ -186,8 +156,7 @@ def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, An
         "browser_errors": browser_errors(variant_runs(report, run_dir), (report.get("config") or {}).get("masks")),
         "created": nice_time(report.get("created", "")),
         "demo": demo.get("broken", ""),
-        "environments": environments,
-        "traces": [_overview_trace(v, env, report.get("status") != "blocked") for v, env in zip(variants, environments)],
+        "compared": report.get("status") != "blocked",
         "lanes": _lanes(variants, findings, startup_view(report), report_scope(report)),
         "next_action": next_action(report, findings, run_dir.name),
         "variants": variants,

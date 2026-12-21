@@ -1,4 +1,4 @@
-"""The two-lane view on Run Overview: one row per step, local on the left and live on the right.
+"""The two lines on Run Overview: one row per step, local on the left and live on the right.
 
 Everything comes from run.json and report.json. The first-difference marker follows the evidence the
 findings cite; it is never guessed from timing (the runs record none per step).
@@ -61,13 +61,32 @@ def _divergence(findings: list[dict[str, Any]], variant: str, first_variant: str
     return None
 
 
-def _browser_row(runs: dict[str, Run | None]) -> dict[str, str]:
-    row = {}
+def _count(n: int, word: str) -> str:
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def _browser_row(name: str, runs: dict[str, Run | None]) -> dict[str, dict[str, Any]]:
+    """What the page logged on each side, linked to the console and the requests it counts."""
+    row: dict[str, dict[str, Any]] = {}
     for side in SIDES:
         run = runs[side]
-        row[side] = "unavailable" if run is None else (
-            f"{sum(1 for c in run.console if c.type == 'error') + len(run.page_errors)} browser errors, {len(run.requests)} requests")
+        if run is None:
+            row[side] = {"state": "unavailable"}
+            continue
+        errors = sum(1 for c in run.console if c.type == "error") + len(run.page_errors)
+        row[side] = {"state": "unreached" if _stopped_at(run) else "ok", "errors": errors, "errors_text": _count(errors, "browser error"),
+                     "requests_text": _count(len(run.requests), "request"), "console": f"steps#console-{name}-{side}"}
     return row
+
+
+def _live_path(rows: list[dict[str, Any]], marker: dict[str, Any] | None) -> str:
+    """Set where the live line runs in each row: beside local, turning away, or apart. Returns the same for the page row."""
+    turn = marker["row"] if marker else None
+    if turn == BROWSER_ROW:
+        turn = len(rows)
+    for i, row in enumerate(rows):
+        row["path"] = "together" if turn is None or i < turn else "turns" if i == turn else "apart"
+    return "together" if turn is None else "turns" if turn == len(rows) else "apart"
 
 
 def lanes_for(variant: dict[str, Any], findings: list[dict[str, Any]], first_variant: str,
@@ -87,5 +106,6 @@ def lanes_for(variant: dict[str, Any], findings: list[dict[str, Any]], first_var
             cells["live"]["attempts"] = attempts
         rows.append({"n": i + 1, "cells": cells, "differs": cells["local"]["state"] != cells["live"]["state"]})
     marker = _divergence(findings, name, first_variant)
-    return {"name": name, "rows": rows, "marker": marker, "browser": _browser_row(runs),
+    return {"name": name, "rows": rows, "marker": marker, "browser": _browser_row(name, runs), "browser_path": _live_path(rows, marker),
+            "opened": {s: runs[s].url if runs[s] else "" for s in SIDES},
             "first_row": marker["row"] if marker and isinstance(marker["row"], int) else None}

@@ -135,7 +135,7 @@ def test_live_only_crash_with_http_200_marks_the_page_row_and_links_to_a_request
     marked = [r["step"] for r in lane_rows(page) if r["first"]]
     assert len(marked) == 1
     row_text = page.inner_text(".lane-first")
-    assert "first difference" in row_text.lower() and "0 browser errors" in row_text and "1 browser errors" in row_text
+    assert "first difference" in row_text.lower() and "0 browser errors" in row_text and "1 browser error," in row_text
     assert page.locator(".lane-first.lane-browser").count() == 1  # a page error belongs to no step
     assert "HTTP 200" in page.inner_text(".lane-row[data-step='1'] .lane-side-live")
     assert page.locator(".lane-evidence .mono").first.inner_text() == report["findings"][0]["check_id"]
@@ -239,9 +239,23 @@ def test_attempt_list_is_inset_from_its_cell_edge(runs: dict) -> None:
     assert box["marker"] - box["cell"] >= 16, "attempt numbers touch the cell border"
 
 
-def test_compare_table_headings_sit_over_their_values_on_mobile(runs: dict) -> None:
-    page, _ = open_run(runs, "blocked", width=390)
-    x = page.evaluate("""() => ({
-        head: [...document.querySelectorAll('.compare thead th.cmp-local, .compare thead th.cmp-live')].map(e => Math.round(e.getBoundingClientRect().left)),
-        value: [...document.querySelectorAll('.compare tbody tr:first-child td')].map(e => Math.round(e.getBoundingClientRect().left))})""")
-    assert x["head"] == x["value"]
+@pytest.mark.parametrize("width", [1280, 390])
+def test_live_line_runs_beside_local_until_the_marked_row(runs: dict, width: int) -> None:
+    def gaps(case: str) -> list[int]:
+        page, _ = open_run(runs, case, width=width)
+        return page.evaluate("""() => [...document.querySelectorAll('.lane-row')].map(r => {
+            const x = s => { const b = r.querySelector(s).getBoundingClientRect(); return b.left + b.width / 2; };
+            return Math.round(x('.stop-live') - x('.stop-local')); })""")
+
+    crash, same, blocked = gaps("crash"), gaps("pass"), gaps("blocked")
+    assert crash[-1] > 2 * crash[0] > 0, "the Page row holds the difference, so live is apart there"
+    assert len(set(same)) == 1 and set(blocked) == set(same), "nothing was found to differ, so the lines stay together"
+
+
+def test_page_row_links_to_the_console_and_the_requests_it_counts(runs: dict) -> None:
+    page, _ = open_run(runs, "crash")
+    page.click(".lane-browser .lane-side-live a:has-text('1 browser error')")
+    assert page.url.endswith("/steps#console-default-live") and page.locator("#console-default-live").is_visible()
+    page, _ = open_run(runs, "crash")
+    page.click(".lane-browser .lane-side-live a:has-text('request')")
+    assert page.url.endswith("/requests")

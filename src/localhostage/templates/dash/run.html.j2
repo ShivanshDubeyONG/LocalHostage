@@ -1,10 +1,12 @@
 {% extends "dash/base.html.j2" %}
 {% from "_scope.html.j2" import scope_block %}
+{% from "_brand.html.j2" import mark %}
 {% set section = "history" %}
 {% block title %}Run {{ run_name }}: {{ dict(tabs)[tab] }}{% endblock %}
 {% block main %}
 {% set held = report.verdict in ("blocked", "incomplete") %}
 <header class="run-head run-state-{{ report.verdict }}">
+  {{ mark("mark mark-mood", {"pass": "calm", "blocked": "blocked", "incomplete": "incomplete"}.get(report.verdict, "startled")) }}
   <p class="verdict-line"><span class="verdict verdict-{{ report.verdict }}">{{ report.verdict }}</span>
     {% if held %}<span class="not-pass">Not a pass: {{ "a side could not be opened" if report.verdict == "blocked" else "part of the flow was not compared" }}</span>{% endif %}
     <span class="run-meta">Run <span class="mono">{{ run_name }}</span> · {{ created }}{% if demo %} · demo app <span class="mono">{{ demo }}</span>{% endif %}{% if report.quick_check %} · Quick Check of <span class="mono">{{ report.quick_check.path }}</span>{% endif %}</span></p>
@@ -13,7 +15,7 @@
 </header>
 
 <nav class="tabs" aria-label="Run sections">
-  <ul>{% for key, label in tabs %}<li><a href="/runs/{{ run_name }}/{{ key }}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }}{% if tab_counts.get(key) %} <span class="tab-count">{{ tab_counts[key] }}<span class="vh"> to look at</span></span>{% endif %}</a></li>{% endfor %}</ul>
+  <ul>{% for key, label in tabs %}<li><a href="/runs/{{ run_name }}/{{ key }}"{% if key == tab %} aria-current="page"{% endif %}>{% if key == tab %}<span class="tab-mark" aria-hidden="true"></span>{% endif %}{{ label }}{% if tab_counts.get(key) %} <span class="tab-count">{{ tab_counts[key] }}<span class="vh"> to look at</span></span>{% endif %}</a></li>{% endfor %}</ul>
 </nav>
 
 <section class="run-actions" aria-label="Export">
