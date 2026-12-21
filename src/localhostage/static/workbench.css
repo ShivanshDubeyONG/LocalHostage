@@ -1,0 +1,73 @@
+/* New check page only. Light "paper and ink" theme with a mineral-blue accent; layout is a split poster:
+   headline and form on the left, an illustrative plate on the right. Tokens are scoped to .page-new so the
+   other pages keep their look until the later P10 tasks. */
+
+.dash.page-new {
+  color-scheme: light;
+  --paper: #efe7d7; --paper-2: #f6f0e4; --paper-3: #e6dcc7;
+  --ink: #121c33; --ink-2: #394158; --ink-3: #565e6e;
+  --rule: #d3c8b2; --rule-strong: #9f927a;
+  --cobalt: #1d5a8a; --signal: #b5380a; --signal-fill: #b5380a;
+  --bg: var(--paper); --fg: var(--ink); --muted: var(--ink-3); --border: var(--rule); --card: var(--paper-2);
+  --hold: #8a4f00; --hold-fill: #f4e6c8;
+  --display-face: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+.page-new .tag, .page-new .field label { font: 600 0.75rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
+.page-new .tag { margin: 0 0 var(--s3); color: var(--cobalt); }
+
+.poster { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-areas: "head art" "main art";
+  column-gap: clamp(2rem, 4.5vw, 5rem); row-gap: var(--s4); align-items: start; padding-top: var(--s5); }
+.poster-head { grid-area: head; }
+.poster-main { grid-area: main; align-self: start; }
+.plate { grid-area: art; align-self: stretch; }
+.page-new .poster h1 { margin: 0; font: 800 clamp(2.4rem, 1.4rem + 2.8vw, 3.5rem)/0.92 var(--display-face); letter-spacing: -0.025em; text-wrap: balance; }
+.lede { margin-top: var(--s3); max-width: 52ch; color: var(--ink-2); font-size: var(--fs-2); }
+
+/* the form as an instrument: a 2px frame, a second hairline frame out of register, an accent rule on focus */
+.page-new .poster-main { position: relative; }
+.page-new .check-form { position: relative; z-index: 1; gap: var(--s4) var(--s3); padding: var(--s4) var(--s4) 0; border: 2px solid var(--ink); background: var(--paper-2); overflow: hidden; }
+.page-new .check-form::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--cobalt);
+  transform: scaleX(0); transform-origin: left; transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1); }
+.page-new .check-form:focus-within::after { transform: scaleX(1); }
+.page-new .poster-main::before { content: ""; position: absolute; inset: 6px -6px -6px 6px; border: 1px solid var(--ink-2); pointer-events: none; }
+.page-new .form-error { position: relative; z-index: 1; margin-bottom: var(--s4); background: var(--paper-2); }
+.page-new .field-local, .page-new .field-live { grid-column: 1 / -1; }
+.page-new .field-route { grid-column: span 8; }
+.page-new .field-timeout { grid-column: span 4; }
+.page-new .field-submit { grid-column: 1 / -1; align-self: stretch; margin: var(--s2) calc(-1 * var(--s4)) 0; padding: 0; border-top: 2px solid var(--ink); }
+.page-new .field-submit button { display: block; width: 100%; min-height: 3.25rem; border: 0; border-radius: 0; background: var(--ink); color: var(--paper);
+  font: 700 var(--fs-2)/1 var(--sans); letter-spacing: 0.02em; text-align: left; padding: 0 var(--s4); }
+.page-new .field-submit button:hover { background: var(--ink-2); filter: none; }
+.page-new .field-submit button:focus-visible { outline: 3px solid var(--cobalt); outline-offset: -6px; }
+.page-new input { background: var(--paper); border-color: var(--ink-3); }
+.page-new input:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; border-color: var(--cobalt); }
+
+/* the plate: a plane printed in the opposite tone; tokens inside it are remapped */
+.plate { --ink: #f1e9d8; --paper: #13203a; --rule-strong: #5b6a8c; --cobalt: #8fb8e6;
+  display: flex; flex-direction: column; margin: 0; padding: var(--s5); background: #13203a; color: #f1e9d8; border: 2px solid var(--ink); }
+.plate svg { display: block; width: 100%; max-width: 35rem; height: auto; margin: 0 auto; flex: 1 1 auto; }
+.plate figcaption { margin-top: var(--s3); padding-top: var(--s2); border-top: 1px solid #5b6a8c; font: 400 0.75rem/1.5 var(--mono); color: #cfc8b8; }
+.plate .p-tag { font: 600 12px var(--mono); letter-spacing: 0.08em; fill: #cfc8b8; }
+.plate .p-hair { stroke: #5b6a8c; stroke-width: 1; }
+.plate .p-line { fill: none; stroke: #f1e9d8; stroke-width: 2; stroke-linejoin: round; }
+.plate .p-guide { fill: none; stroke: #8fb8e6; stroke-width: 1; stroke-dasharray: 3 5; }
+.plate .p-node { fill: #f1e9d8; stroke: #f1e9d8; stroke-width: 2; }
+.plate .p-ring { fill: #13203a; stroke: #8fb8e6; stroke-width: 2; }
+
+.page-new .home-grid { margin-top: var(--s7); padding-top: var(--s4); border-top: 2px solid var(--ink); }
+.page-new .side-panel { background: transparent; border: 0; border-top: 1px solid var(--rule-strong); padding: var(--s3) 0 0; }
+.page-new .dash-nav a[aria-current="page"] { border-bottom-color: var(--cobalt); }
+
+@media (max-width: 64rem) {
+  .poster { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "main" "art"; padding-top: var(--s5); }
+  .plate { max-width: 35rem; justify-self: start; width: 100%; margin-top: var(--s5); }
+}
+@media (max-width: 720px) {
+  .page-new .poster h1 { font-size: 2.1rem; }
+  .lede { margin-top: var(--s2); font-size: var(--fs-1); }
+  .page-new .check-form { padding: var(--s3) var(--s3) 0; gap: var(--s3); }
+  .page-new .field-submit { margin: var(--s2) calc(-1 * var(--s3)) 0; }
+  .page-new .field-route { grid-column: span 7; }
+  .page-new .field-timeout { grid-column: span 5; }
+  .plate { padding: var(--s4); }
+}

@@ -60,6 +60,7 @@ def demo_choices() -> list[dict[str, str]]:
 
 
 def render(template: str, **context: Any) -> str:
-    return _ENV.get_template(f"dash/{template}.html.j2").render(
-        css=page_css("dashboard"), version=__version__, **context
-    )
+    css = page_css("dashboard")
+    if template == "home":  # only New check has the workbench look so far
+        css += "\n" + (PACKAGE_DIR / "static" / "workbench.css").read_text(encoding="utf-8")
+    return _ENV.get_template(f"dash/{template}.html.j2").render(css=css, version=__version__, **context)

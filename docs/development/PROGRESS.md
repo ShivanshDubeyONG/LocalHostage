@@ -578,3 +578,12 @@ Problems: this proves the logic against local fixtures on Windows only. Not test
 Next-risk: the 3s retry delay is real in the smoke run, adding a few seconds per case; GitHub runners may need the first run watched.
 
 GATE P9-T3: tests pass, ticked=True, denials=0, cost=0.6630775000000001
+
+## P10-T1 — Rebuild New Check as an editorial workbench — DONE
+Changed: dash/home.html.j2 (poster layout), new dash/_plate.html.j2 (inline SVG), new static/workbench.css (home page only), dash/base.html.j2 (body_class block), dashboard/pages.py (adds workbench.css for home), new tests/test_new_check_browser.py.
+Tests: python -m pytest -q: 639 passed in 676s (new file: 8 tests; existing dashboard tests needed no edits).
+Verified by: real Chromium submission against fixture apps reaches the run overview; scrollWidth <= clientWidth at 1280 and 390; Tab focus gives a >=2px computed outline on all five controls; looked at both screenshots (runs/qa-p10-t1/new-check-desktop.png, new-check-mobile.png), git status does not list them.
+Problems: first desktop layout pushed Run comparison below the 720px fold (existing test caught it); headline and spacing were reduced. Only New Check has the new theme; other pages keep the old look until P10-T2/T3. The new theme is light only on this page (dark mode not applied here, per the design reference).
+Next-risk: workbench.css overrides base tokens under .page-new; T3 should move them into base.css and drop the home-only hook in pages.render.
+
+GATE P10-T1: tests pass, ticked=True, denials=5, cost=0.6014862000000001

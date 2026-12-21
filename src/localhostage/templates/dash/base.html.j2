@@ -11,7 +11,7 @@
 {{ css|safe }}
 </style>
 </head>
-<body class="dash">
+<body class="dash{% block body_class %}{% endblock %}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="masthead">
   <a class="brand" href="/">{{ mark() }}<span class="brand-name">LocalHostage</span></a>

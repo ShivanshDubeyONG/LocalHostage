@@ -1,29 +1,36 @@
 {% extends "dash/base.html.j2" %}
 {% from "dash/_runs.html.j2" import run_list %}
+{% from "dash/_plate.html.j2" import plate %}
 {% set section = "new" %}
 {% block title %}New check{% endblock %}
+{% block body_class %} page-new{% endblock %}
 {% block main %}
-<div class="page-head">
-  <h1>New check</h1>
-  <p class="hint">Opens one route on your local app and on the deployed app in Chromium, then lists where live differs. Start your local app first.</p>
-</div>
+<div class="poster">
+  <header class="poster-head">
+    <p class="tag">New check</p>
+    <h1>Same flow, two places. Find where they part.</h1>
+    <p class="lede">Opens one route on your local app and on the deployed app in Chromium, then lists where live differs. Start your local app first.</p>
+  </header>
 
-<section class="check-card" aria-label="Quick Check">
-  {% if error %}<div class="form-error" role="alert"><p>{{ error }}</p></div>{% endif %}
-  <form method="post" action="/check" class="check-form">
-    <input type="hidden" name="token" value="{{ token }}">
-    <div class="field field-local"><label for="local"><span class="lane-dot lane-dot-local" aria-hidden="true"></span>Local URL</label>
-      <input id="local" name="local" type="url" required placeholder="http://localhost:5173" value="{{ values.local or '' }}" autocomplete="off" spellcheck="false"></div>
-    <div class="field field-live"><label for="live"><span class="lane-dot lane-dot-live" aria-hidden="true"></span>Live URL</label>
-      <input id="live" name="live" type="url" required placeholder="https://your-app.onrender.com" value="{{ values.live or '' }}" autocomplete="off" spellcheck="false"></div>
-    <div class="field field-route"><label for="path">Route</label>
-      <input id="path" name="path" type="text" value="{{ values.path or '/' }}" placeholder="/search" aria-describedby="path-hint" autocomplete="off" spellcheck="false">
-      <p id="path-hint" class="hint">Starts with /. Query strings are fine.</p></div>
-    <div class="field field-timeout"><label for="timeout">Timeout (s)</label>
-      <input id="timeout" name="timeout" type="number" min="1" max="300" step="any" value="{{ values.timeout or '30' }}"></div>
-    <div class="field field-submit"><button type="submit" class="primary">Run comparison</button></div>
-  </form>
-</section>
+  <section class="poster-main" aria-label="Quick Check">
+    {% if error %}<div class="form-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+    <form method="post" action="/check" class="check-form">
+      <input type="hidden" name="token" value="{{ token }}">
+      <div class="field field-local"><label for="local"><span class="lane-dot lane-dot-local" aria-hidden="true"></span>Local URL</label>
+        <input id="local" name="local" type="url" required placeholder="http://localhost:5173" value="{{ values.local or '' }}" autocomplete="off" spellcheck="false"></div>
+      <div class="field field-live"><label for="live"><span class="lane-dot lane-dot-live" aria-hidden="true"></span>Live URL</label>
+        <input id="live" name="live" type="url" required placeholder="https://your-app.onrender.com" value="{{ values.live or '' }}" autocomplete="off" spellcheck="false"></div>
+      <div class="field field-route"><label for="path">Route</label>
+        <input id="path" name="path" type="text" value="{{ values.path or '/' }}" placeholder="/search" aria-describedby="path-hint" autocomplete="off" spellcheck="false">
+        <p id="path-hint" class="hint">Starts with /. Query strings are fine.</p></div>
+      <div class="field field-timeout"><label for="timeout">Timeout (s)</label>
+        <input id="timeout" name="timeout" type="number" min="1" max="300" step="any" value="{{ values.timeout or '30' }}"></div>
+      <div class="field field-submit"><button type="submit" class="primary">Run comparison</button></div>
+    </form>
+  </section>
+
+  {{ plate() }}
+</div>
 
 <div class="home-grid">
   <section class="side-panel" aria-labelledby="recent">
