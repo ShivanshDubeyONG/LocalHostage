@@ -8,10 +8,14 @@ the checkout, with -I so the checkout can never end up on sys.path:
 from __future__ import annotations
 
 import json
+import os
 import re
+import socket
 import subprocess
 import sys
 import sysconfig
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from pathlib import Path
 
@@ -86,6 +90,73 @@ def check_runs(runs: Path) -> None:
     print("ok: runs index.html")
 
 
+def start_site(status: int = 200) -> ThreadingHTTPServer:
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args: object) -> None:
+            pass
+
+        def do_GET(self) -> None:
+            body = b"<html><body><h1>Smoke page</h1></body></html>"
+            self.send_response(status)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def url_of(server: ThreadingHTTPServer) -> str:
+    return f"http://127.0.0.1:{server.server_address[1]}"
+
+
+def closed_port_url() -> str:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return f"http://127.0.0.1:{s.getsockname()[1]}"
+
+
+def ci(out: Path, *args: str, expect: int, verdict: str) -> dict:
+    """Run `check --ci` by name, found on PATH like a user's shell would, from the current folder."""
+    env = {**os.environ, "PATH": str(Path(sys.executable).parent) + os.pathsep + os.environ.get("PATH", "")}
+    cmd = ["localhostage", "check", "--ci", "--out", str(out), "--timeout", "5", *args]
+    result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", env=env)
+    print(f"$ localhostage check --ci ...  -> exit {result.returncode}")
+    if result.returncode != expect:
+        fail(f"check --ci expected exit {expect}, got {result.returncode}. Output:\n{result.stdout}{result.stderr}")
+    try:
+        data = json.loads(result.stdout)  # stdout must be exactly one JSON object
+    except ValueError:
+        fail(f"check --ci stdout is not one JSON object:\n{result.stdout}")
+    if data.get("verdict") != verdict or data.get("exit_code") != expect:
+        fail(f"summary has verdict={data.get('verdict')!r} exit_code={data.get('exit_code')!r}, "
+             f"expected {verdict!r} and {expect}")
+    summary = out.parent / f"summary-{out.name}.json"
+    summary.write_text(result.stdout, encoding="utf-8")  # what `> ci-out/summary.json` does in the example workflow
+    if json.loads(summary.read_text(encoding="utf-8")) != data:
+        fail(f"{summary} does not hold the summary that was printed")
+    print(f"ok: --ci exit {expect}, verdict {verdict}, stdout is one JSON object, summary file written")
+    return data
+
+
+def check_ci_path(work: Path) -> None:
+    local, good, bad = start_site(), start_site(), start_site(status=500)
+    try:
+        ci(work / "pass", "--local", url_of(local), "--live", url_of(good), expect=0, verdict="pass")
+        data = ci(work / "fail", "--local", url_of(local), "--live", url_of(bad), expect=1, verdict="fail")
+        if not data.get("findings"):
+            fail("the failing --ci run has no findings in its summary")
+        ci(work / "blocked", "--local", url_of(local), "--live", closed_port_url(), expect=2, verdict="blocked")
+        ci(work / "invalid", "--local", "not a url", "--live", "also not a url", expect=2, verdict="blocked")
+    finally:
+        for server in (local, good, bad):
+            server.shutdown()
+            server.server_close()
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         fail("usage: smoke_installed.py <empty runs folder>")
@@ -111,6 +182,7 @@ def main() -> None:
         fail(f"retest did not keep wrong_api_host as the only, still present finding:\n{out}")
     print("ok: retest lists wrong_api_host as still present")
     check_runs(runs)
+    check_ci_path(runs.parent / "ci")
     print("PASS")
 
 

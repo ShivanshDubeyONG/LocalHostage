@@ -540,3 +540,12 @@ Problems: not run on GitHub; action versions (checkout/setup-python/upload-artif
 Next-risk: P8-T4 wheel smoke test must find `localhostage` on PATH outside the checkout; the new tests put the interpreter's folder on PATH to do so.
 
 GATE P8-T3: tests pass, ticked=True, denials=0, cost=0.4012263000000001
+
+## P8-T4 — Verify the installed post-deploy workflow — DONE
+Changed: .github/scripts/smoke_installed.py (check --ci section), README.md (post-deploy commands, contract, limits, smoke description), docs/release-checklist.md, PLAN.md tick.
+Tests: python -m pytest -q: 564 passed in 605.66s; git diff --check: no output.
+Verified by: built a fresh wheel (pip wheel .), installed it into a new venv, ran the smoke script with `-I` from a folder outside the checkout: PASS twice. The new part runs `localhostage check --ci` by name (venv Scripts folder put on PATH) against local stdlib servers: exit 0 pass, exit 1 (live HTTP 500, findings present), exit 2 blocked (closed port), exit 2 blocked (invalid URLs); stdout parsed as one JSON object each time and a summary file was written and re-read. Flags read from `check --help` and `export --help`; the verdicts from check_cmd.py/export_cmd.py.
+Problems: the smoke script has no pytest test of its own, the real run is the check. The new section has not run on GitHub runners (the README says so, and that the cited GitHub runs predate it). Windows only locally; Linux PATH handling untested. The README names `incomplete` as a verdict from export_cmd.py VERDICTS, I did not produce one in this task. No real post-deploy trial happened; it is still pending.
+Next-risk: none, this is the last task. The wheel-smoke workflow needs a push to show the new section passes on ubuntu.
+
+GATE P8-T4: tests pass, ticked=True, denials=4, cost=0.4340354

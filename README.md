@@ -179,7 +179,29 @@ My SecondLook project (a Vite frontend with a FastAPI backend) worked on localho
 
 ## Post-deploy check in GitHub Actions
 
-[`docs/examples/post-deploy.yml`](docs/examples/post-deploy.yml) is a copyable, manually triggered workflow that runs `localhostage check --ci` and uploads only the JSON summary; [`docs/post-deploy.md`](docs/post-deploy.md) explains it. A hosted runner cannot reach your laptop's localhost, so the baseline has to be started inside the runner. Fixture tests run its compare step for exit codes 0, 1 and 2; it has not been run on GitHub, and no real post-deploy trial has happened yet.
+[`docs/examples/post-deploy.yml`](docs/examples/post-deploy.yml) is a copyable, manually triggered workflow that runs `localhostage check --ci` and uploads only the JSON summary; [`docs/post-deploy.md`](docs/post-deploy.md) explains it. A hosted runner cannot reach your laptop's localhost, so the baseline has to be started inside the runner.
+
+The commands, once the wheel is installed (the output folder is private, the summary is what you share):
+
+```
+localhostage check --ci --local http://127.0.0.1:8000 --live https://your-app.example --path /pricing --out runs > summary.json
+localhostage check --ci --config localhostage.yaml --out runs > summary.json
+localhostage export runs/<run folder> > summary.json
+```
+
+With `--ci`, stdout is exactly one JSON object and nothing else; messages go to stderr. The object has `schema_version`, `verdict` (`pass`, `fail`, `blocked` or `incomplete`), coverage, findings by check id and severity, and `exit_code`. Exit codes:
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | pass |
+| 1 | a high or medium finding |
+| 2 | a side could not be opened, the run is incomplete, or the input or config is invalid |
+
+Invalid input still prints a JSON object (`verdict` `blocked`, an `error` code) and exits 2. The shell must keep that exit code: redirect with `>`, do not pipe into `tee` without `pipefail`.
+
+The JSON summary is the shareable part: it is built from an allowlist of fields and has no URLs, page text, headers, cookies or request bodies. The run folder (`report.html`, `report.json`, screenshots, captured requests) is private evidence from your own app. Keep it local and do not upload it. `export` makes the same summary from an existing run folder.
+
+Verified: the installed-wheel smoke test (below) runs `check --ci` from outside the checkout against throwaway local servers and checks exit 0 (pass), 1 (the live side returns HTTP 500), 2 (live port closed) and 2 (invalid URLs), that stdout parses as one JSON object each time, and that the summary can be written to a file. The fixture tests in `tests/test_check_ci.py` and `tests/test_postdeploy_workflow.py` cover the same codes through the workflow's own compare step. Not verified: the workflow on GitHub, `pip install git+...` in a runner, any hosting provider's deploy hook, and a saved flow inside a runner. The real post-deploy trial on an app I own is still pending; all of the above is integration coverage on fixtures, not a case study.
 
 ## Tested install and CI
 
@@ -192,7 +214,7 @@ LocalHostage is not on PyPI. On 21 Dec 2026 I built a wheel from commit `89f8ec0
 
 All three `report.json` files parsed, and the runs index and the three reports rendered in Chromium with their bundled CSS.
 
-CI repeats this check on every push to `main` and on pull requests: [`.github/workflows/wheel-smoke.yml`](.github/workflows/wheel-smoke.yml) runs on `windows-latest` and `ubuntu-latest` with Python 3.11. Each job builds the wheel, installs it into a fresh venv, installs Chromium (with its system packages on Linux) and runs [`.github/scripts/smoke_installed.py`](.github/scripts/smoke_installed.py) from outside the checkout. The script checks that `localhostage` is imported from site-packages and that its templates, CSS and demo files are installed, runs `--version`, `demo --broken none` (exit 0), `demo --broken wrong_host` (exit 1, `wrong_api_host`) and `retest` on that run (exit 1, still present), then parses the three `report.json` files and checks that each `report.html` and the runs index have their CSS inlined. Both jobs passed for commit `d6a9678`: [run 50669932308](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/50669932308).
+CI repeats this check on every push to `main` and on pull requests: [`.github/workflows/wheel-smoke.yml`](.github/workflows/wheel-smoke.yml) runs on `windows-latest` and `ubuntu-latest` with Python 3.11. Each job builds the wheel, installs it into a fresh venv, installs Chromium (with its system packages on Linux) and runs [`.github/scripts/smoke_installed.py`](.github/scripts/smoke_installed.py) from outside the checkout. The script checks that `localhostage` is imported from site-packages and that its templates, CSS and demo files are installed, runs `--version`, `demo --broken none` (exit 0), `demo --broken wrong_host` (exit 1, `wrong_api_host`) and `retest` on that run (exit 1, still present), then parses the three `report.json` files and checks that each `report.html` and the runs index have their CSS inlined. It then runs `check --ci` by name (found on `PATH` through the venv's scripts folder) from the same outside folder against local throwaway servers and checks the exit codes 0, 1, 2 and 2, the JSON on stdout and the summary file. The `--ci` part was added after the GitHub runs listed here, so those runs do not cover it; it has only been run locally. Both jobs passed for commit `d6a9678`: [run 50669932308](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/50669932308).
 
 That job is a smoke test with the built-in demo apps only. The pytest suite has its own workflow, [`.github/workflows/tests.yml`](.github/workflows/tests.yml): a fast job on `ubuntu-latest` and `windows-latest` that first checks the `browser` marker selects a non-empty group on both sides, then runs every test not marked `browser` with no Chromium installed (so a browser test that is missing its marker fails there), and a full job on `ubuntu-latest` that installs Chromium and runs everything. Its first run on GitHub found a test that only passed on Windows (it took the first entry of the runs folder as the run, and Linux listed `index.html` first); after that fix both workflows passed for commit `188e67e`: [tests run 50686682801](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/50686682801) (fast jobs on Ubuntu and Windows, full suite with Chromium on Ubuntu) and [wheel smoke run 50686682811](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/50686682811). Locally on Windows 11 with Python 3.11.9 at commit `d0b83d9`: the full suite passed (522 tests, about 13 minutes), the 421 tests not marked `browser` passed with Playwright pointed at an empty browsers folder, and a wheel built from a `git archive` of that commit passed `smoke_installed.py` in a fresh venv. Not tested: macOS, Python versions other than 3.11.
 

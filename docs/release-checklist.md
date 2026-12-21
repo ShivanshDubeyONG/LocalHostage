@@ -4,7 +4,7 @@ Steps I follow before tagging a version. Nothing here is automated.
 
 1. `python -m pytest -q` passes locally (full suite, Chromium installed).
 2. The `tests` and `wheel smoke test` workflows are green on GitHub for the exact commit being tagged. A local run is not enough.
-3. Build the wheel from a clean export of that commit, install it into a fresh venv outside the checkout and run `.github/scripts/smoke_installed.py`.
+3. Build the wheel from a clean export of that commit, install it into a fresh venv outside the checkout and run `.github/scripts/smoke_installed.py` (it also runs `check --ci` from outside the checkout and checks exit codes 0, 1 and 2).
 4. Try Quick Check by hand against one real local/live pair and open the dashboard (`localhostage serve`).
 5. Bump `__version__` in `src/localhostage/__init__.py`, and update the README where it names versions, commits or test counts.
 6. `git status` is clean: no `runs/`, reports, screenshots, `replay.json` or config files with real URLs staged.

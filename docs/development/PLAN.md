@@ -128,7 +128,7 @@ Generated runs, exports, wheels and smoke-test venvs go under runs/, build/, dis
 - [x] P8-T3 — Provide an adoptable post-deploy workflow
   - Add a copyable GitHub Actions example and concise documentation for an app owner. Start with workflow_dispatch and one meaningful public route or saved assertion. Explain how to trigger it after a confirmed successful deploy once the owner wires in their deployment system. Show a baseline started inside the runner or an already reachable comparison target. Explain that a hosted runner cannot reach the developer's laptop localhost. Preserve the check exit code when saving or uploading the summary, including on failure. Upload only the allowlisted JSON. Do not add a provider-specific hook without verified provider behavior and authorization. Do not wire this into StayGrid, Indexora, or any other deployment tonight.
   - Done when: an automated fixture-based test exercises the documented invocation for both success and failure and demonstrates that artifact handling does not turn exit 1 or 2 into success.
-- [ ] P8-T4 — Verify the installed post-deploy workflow
+- [x] P8-T4 — Verify the installed post-deploy workflow
   - Extend the installed-wheel smoke test to exercise the new CI path from outside the source checkout. Keep existing wheel and pytest workflows. Update README with the exact commands, the output and exit-code contract, the distinction between shareable JSON and private reports, and the verified limits. Keep the actual post-deploy trial on an owned app as a pending acceptance item until it happens.
   - Done when: the full pytest suite, a fresh local wheel install smoke test, and git diff --check pass. A fixture run is integration coverage, not a real post-deploy case study.
 
