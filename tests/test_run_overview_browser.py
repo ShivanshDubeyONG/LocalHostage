@@ -220,3 +220,28 @@ def test_no_sideways_scroll_and_screenshots(runs: dict, case: str, width: int) -
     assert page.locator(".first-diff").is_visible()
     QA_DIR.mkdir(parents=True, exist_ok=True)
     page.screenshot(path=str(QA_DIR / f"overview-{case}-{width}.png"), full_page=True)
+
+
+# ---- blocked and recovered after the paper theme ----
+
+def test_blocked_run_is_not_styled_or_worded_as_a_pass(runs: dict) -> None:
+    page, _ = open_run(runs, "blocked")
+    assert page.inner_text(".verdict-line .verdict").strip().lower() == "blocked"
+    assert page.locator(".verdict-line .verdict").evaluate("e => getComputedStyle(e).borderTopStyle") == "dashed"
+    assert page.get_by_text("Not compared", exact=False).first.is_visible()
+    assert page.locator(".lane-first").count() == 0  # nothing was compared, so no row is marked
+
+
+def test_attempt_list_is_inset_from_its_cell_edge(runs: dict) -> None:
+    page, _ = open_run(runs, "recovered")
+    box = page.evaluate("""() => { const ol = document.querySelector('.lane-attempts'), li = ol.querySelector('li');
+        return {cell: ol.closest('.lane-cell').getBoundingClientRect().left, marker: li.getBoundingClientRect().left} }""")
+    assert box["marker"] - box["cell"] >= 16, "attempt numbers touch the cell border"
+
+
+def test_compare_table_headings_sit_over_their_values_on_mobile(runs: dict) -> None:
+    page, _ = open_run(runs, "blocked", width=390)
+    x = page.evaluate("""() => ({
+        head: [...document.querySelectorAll('.compare thead th.cmp-local, .compare thead th.cmp-live')].map(e => Math.round(e.getBoundingClientRect().left)),
+        value: [...document.querySelectorAll('.compare tbody tr:first-child td')].map(e => Math.round(e.getBoundingClientRect().left))})""")
+    assert x["head"] == x["value"]

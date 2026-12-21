@@ -605,3 +605,14 @@ Problems: dark theme was dropped from base.css, so report.html and index.html ar
 Next-risk: P10-T4 should look at blocked and retry screenshots again after this theme change; the NEW CHECK page still loads workbench.css only for home.
 
 GATE P10-T3: tests pass, ticked=True, denials=0, cost=1.1273106999999998
+
+GATE P10-T4: executor call failed (claude call failed: no output)
+
+## P10-T4 — Verify the finished frontend and prepare the release notes — DONE
+Changed: dashboard.css (compare-table mobile headings, attempt list inset), smoke_installed.py (new asset list, starts the installed dashboard), tests/test_run_overview_browser.py (3 tests), README.md (run 50813881935, stale Linux/GitHub wording).
+Tests: python -m pytest -q -m browser: 180 passed; python -m pytest -q: 670 passed in 1092s; git diff --check: clean.
+Verified by: viewed screenshots of New Check and blocked (390px) and retry (1280px) runs; built a fresh wheel, installed into a clean venv, listed 5 CSS + 19 templates in it; smoke_installed.py printed PASS incl. installed `localhostage serve` answering New Check and a run overview; git index empty, runs/ (screenshots, venv, wheel) is gitignored.
+Problems: could not run `gh run view` (needs approval), so run 50813881935 is linked as you stated it, its commit is not checked; no README screenshots added; pass, incomplete and fail overview screenshots were not re-opened one by one (only their browser tests ran). Real-deploy retry validation still listed as pending.
+Next-risk: none known; nothing was committed or published.
+
+GATE P10-T4: tests pass, ticked=True, denials=10, cost=0.41296010000000005

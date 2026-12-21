@@ -211,6 +211,9 @@
   .lanes-2 { grid-template-columns: minmax(0, 1fr); }
   .panel, .side-panel, .check-card { padding: var(--s3); }
   .lane-table td { width: auto; }
+  .compare thead th:first-child { display: none; }
+  .compare thead tr, .compare tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .compare th[scope="row"] { grid-column: 1 / -1; width: auto; padding-bottom: 0; border-bottom: 0; }
   .tabs a { padding: 0 var(--s3); }
   .tabs ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tabs a { margin-bottom: 0; border-bottom: 1px solid var(--rule); }
@@ -232,7 +235,7 @@
 .lane-failed .lane-word { color: var(--signal); }
 .lane-unreached, .lane-unavailable { border-style: dashed; color: var(--muted); }
 .lane-link { color: inherit; }
-.lane-attempts { margin: var(--s1) 0 0; padding-left: 1.2em; font: var(--fs-0) var(--mono); }
+.lane-attempts { margin: var(--s1) 0 0; padding-left: 2.2em; font: var(--fs-0) var(--mono); }
 .lane-first { border-left: 4px solid var(--signal-fill); padding-left: var(--s2); background: var(--paper-2); }
 .first-mark { grid-column: 2 / -1; margin: 0; }
 .first-flag { display: inline-block; padding: 0 var(--s2); margin-right: var(--s2); background: var(--signal-fill); color: var(--on-signal); font: 600 var(--fs-0) var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }

@@ -315,7 +315,7 @@ localhostage check --local http://localhost:8000 --live <printed URL> --retry-li
 
 On Windows 11 with the installed wheel this printed "Recovered on retry" (HTTP 503, then HTTP 200), one high `live_first_load_failed` finding and exited 1. A persistent 503 printed "Failed again" and exited 1; a first 429 printed "Not retried" and exited 1. Without the flag, the static scan reaches the site before the browser does and takes the 503 itself, so that first request does not show up as a browser failure; this is a quirk of the scripted fixture.
 
-What was verified: `.github/scripts/smoke_installed.py` builds on fixtures only. From outside the checkout it runs `check --ci --retry-live-once` on the installed wheel against local scripted servers for the recovered, persistent and not-retried cases, and checks the exit code, verdict, attempt statuses, no URL in the `startup_retry` JSON and the flag in `replay.json`. Not tested: any real deployment, Linux, and the GitHub runners (the workflow runs this script, but it has not run there yet). Real deploy validation is still pending.
+What was verified: `.github/scripts/smoke_installed.py` builds on fixtures only. From outside the checkout it runs `check --ci --retry-live-once` on the installed wheel against local scripted servers for the recovered, persistent and not-retried cases, and checks the exit code, verdict, attempt statuses, no URL in the `startup_retry` JSON and the flag in `replay.json`. The wheel-smoke workflow runs this script on the GitHub runners, and [run 50813881935](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/50813881935) was successful. Not tested: any real deployment, and macOS. Real deploy validation of the retry flag is still pending.
 
 ## Known limits / future work
 

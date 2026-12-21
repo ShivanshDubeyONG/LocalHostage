@@ -16,6 +16,8 @@ import subprocess
 import sys
 import sysconfig
 import threading
+import time
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import metadata, resources
 from pathlib import Path
@@ -24,9 +26,10 @@ ASSETS = [
     "templates/report.html.j2", "templates/index.html.j2", "templates/_brand.html.j2", "templates/_scope.html.j2",
     "templates/dash/base.html.j2", "templates/dash/run.html.j2", "templates/dash/home.html.j2",
     "templates/dash/_overview.html.j2", "templates/dash/_trace.html.j2", "templates/dash/_requests.html.j2",
-    "templates/dash/_steps.html.j2", "templates/dash/_retest.html.j2",
+    "templates/dash/_steps.html.j2", "templates/dash/_retest.html.j2", "templates/dash/_lanes.html.j2",
+    "templates/dash/_plate.html.j2", "templates/dash/history.html.j2", "templates/dash/demos.html.j2",
     "startup_retry.py", "startup_recovery.py",
-    "static/base.css", "static/report.css", "static/index.css", "static/dashboard.css", "demo_apps/demo.flow.yaml",
+    "static/base.css", "static/workbench.css", "static/report.css", "static/index.css", "static/dashboard.css", "demo_apps/demo.flow.yaml",
 ]
 
 
@@ -188,6 +191,41 @@ def ci(out: Path, *args: str, expect: int, verdict: str) -> dict:
     return data
 
 
+def get(url: str) -> str:
+    with urllib.request.urlopen(url, timeout=10) as response:
+        return response.read().decode("utf-8")
+
+
+def check_dashboard(runs: Path) -> None:
+    """Start the installed `localhostage serve` on a free port and fetch real pages from it."""
+    exe = Path(sys.executable).parent / ("localhostage.exe" if sys.platform == "win32" else "localhostage")
+    port = int(closed_port_url().rsplit(":", 1)[1])
+    proc = subprocess.Popen([str(exe), "serve", "--port", str(port), "--out", str(runs)],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+    base = f"http://127.0.0.1:{port}"
+    try:
+        for _ in range(50):
+            try:
+                home = get(base + "/")
+                break
+            except OSError:
+                if proc.poll() is not None:
+                    fail(f"localhostage serve exited with {proc.returncode}:\n{proc.stdout.read()}")
+                time.sleep(0.2)
+        else:
+            fail("the installed dashboard did not answer on " + base)
+        if "page-new" not in home or "Run comparison" not in home or ".poster" not in home:
+            fail("the installed New Check page is missing its markup or workbench.css")
+        run = sorted(p.name for p in runs.iterdir() if (p / "report.json").is_file())[-1]
+        overview = get(f"{base}/runs/{run}/overview")
+        if "lane-row" not in overview or "<script" in overview:
+            fail("the installed run overview has no lanes, or it contains a script")
+        print(f"ok: installed dashboard served New Check and the overview of {run}")
+    finally:
+        proc.terminate()
+        proc.wait(timeout=10)
+
+
 def check_ci_path(work: Path) -> None:
     local, good, bad = start_site(), start_site(), start_site(status=500)
     try:
@@ -267,6 +305,7 @@ def main() -> None:
         fail(f"retest did not keep wrong_api_host as the only, still present finding:\n{out}")
     print("ok: retest lists wrong_api_host as still present")
     check_runs(runs)
+    check_dashboard(runs)
     check_ci_path(runs.parent / "ci")
     check_startup_retry(runs.parent / "retry")
     print("PASS")
