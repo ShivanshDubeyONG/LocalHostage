@@ -16,7 +16,8 @@ Colour roles (each colour means one thing; change the tokens, not the rules)
   signal  --signal, --signal-tint         live diverged: high/medium findings, fail verdict, flagged requests,
           --signal-fill                   still-present and new retest items. Rust ink on clay; -fill is for small solid marks
   hold    --hold, --hold-fill             blocked, incomplete, not verified: ochre, always with a dashed border
-  --rule, --rule-strong                   hairlines that separate groups
+  marks   --mark-pass, -fail, -hold       the small shape beside a verdict word in a list
+  --rule, --rule-strong                   hairlines; --line-top opens a list or a panel
 
 Older names kept for compatibility (they now point at the roles above)
   --bg, --fg, --muted, --border, --card, --mono, --sans
@@ -24,12 +25,18 @@ Older names kept for compatibility (they now point at the roles above)
   --pass, --fail  verdict colours
   --good, --bad   request status colours
 
-Type: --display (light system sans, headlines), --sans (interface), --mono (URLs, ids, statuses, numbers).
+Type has three roles
+  --display   condensed and heavy: the wordmark, page headings, the days in History. Windows ships Bahnschrift; its
+              condensed cut needs font-stretch, so use the shared rule below and never the family alone
+  --sans      the interface: navigation, labels, controls, section titles, descriptions
+  --mono      evidence: URLs, paths, statuses, commands, ids
+Sizes: --fs-0 small print, --fs-1 body, --fs-2 names and controls, --fs-3 section titles, --fs-4 a run's headline, --fs-5 page titles.
 
 Class names used by the templates
   .masthead, .brand, .mark        top bar and the mark (a startled little terminal)
   .page-header                    verdict block: .verdict-line, h1, .lede, .counts, .meta
-  .verdict, .stamp                verdict stamp with its own shape; .verdict-pass / -fail / -blocked / -incomplete; .verdict-note beside it
+  .verdict                        verdict stamp of one run, with its own shape; .verdict-pass / -fail / -blocked / -incomplete
+  .outcome                        the same verdict in a list: a plain word after a small mark
   .meta                           dl with URLs and time
   figure.trace                    request trace: .trace-variant, .lane-local / .lane-live, .tick-<state>
   section.diff                    retest section; ul.diff-list with .diff-fixed, .diff-still-present, .diff-new
@@ -72,25 +79,42 @@ Class names used by the templates
   --hold: #694804;
   --hold-fill: #ece0b8;
 
-  --lift: rgb(240 242 228 / 0.6);  /* laid over the page where something under the pointer can be opened */
+  --mark-pass: #3d6b47;
+  --mark-fail: #96492f;
+  --mark-hold: #8a6414;
 
-  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --lift: rgb(240 242 228 / 0.6);  /* laid over the page where something under the pointer can be opened */
+  --press: rgb(178 185 152 / 0.6);  /* the same while it is pressed */
+
+  /* a sheet lies on the page, a panel stands a little higher; both have a light upper edge */
+  --sheet: linear-gradient(rgb(240 242 228 / 0.85), rgb(232 235 215 / 0.7));
+  --on-page: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 0 0 1px rgb(74 84 58 / 0.2), 0 1px 2px rgb(37 43 34 / 0.06), 0 14px 28px -18px rgb(37 43 34 / 0.35);
+  --above-page: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 0 0 1px rgb(47 67 42 / 0.35), 0 2px 4px rgb(37 43 34 / 0.12), 0 22px 40px -18px rgb(27 36 23 / 0.55);
+
+  --display: Bahnschrift, "DIN Condensed", "Avenir Next Condensed", "Roboto Condensed", "Liberation Sans Narrow", "Arial Narrow", sans-serif;
   --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --mono: "Cascadia Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   --fs-0: 0.8125rem;
   --fs-1: 0.9375rem;
-  --fs-2: 1.0625rem;
-  --fs-3: 1.375rem;
-  --fs-4: clamp(1.6rem, 1.25rem + 1.6vw, 2.25rem);
-  --fs-5: clamp(2.1rem, 1.35rem + 3.4vw, 4.1rem);
+  --fs-2: 1.125rem;
+  --fs-3: clamp(1.3125rem, 1.2rem + 0.4vw, 1.5rem);
+  --fs-4: clamp(2.125rem, 1.5rem + 2.6vw, 3.75rem);
+  --fs-5: clamp(2.75rem, 1.9rem + 3.4vw, 4.75rem);
 
   --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem; --s8: 4.5rem;
   --page: 76rem;
   --gutter: clamp(1rem, 4vw, 3rem);
   --measure: 66ch;
-  --radius: 3px;
+  --radius: 5px;
+  --radius-sheet: 10px;
   --target: 2.75rem;
+  --pad-panel: clamp(1rem, 0.6rem + 1.2vw, 1.5rem);
+  --pad-sheet: clamp(1rem, 0.7rem + 0.8vw, 1.25rem);
+  --pad-row: 0.875rem;
+  --row: 5.25rem;  /* least height of a row in a list */
+  --line: 1px solid var(--rule);
+  --line-top: 2px solid var(--action);
 
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-both: cubic-bezier(0.65, 0, 0.35, 1);
@@ -121,7 +145,8 @@ body {
   font-feature-settings: "kern", "tnum" 0;
 }
 h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.2; text-wrap: balance; }
-h1 { font-family: var(--display); font-weight: 380; letter-spacing: -0.03em; color: var(--action); }
+h2 { font-size: var(--fs-3); font-weight: 650; letter-spacing: -0.015em; }
+h1, .art-heading, .brand-name, .day-name { font-family: var(--display); font-stretch: 75%; font-weight: 700; letter-spacing: -0.012em; line-height: 1; color: var(--action); }
 p, ul, ol, dl, figure { margin: 0; }
 code, .mono, .url, .ref, .detail { font-family: var(--mono); font-size: 0.88em; overflow-wrap: anywhere; }
 a { color: var(--action); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
@@ -138,12 +163,11 @@ img { max-width: 100%; height: auto; display: block; }
 .masthead {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s4);
   max-width: var(--page); margin: 0 auto; padding: var(--s4) var(--gutter);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: var(--line);
 }
-.brand { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--target); color: var(--ink); text-decoration: none; }
-a.brand:hover .brand-name { color: var(--action); }
-.brand-name { font: 600 var(--fs-2)/1 var(--sans); letter-spacing: 0.01em; }
-.mark { flex: none; width: 2rem; height: 2rem; overflow: visible; }
+.brand { display: inline-flex; align-items: center; gap: 0.625rem; min-height: var(--target); color: var(--action); text-decoration: none; }
+.brand-name { font-size: 1.75rem; padding-top: 0.06em; }  /* its letters sit a little high in their box, next to the mark */
+.mark { flex: none; width: 2.25rem; height: 2.25rem; overflow: visible; }
 .mark-body { fill: var(--action); stroke: var(--action); stroke-width: 3; stroke-linejoin: round; }
 .mark-eyes { fill: var(--paper-up); }
 .mark-pupil { fill: var(--action); }
@@ -165,20 +189,19 @@ main { max-width: var(--page); margin: 0 auto; padding: 0 var(--gutter); }
 .sev-medium { color: var(--sev-medium); }
 .sev-low { color: var(--sev-low); }
 .sev-info { color: var(--sev-info); border-style: dotted; }
-/* verdict stamps: the word, a border and a small shape each, so colour is never the only difference */
-:is(p, span).verdict, .stamp { position: relative; display: inline-block; padding: 0.15em 0.7em 0.15em 1.95em; border: 1.5px solid; border-radius: var(--radius); font: 600 var(--fs-0)/1.5 var(--sans); white-space: nowrap; }
-:is(p, span).verdict::before, .stamp::before { content: ""; position: absolute; left: 0.65em; top: calc(50% - 0.4em); width: 0.8em; height: 0.8em; background: currentColor; }
-.verdict-pass { --stamp: var(--verified-fill); color: var(--verified); }
-.verdict-fail { --stamp: var(--signal-tint); color: var(--signal); }
+/* A verdict is a word and a small shape, so colour is never the only difference: a tick, a cross, a bar, a half circle.
+   On a run's own page it is a stamp on tinted paper. In a list it is a plain word after its mark, and the row stays calm. */
+.verdict-pass { --stamp: var(--verified-fill); --word: var(--verified); --mark: var(--mark-pass); --shape: polygon(12% 46%, 0 60%, 38% 96%, 100% 22%, 87% 9%, 37% 68%); }
+.verdict-fail { --stamp: var(--signal-tint); --word: var(--signal); --mark: var(--mark-fail); --shape: polygon(18% 4%, 4% 18%, 36% 50%, 4% 82%, 18% 96%, 50% 64%, 82% 96%, 96% 82%, 64% 50%, 96% 18%, 82% 4%, 50% 36%); }
 /* blocked / incomplete: never green, never the same as a fail */
-.verdict-blocked, .verdict-incomplete { --stamp: var(--hold-fill); color: var(--hold); }
-:is(p, span).verdict, .stamp { background: var(--stamp, transparent); }
-:is(p, span):is(.verdict-blocked, .verdict-incomplete), :is(.verdict-blocked, .verdict-incomplete) .stamp { border-style: dashed; }
-/* a tick, a cross, a bar, a half circle */
-.verdict-pass::before, .verdict-pass .stamp::before { clip-path: polygon(12% 46%, 0 60%, 38% 96%, 100% 22%, 87% 9%, 37% 68%); }
-.verdict-fail::before, .verdict-fail .stamp::before { clip-path: polygon(18% 4%, 4% 18%, 36% 50%, 4% 82%, 18% 96%, 50% 64%, 82% 96%, 96% 82%, 64% 50%, 96% 18%, 82% 4%, 50% 36%); }
-.verdict-blocked::before, .verdict-blocked .stamp::before { clip-path: inset(36% 0); }
-.verdict-incomplete::before, .verdict-incomplete .stamp::before { border: 1.5px solid; border-radius: 50%; background: linear-gradient(90deg, currentColor 50%, transparent 50%) !important; }
+.verdict-blocked, .verdict-incomplete { --stamp: var(--hold-fill); --word: var(--hold); --mark: var(--mark-hold); --shape: inset(34% 0); }
+.verdict-incomplete { --shape: none; }
+:is(.verdict, .outcome)::before { content: ""; flex: none; width: 0.8em; height: 0.8em; background: currentColor; clip-path: var(--shape); }
+.verdict-incomplete::before { border: 1.5px solid; border-radius: 50%; background: linear-gradient(90deg, currentColor 50%, transparent 50%) !important; }
+.verdict { display: inline-flex; align-items: center; gap: 0.5em; padding: 0.2em 0.75em; border: 1.5px solid; border-radius: var(--radius); background: var(--stamp, transparent); color: var(--word); font: 650 var(--fs-1)/1.5 var(--sans); white-space: nowrap; }
+.verdict:is(.verdict-blocked, .verdict-incomplete) { border-style: dashed; }
+.outcome { display: inline-flex; align-items: center; gap: 0.7em; min-height: 1.6em; padding-left: 0.44em; background: radial-gradient(circle at 0.8em 50%, color-mix(in srgb, var(--mark) 17%, transparent) 0.78em, transparent 0.82em); color: var(--ink); font: 600 var(--fs-1)/1.4 var(--sans); white-space: nowrap; }
+.outcome::before { width: 0.72em; height: 0.72em; color: var(--mark); }
 
 /* disclosures: the whole summary row is the target, the content opens below it */
 details > summary {

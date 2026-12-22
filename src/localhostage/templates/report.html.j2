@@ -113,8 +113,6 @@
 </section>
 {% endif %}
 
-{{ errors_block(browser_errors, "#problems-") }}
-
 <section class="findings" id="findings" aria-labelledby="findings-h">
   <h2 id="findings-h">Findings ({{ n }})</h2>
   {% if not findings %}<p class="empty">No problems found. None of the checks that ran saw a difference between local and live.</p>{% endif %}
@@ -142,6 +140,8 @@
   </article>
   {% endfor %}
 </section>
+
+{{ errors_block(browser_errors, "#problems-") }}
 
 {% for v in variants %}
 {% set vi = loop.index %}

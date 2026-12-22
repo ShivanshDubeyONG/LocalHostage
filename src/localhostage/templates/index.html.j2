@@ -49,7 +49,7 @@
       <td class="run-when">{% if r.readable %}<span class="when">{{ r.when }}</span>{% endif %}<code class="run-id">{{ r.name }}</code></td>
       {% if r.readable %}
       <td class="run-live" data-label="Live site">{% if r.demo == "none" %}Demo, no broken app{% elif r.demo %}Demo, <span class="mono">{{ r.demo }}</span> app{% elif r.live %}<span class="mono">{{ r.live }}</span>{% else %}<span class="empty">not recorded</span>{% endif %}</td>
-      <td class="verdict verdict-{{ r.verdict }}" data-label="Verdict"><span class="stamp">{{ r.verdict }}</span></td>
+      <td class="run-verdict" data-label="Verdict"><span class="outcome verdict-{{ r.verdict }}">{{ r.verdict|capitalize }}</span></td>
       <td class="run-findings" data-label="Findings">{% if r.total %}{{ r.total }}{% if r.counts %} <span class="counts-text">({{ r.counts }})</span>{% endif %}{% else %}none{% endif %}</td>
       {% else %}
       <td colspan="3" class="empty">no valid report.json</td>

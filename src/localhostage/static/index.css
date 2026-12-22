@@ -4,23 +4,23 @@
 
 /* first screen: what it does, what to do now, what happens, why it helps */
 .intro { padding: var(--s7) 0 var(--s6); }
-.intro h1 { max-width: 22ch; font-size: var(--fs-5); line-height: 1.04; }
+.intro h1 { max-width: 26ch; font-size: var(--fs-5); }
 .intro .lede { margin-top: var(--s4); max-width: var(--measure); color: var(--ink-2); font-size: var(--fs-2); }
 .steps {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5);
   margin-top: var(--s6); padding: 0; list-style: none; counter-reset: step;
 }
-.steps li { counter-increment: step; padding-top: var(--s3); border-top: 1px solid var(--rule-strong); color: var(--ink-2); font-size: var(--fs-1); }
-.steps li::before { content: counter(step); display: block; color: var(--muted); font: 400 var(--fs-3)/1 var(--display); margin-bottom: var(--s2); }
+.steps li { counter-increment: step; padding-top: var(--s3); border-top: var(--line-top); color: var(--ink-2); font-size: var(--fs-1); }
+.steps li::before { content: counter(step); display: block; color: var(--muted); font: 650 var(--fs-3)/1 var(--sans); margin-bottom: var(--s2); }
 .step-do { color: var(--ink); font-weight: 600; font-size: var(--fs-2); margin-bottom: var(--s1); }
 
 /* runs ledger */
 .runs-section { margin-top: var(--s5); }
-.runs-section h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s2) var(--s3); font: 400 var(--fs-4)/1.15 var(--display); letter-spacing: -0.02em; margin-bottom: var(--s3); }
+.runs-section h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s2) var(--s3); margin-bottom: var(--s3); }
 .runs-section .count { color: var(--muted); font: 400 var(--fs-1) var(--sans); }
 .runs { width: 100%; border-collapse: collapse; font-size: var(--fs-1); }
 .runs th, .runs td { padding: var(--s3) var(--s4) var(--s3) 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
-.runs thead th { color: var(--muted); font-size: var(--fs-0); font-weight: 500; border-bottom-color: var(--rule-strong); }
+.runs thead th { color: var(--ink-2); font-size: var(--fs-0); font-weight: 600; border-bottom: var(--line-top); }
 .runs tbody tr { position: relative; animation: row-arrive 320ms var(--ease) both; animation-delay: calc(120ms + var(--row) * 45ms); }
 .runs tbody tr:has(a):hover { background: var(--lift); box-shadow: inset 0 0 0 1px var(--rule-strong); }
 .when { display: block; color: var(--ink); }
@@ -51,7 +51,7 @@
   }
   .runs td { display: block; border: 0; padding: 0.15rem 0; }
   .run-when { grid-column: 1; }
-  .runs td.verdict { grid-column: 2; grid-row: 1; justify-self: end; }
+  .runs td.run-verdict { grid-column: 2; grid-row: 1; justify-self: end; }
   .run-live, .run-findings { grid-column: 1 / -1; max-width: none; }
   .run-live::before, .run-findings::before { content: attr(data-label) " "; color: var(--muted); font-size: var(--fs-0); }
   .runs td.empty { grid-column: 1 / -1; }
