@@ -15,7 +15,7 @@ from tests.test_saved_flows import add_flow
 
 pytestmark = pytest.mark.browser
 
-WIDTHS = [1440, 1280, 390]
+WIDTHS = [1440, 1280, 900, 390]
 SHOP = {"live_url": "https://shop.example"}
 LONG_ROUTE = "/collections/winter-2026/womens-outerwear/waterproof-insulated-jackets?sort=price-ascending&size=medium&colour=forest-green"
 LONG_FLOW = "cart total after removing the last discounted item and going back to the product list"
@@ -56,15 +56,15 @@ def page(env: dict) -> Iterator[Page]:
 
 
 def contrast(label: Locator) -> float:
-    """Of the text against the label's own fill, which has to be there."""
-    return label.evaluate("""e => { const s = getComputedStyle(e);
-        const lum = c => { const [r, g, b, a = 1] = c.match(/[\\d.]+/g).map(Number); if (!a) return NaN;
-            const [x, y, z] = [r, g, b].map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * x + 0.7152 * y + 0.0722 * z; };
-        const [hi, lo] = [lum(s.color), lum(s.backgroundColor)].sort((a, b) => b - a); return (hi + 0.05) / (lo + 0.05); }""")
+    """Of the word against the darkest paper it can stand on; a list has no box of its own around it."""
+    return label.evaluate("""e => { const paper = getComputedStyle(document.documentElement).getPropertyValue('--paper-low').trim().match(/\\w\\w/g).map(h => parseInt(h, 16));
+        const lum = c => { const [x, y, z] = c.map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * x + 0.7152 * y + 0.0722 * z; };
+        const word = getComputedStyle(e).color.match(/[\\d.]+/g).slice(0, 3).map(Number);
+        const [hi, lo] = [lum(word), lum(paper)].sort((a, b) => b - a); return (hi + 0.05) / (lo + 0.05); }""")
 
 
 def assert_readable(row: Locator, width: int, state: str) -> None:
-    label = row.locator(".verdict")
+    label = row.locator(".outcome")
     box, whole, title = label.bounding_box(), row.bounding_box(), row.locator(".row-title").bounding_box()
     assert box and whole and title and label.is_visible(), state
     assert 0 <= box["x"] and box["x"] + box["width"] <= width, f"{state}: outside the {width}px screen"
@@ -72,7 +72,8 @@ def assert_readable(row: Locator, width: int, state: str) -> None:
     assert title["x"] + title["width"] <= box["x"], f"{state}: the name runs under the verdict"
     assert abs(box["y"] - title["y"]) <= 6, f"{state}: the verdict belongs on the first line of the name"
     assert contrast(label) >= 4.5, f"{state}: hard to read"
-    assert label.evaluate("e => [getComputedStyle(e).opacity, getComputedStyle(e).borderTopWidth]") == ["1", "1px"], state
+    look = label.evaluate("e => { const m = getComputedStyle(e, '::before'); return [getComputedStyle(e).opacity, getComputedStyle(e).backgroundColor, parseFloat(m.width) >= 10]; }")
+    assert look == ["1", "rgba(0, 0, 0, 0)", True], f"{state}: a plain word with its mark"
 
 
 @pytest.mark.parametrize("path", ["/", "/history"])
@@ -81,13 +82,13 @@ def test_every_verdict_is_readable_at_rest_on_hover_and_with_focus(env: dict, pa
     page.set_viewport_size({"width": width, "height": 800})
     page.goto(env["base"] + path)
     rows = page.locator(".row-opens")
-    assert [r.locator(".verdict").inner_text().lower() for r in rows.all()[:4]] == ["fail", "incomplete", "blocked", "pass"]
+    assert [r.locator(".outcome").inner_text().lower() for r in rows.all()[:4]] == ["fail", "incomplete", "blocked", "pass"]
     for row in rows.all()[:4]:
         assert_readable(row, width, "at rest")
         row.hover()
         assert_readable(row, width, "hover")
         page.mouse.move(0, 0)
-        row.locator("a").focus()
+        row.locator(".row-title").focus()
         assert_readable(row, width, "focus")
     assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0
 
@@ -101,17 +102,17 @@ def test_history_columns_line_up_across_days(env: dict, page: Page, width: int) 
     page.set_viewport_size({"width": width, "height": 800})
     page.goto(f"{env['base']}/history")
     assert page.locator(".day").count() == 4
-    assert len(edges(page, ".row-title", "left")) == 1 and len(edges(page, ".row-when", "right")) == 1
-    if width == 390:
-        assert edges(page, ".row .verdict", "right") == edges(page, ".row-when", "right"), "verdict and time share the right edge"
+    assert len(edges(page, ".row-title", "left")) == 1 and len(edges(page, ".row-when", "right" if width <= 900 else "left")) == 1
+    if width <= 900:  # name and verdict on the first line, the rest under them
+        assert edges(page, ".row .outcome", "right") == edges(page, ".row-when", "right"), "verdict and time share the right edge"
         assert not page.locator(".run-heads p").is_visible()
         for row in page.locator(".row").all()[:4]:
-            title, verdict, result, when = (row.locator(s).bounding_box() for s in (".row-title", ".verdict", ".row-result", ".row-when"))
+            title, verdict, result, when = (row.locator(s).bounding_box() for s in (".row-title", ".outcome", ".row-result", ".row-when"))
             assert title["y"] + title["height"] <= result["y"] + 1 and verdict["y"] + verdict["height"] <= when["y"] + 1
         return
     heads = page.locator(".run-heads span")
-    assert heads.all_inner_texts() == ["Check", "Result", "When"]
-    for i, (selector, side) in enumerate(((".row-title", "left"), (".row .verdict", "left"), (".row-when", "right"))):
+    assert heads.all_inner_texts() == ["Check", "Result", "Time"]
+    for i, (selector, side) in enumerate(((".row-title", "left"), (".row .outcome", "left"), (".row-when", "left"))):
         found = edges(page, selector, side)
         head = heads.nth(i).evaluate(f"e => Math.round(e.getBoundingClientRect().{side})")
         assert len(found) == 1 and abs(found.pop() - head) <= 1, f"{selector} is not under its heading"
@@ -124,7 +125,7 @@ def test_verdicts_are_painted_at_every_scroll_position(env: dict, page: Page, wi
     page.goto(f"{env['base']}/history")
     seen = set()
     for _ in range(12):
-        for i, label in enumerate(page.locator(".row .verdict").all()):
+        for i, label in enumerate(page.locator(".row .outcome").all()):
             box = label.bounding_box()
             if i not in seen and box and 0 <= box["y"] and box["y"] + box["height"] <= 800:
                 painted = page.screenshot(clip=box)  # as it is on the screen right now, against the same spot without the label
@@ -150,10 +151,18 @@ def test_rows_and_navigation_answer_the_pointer_without_an_underline(env: dict, 
     page.mouse.move(0, 0)
     page.evaluate("document.activeElement.blur()")
     page.wait_for_timeout(250)
-    rest = row.evaluate("e => getComputedStyle(e).backgroundColor")
+    rest = row.evaluate("e => getComputedStyle(e, '::before').backgroundColor")
     row.hover()
+    place = row.bounding_box()
     page.wait_for_timeout(250)
-    assert row.evaluate("e => getComputedStyle(e).backgroundColor") != rest, "the surface answers"
+    lifted = row.evaluate("e => getComputedStyle(e, '::before').backgroundColor")
+    assert lifted != rest, "the surface answers"
+    page.mouse.down()
+    page.wait_for_timeout(250)
+    assert row.evaluate("e => getComputedStyle(e, '::before').backgroundColor") not in (rest, lifted), "and answers the press"
+    assert row.bounding_box() == place, "without moving"
+    page.mouse.move(0, 0)
+    page.mouse.up()
     assert row.evaluate("e => getComputedStyle(e, '::after').borderTopStyle") == "solid", "and the chevron says it opens"
 
 
@@ -162,7 +171,7 @@ def test_keyboard_focus_outlines_the_whole_row_and_prose_links_stay_links(env: d
     for _ in range(6):  # skip link, brand, three in the navigation, then the first run
         page.keyboard.press("Tab")
     ring = page.evaluate("""() => { const a = document.activeElement, s = getComputedStyle(a, '::after');
-        return [a.className, s.outlineStyle, parseFloat(s.outlineWidth), parseFloat(s.width), a.closest('.row').clientWidth]; }""")
+        return [a.className, s.outlineStyle, parseFloat(s.outlineWidth), parseFloat(s.width), a.closest('.rows').clientWidth]; }""")  # from edge to edge of the sheet, like the hover surface
     assert ring[:2] == ["row-title", "solid"] and ring[2] >= 2 and abs(ring[3] - ring[4]) <= 1
     assert page.locator(".after-rows a").evaluate("e => getComputedStyle(e).textDecorationLine") == "underline"
 

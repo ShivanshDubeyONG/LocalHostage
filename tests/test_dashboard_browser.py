@@ -111,10 +111,11 @@ def test_unreachable_local_shows_blocked_not_pass(env: dict) -> None:
     run_form(page, env["dash"], dead, env["live"])
     assert page.inner_text(".verdict-line .verdict").lower() == "blocked"
     assert "Not a pass" in page.inner_text(".not-pass")
-    assert "Comparison blocked" in page.inner_text("h1")
+    assert page.inner_text("h1") == "Not compared. Local · connection refused."
     assert "Could not open the local URL" in page.inner_text(".run-problems")
     page.goto(f"{env['dash']}/history")
-    assert "blocked" in page.inner_text(".runs-full").lower() and "pass" not in page.inner_text(".runs-full").lower()
+    row = page.inner_text(".runs")
+    assert "Blocked" in row and "Local · connection refused" in row and "pass" not in row.lower()
 
 
 def test_keyboard_order_reaches_the_form_and_submits_with_enter(env: dict) -> None:

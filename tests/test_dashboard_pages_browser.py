@@ -14,8 +14,11 @@ from playwright.sync_api import Page, sync_playwright
 from localhostage import cli
 from localhostage.dashboard.server import DashboardServer
 from localhostage.runs import list_run_dirs
+from localhostage.report_html import write_html_report
 from tests.qa import qa_dir
+from tests.test_frontend import cited_report
 from tests.test_quick_check_browser import PAGE, Site
+from tests.test_report_html import make_run_folder
 
 pytestmark = pytest.mark.browser
 
@@ -107,16 +110,16 @@ def test_no_horizontal_overflow_on_any_dashboard_page(env: dict, width: int) -> 
             page.close()
 
 
-def test_every_page_uses_the_paper_theme_and_light_headline(env: dict) -> None:
-    for path in ("/history", "/demos", run_path(env, "fail", "requests")):
+def test_every_page_uses_the_paper_theme_and_the_display_face(env: dict) -> None:
+    for path in ("/", "/history", "/demos", run_path(env, "fail", "requests"), f"/runs/{env['names']['fail']}/report.html"):
         page = open_page(env, path)
         try:
             bg = page.evaluate("getComputedStyle(document.body).backgroundColor")
-            weight = page.evaluate("getComputedStyle(document.querySelector('h1')).fontWeight")
+            faces = page.evaluate("['h1', '.brand-name'].map(s => getComputedStyle(document.querySelector(s))).map(c => [c.fontFamily.split(',')[0], c.fontWeight, c.fontStretch])")
         finally:
             page.close()
         assert bg == PAPER, path
-        assert weight == "380", path
+        assert faces == [["Bahnschrift", "700", "75%"]] * 2, path
 
 
 def test_reduced_motion_rule_is_present_and_switches_animation_off(env: dict) -> None:
@@ -244,11 +247,11 @@ def test_retest_categories_are_unchanged(env: dict) -> None:
 def test_history_lists_runs_with_verdict_words_and_the_demo_gallery_keeps_its_actions(env: dict) -> None:
     page = open_page(env, "/history")
     try:
-        rows = page.locator(".runs-full .row")
-        verdicts = {r.lower() for r in page.locator(".runs-full .verdict").all_inner_texts()}
+        rows = page.locator(".runs .row")
+        verdicts = {r.lower() for r in page.locator(".runs .outcome").all_inner_texts()}
         assert {"fail", "pass", "incomplete"} <= verdicts
         assert rows.count() == len(list_run_dirs(env["out"]))
-        row = page.locator(".runs-full .row", has=page.locator(f"a[href='/runs/{env['names']['fail']}/overview']"))
+        row = page.locator(".runs .row", has=page.locator(f"a[href='/runs/{env['names']['fail']}/overview']"))
         assert "/search" in row.inner_text() and "JavaScript error" in row.inner_text()  # what was checked, what happened
         box = row.bounding_box()
         row.hover()
@@ -319,7 +322,7 @@ def test_standalone_report_renders_offline_without_scripts_and_exposes_evidence(
         assert page.inner_text("h1").strip()
         assert page.inner_text(".verdict").lower().startswith("verdict: fail")
         assert page.evaluate("getComputedStyle(document.body).backgroundColor") == PAPER
-        assert page.evaluate("getComputedStyle(document.querySelector('h1')).fontWeight") == "380"
+        assert page.evaluate("getComputedStyle(document.querySelector('h1')).fontWeight") == "700"
         finding = page.locator("article.finding").first
         assert finding.is_visible()
         assert finding.locator("details.evidence").count() == 1
@@ -334,3 +337,16 @@ def test_standalone_report_renders_offline_without_scripts_and_exposes_evidence(
         ctx.close()
     assert [u for u in requested if not u.startswith("file:")] == []
     assert failed == []
+
+
+@pytest.mark.parametrize("width", [1440, 1280, 1000, 390])
+def test_the_flag_of_a_request_stays_readable_beside_two_long_urls(env: dict, tmp_path: Path, width: int) -> None:
+    run = make_run_folder(tmp_path / "20260101-100000")
+    page = open_page(env, "/demos", width)
+    try:
+        page.goto(write_html_report(cited_report(), run).resolve().as_uri())
+        flag = page.locator(".flag-text").first.bounding_box()
+        assert flag["width"] > flag["height"], "one line, not one letter per line"
+        assert overflow(page) <= 0
+    finally:
+        page.close()

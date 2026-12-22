@@ -66,7 +66,7 @@ def test_run_starts_the_config_of_its_own_row_beside_the_example(  # noqa: F811
         dash: Dash, project: Path, monkeypatch: pytest.MonkeyPatch, name: str, file: str) -> None:
     used = started_with(dash, monkeypatch)
     page = dash.get("/").text
-    assert "localhostage.example.yaml" not in page and "my-app.example.com" not in page
+    assert "localhostage.example.yaml" not in page and "https://my-app.example.com" not in page
     shown = buttons(page)
     assert list(shown) == ["Checkout", "Search"]
     r = dash.post("/flows/run", {**shown[name], "timeout": "5"})

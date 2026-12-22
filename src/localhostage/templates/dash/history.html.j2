@@ -3,12 +3,12 @@
 {% set section = "history" %}
 {% block title %}History{% endblock %}
 {% block main %}
-<h1>History</h1>
+<header class="page-head"><h1>History</h1></header>
 {# every row says its own check, result and time, so the headings are only for the eye #}
-{% if days %}<div class="run-heads" aria-hidden="true"><p><span>Check</span><span>Result</span><span>When</span></p></div>{% endif %}
+{% if days %}<div class="run-heads" aria-hidden="true"><p><span>Check</span><span>Result</span><span>Time</span></p></div>{% endif %}
 {% for day, rows in days %}
 <section class="day" aria-labelledby="day-{{ loop.index }}">
-  <h2 id="day-{{ loop.index }}">{{ day }}</h2>
+  <h2 id="day-{{ loop.index }}"><span class="day-name">{{ day[0] }}</span> <span class="day-year">{{ day[1] }}</span></h2>
   {{ run_list(rows) }}
 </section>
 {% else %}

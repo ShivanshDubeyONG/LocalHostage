@@ -7,11 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from localhostage.dashboard.pages import short_days, split_runs
-from localhostage.run_label import checked, describe, flow_title, host, kind, result, when
+from localhostage.dashboard.pages import by_day, short_days, split_runs, tell_apart
+from localhostage.run_label import blocked_reason, checked, describe, flow_title, host, kind, result, when
 from localhostage.runs import RUN_NAME
 from tests.test_dashboard import Dash, dash  # noqa: F401  (dash is a fixture)
 from tests.test_index import make_run
+from tests.test_saved_flows import add_flow
 
 HIGH = {"severity": "high", "check_id": "cors_blocked", "title": "Browser blocked a live request (CORS)"}
 LOW = {"severity": "low", "check_id": "slow", "title": "Live is slower"}
@@ -72,20 +73,28 @@ def test_pages_show_the_same_runs_and_every_listed_run_opens(dash: Dash, messy: 
 
 def test_a_row_says_what_was_checked_when_and_what_happened(dash: Dash, messy: Path) -> None:  # noqa: F811
     page = dash.get("/history").text
-    for text in (">/search</a>", ">Quick Check on app.example<", "No differences found", ">Checkout</a>", ">Flow on shop.example<",
+    for text in (">/search</a>", ">app.example · Quick Check<", "No differences found", ">Checkout</a>", ">shop.example · Flow<",
                  "Browser blocked a live request (CORS), and 1 more", "One side could not be opened", "Part of the flow was not compared",
-                 ">1 Jan 2026</h2>", ">10:00<"):
+                 ">1 Jan</span> <span class=\"day-year\">2026</span></h2>", ">10:00<"):
         assert text in page, text
     for verdict in ("pass", "fail", "blocked", "incomplete"):
-        assert page.count(f'<span class="verdict verdict-{verdict}">{verdict}</span>') == 1
+        assert page.count(f'<span class="outcome verdict-{verdict}">{verdict.capitalize()}</span>') == 1
 
 
-def test_recent_runs_are_short_and_history_has_the_rest(dash: Dash, messy: Path) -> None:  # noqa: F811
+def test_recent_runs_say_the_same_as_history_with_and_without_saved_flows(dash: Dash, messy: Path) -> None:  # noqa: F811
+    alone = dash.get("/").text
+    assert "Browser blocked" in alone
+    add_flow(messy.parent, "localhostage.search.yaml", "search")
     home = dash.get("/").text
     recent = home[home.index('id="recent"'):home.index('id="saved"')]
-    assert ">Checkout</a>" in recent and ">Flow on shop.example<" in recent and "verdict-fail" in recent
-    for detail in ("Browser blocked", "One side could not be opened", ">20260102-100000<"):
-        assert detail not in recent, detail
+    for text in (">Checkout</a>", ">shop.example · Flow<", "verdict-fail", "Browser blocked", "One side could not be opened"):
+        assert text in recent, text
+    assert ">20260102-100000<" not in recent, "run ids stay out of the text"
+
+
+def test_days_keep_their_year_apart() -> None:
+    rows = [{"day": "22 Dec 2026"}, {"day": "22 Dec 2026"}, {"day": "3 Jan 2025"}, {"day": "soon"}]
+    assert [(day, len(group)) for day, group in by_day(rows)] == [(("22 Dec", "2026"), 2), (("3 Jan", "2025"), 1), (("soon", ""), 1)]
 
 
 def test_a_day_is_written_without_this_year() -> None:
@@ -95,7 +104,7 @@ def test_a_day_is_written_without_this_year() -> None:
 
 def test_history_is_grouped_by_day_newest_first(dash: Dash, messy: Path) -> None:  # noqa: F811
     page = dash.get("/history").text
-    days = [page.index(f">{d} Jan 2026</h2>") for d in (4, 3, 2, 1)]
+    days = [page.index(f">{d} Jan</span>") for d in (4, 3, 2, 1)]
     assert days == sorted(days)
     assert [page.index(f"/runs/{name}/overview") for name in REAL] == sorted(page.index(f"/runs/{name}/overview") for name in REAL)
 
@@ -112,17 +121,17 @@ def test_labels_cope_with_odd_reports() -> None:
     assert when("2026-12-22T02:48:00") == ("22 Dec 2026", "02:48") and when("soon") == ("soon", "")
 
 
-def test_a_name_that_says_nothing_is_explained_by_its_route_or_site() -> None:
+def test_the_title_is_the_route_or_flow_and_the_host_stands_under_it() -> None:
     shop = {"live_url": "https://shop.example/"}
     example = {"config": {**shop, "flow": "example.flow.yaml"}, "scope": {"flow": "example"}}
-    assert describe({"config": shop, "quick_check": {"path": "/cart"}}) == ("/cart", "Quick Check on shop.example")
-    assert describe({"config": shop, "quick_check": {"path": "/"}}) == ("shop.example", "Quick Check of /")
-    assert describe({"config": {}, "quick_check": {"path": "/"}}) == ("/", "Quick Check")
-    assert describe({**example, "scope": {"flow": "example", "routes": ["/search?q=rice"]}}) == ("/search?q=rice", "Example flow on shop.example")
-    assert describe({**example, "scope": {"flow": "example", "routes": ["/"]}}) == ("shop.example", "Example flow")
-    assert describe(example) == ("shop.example", "Example flow")
-    assert describe({"config": {**shop, "flow": "flow.yaml"}}) == ("shop.example", "Unnamed flow")
-    assert describe({"config": {}}) == ("Flow", "") and describe({"config": shop, "demo": {"broken": "none"}}) == ("Two working apps", "")
+    assert describe({"config": shop, "quick_check": {"path": "/cart"}}) == ("/cart", "shop.example · Quick Check")
+    assert describe({"config": shop, "quick_check": {"path": "/"}}) == ("/ (front page)", "shop.example · Quick Check")
+    assert describe({"config": {}, "quick_check": {"path": "/"}}) == ("/ (front page)", "Quick Check")
+    assert describe({**example, "scope": {"flow": "example", "routes": ["/search?q=rice"]}}) == ("/search?q=rice", "shop.example · Example flow")
+    assert describe({**example, "scope": {"flow": "example", "routes": ["/"]}}) == ("Example flow", "shop.example")
+    assert describe(example) == ("Example flow", "shop.example")
+    assert describe({"config": {**shop, "flow": "flow.yaml"}}) == ("Unnamed flow", "shop.example")
+    assert describe({"config": {}}) == ("Unnamed flow", "") and describe({"config": shop, "demo": {"broken": "none"}}) == ("Two working apps", "Built-in demo")
     assert checked(example) == "Example", "the run keeps its own name"
 
 
@@ -130,3 +139,46 @@ def test_a_flow_name_is_written_for_people() -> None:
     assert flow_title("hotel-search") == "Hotel search" and flow_title("ask a question") == "Ask a question"
     assert flow_title("two-step sign up") == "Two-step sign up"
     assert flow_title("flow", "check_out.flow.yaml") == "Check out", "a flow without a name is called after its file"
+
+
+def problem(side: str, error: str) -> str:
+    return f"Could not open the {side} URL http://a.example: Page.goto: {error}. Check that the server is running and the URL is right."
+
+
+@pytest.mark.parametrize("problems, reason", [
+    # each error is what Playwright's Chromium said when that failure was set up on loopback
+    ([problem("live", "Timeout 2000ms exceeded")], "Live · timed out"),
+    ([problem("local", "net::ERR_CONNECTION_REFUSED at http://a.example/")], "Local · connection refused"),
+    ([problem("live", "net::ERR_CERT_AUTHORITY_INVALID at https://a.example/")], "Live · certificate not trusted"),
+    ([problem("live", "net::ERR_SSL_PROTOCOL_ERROR at https://a.example/")], "Live · no HTTPS on this port"),
+    ([problem("local", "net::ERR_CONNECTION_REFUSED at x"), problem("live", "net::ERR_NAME_NOT_RESOLVED at y")],
+     "Local · connection refused, Live · host not found"),
+    ([problem("live", "net::ERR_SOMETHING_NEW at x")], "Live · could not be opened"),
+    (["Variant 'a': step 2 (click #go) failed on both local and live: Timeout 10ms exceeded."], ""),
+    ([], ""), (None, ""), ("text", ""), ([3], ""),
+])
+def test_a_blocked_run_names_the_side_and_the_reason_it_recorded(problems: object, reason: str) -> None:
+    report = {"config": {}, "verdict": "blocked", "findings": [], "problems": problems}
+    assert blocked_reason(report) == reason
+    assert result(report) == (reason or "One side could not be opened")
+
+
+def test_only_a_blocked_run_without_a_reason_links_to_its_steps(dash: Dash, tmp_path: Path) -> None:  # noqa: F811
+    write(tmp_path / "runs", "20260103-100000", verdict="blocked", status="blocked")
+    write(tmp_path / "runs", "20260104-100000", verdict="blocked", status="blocked", problems=[problem("live", "Timeout 9ms exceeded")])
+    page = dash.get("/history").text
+    assert page.count("See its steps") == 1 and 'href="/runs/20260103-100000/steps">See its steps' in page
+    assert "Live · timed out" in page and dash.get("/runs/20260103-100000/steps").status_code == 200
+
+
+def test_rows_that_would_read_the_same_get_seconds_and_then_the_end_of_the_run_id(tmp_path: Path) -> None:
+    out = tmp_path / "runs"
+    shop = {"config": {"live_url": "https://shop.example"}, "verdict": "fail"}
+    for name in ("20260103-100005", "20260103-100042", "20260103-100042-2", "20260103-100105"):
+        write(out, name, quick_check={"path": "/cart"}, **shop)
+    write(out, "20260103-100042-3", quick_check={"path": "/other"}, **shop)
+    clocks = {r["name"]: r["clock"] for r in split_runs(out)[0]}
+    assert clocks == {"20260103-100005": "10:00:05", "20260103-100042": "10:00:42 #1", "20260103-100042-2": "10:00:42 #2",
+                      "20260103-100105": "10:01", "20260103-100042-3": "10:00"}
+    undated = [{"title": "a", "context": "", "day": "soon", "clock": "", "created": "soon", "name": n} for n in ("20260103-100000", "20260103-100000-2")]
+    assert [r["clock"] for r in tell_apart(undated)] == ["#1", "#2"]

@@ -1,14 +1,15 @@
-{# Runs, newest first; all of a row opens the run. Two layouts: "recent" is compact (title and context, verdict, short
-   time), "full" adds what happened and lines up under the Check, Result and When headings. #}
-{% macro run_list(rows, layout="full", when="clock") -%}
-<ol class="rows runs-{{ layout }}">
+{# Runs, newest first. One layout for every list of them: what was checked on which host, the outcome, when. All of a row
+   opens the run; "Use targets" fills New check with a Quick Check's targets and starts nothing. #}
+{% macro run_list(rows, when="clock") -%}
+<ol class="rows runs">
   {% for r in rows %}
   <li class="row row-opens">
     <div class="row-what"><a class="row-title" href="/runs/{{ r.name }}/overview">{{ r.title }}</a>
       {% if r.context %}<p class="row-note">{{ r.context }}</p>{% endif %}</div>
-    <p class="row-verdict"><span class="verdict verdict-{{ r.verdict }}">{{ r.verdict }}</span></p>
-    {% if layout == "full" %}<p class="row-result">{{ r.result }}</p>{% endif %}
+    <p class="row-verdict"><span class="outcome verdict-{{ r.verdict }}">{{ r.verdict|capitalize }}</span></p>
+    <p class="row-result">{{ r.result }}{% if r.unexplained %}. <a class="row-link" href="/runs/{{ r.name }}/steps">See its steps</a>{% endif %}</p>
     <p class="row-when">{% if when == "day" %}{{ r.short_day }}, {% endif %}{{ r.clock }}</p>
+    {% if r.reusable %}<p class="row-use"><a class="row-link" href="/?from={{ r.name }}">Use targets<span class="vh"> of {{ r.title }}, {{ r.day }} {{ r.clock }}</span></a></p>{% endif %}
   </li>
   {% endfor %}
 </ol>
