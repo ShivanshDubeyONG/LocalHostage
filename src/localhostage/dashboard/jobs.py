@@ -73,9 +73,9 @@ def saved_flow_work(out_dir: str, config_path: Path, timeout_s: float, progress:
     return work
 
 
-def demo_work(out_dir: str, name: str) -> Callable[[], Path]:
+def demo_work(out_dir: str, name: str, progress: Progress) -> Callable[[], Path]:
     def work() -> Path:
-        _, report, report_path = rerun_demo(name, out_dir)
+        _, report, report_path = rerun_demo(name, out_dir, progress)
         return _finish(report, report_path)
     return work
 

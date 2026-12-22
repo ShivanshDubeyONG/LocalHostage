@@ -4,16 +4,15 @@
 {% block title %}Demo gallery{% endblock %}
 {% block main %}
 <h1>Demo gallery</h1>
-<p class="page-intro">Built-in apps with one known problem each, to show what a finding looks like. They say nothing about your app.</p>
-<ul class="demo-list">
+<p class="page-intro">Small built-in apps, separate from your project.</p>
+<ul class="rows demo-list">
   {% for d in demos %}
-  <li>
-    <h2 class="mono">{{ d.name }}</h2>
-    <p>{{ d.note }}</p>
-    <p class="demo-expect">{% if d.check %}Expect <span class="mono">{{ d.check }}</span>{% else %}Expect a pass{% endif %}</p>
-    <form method="post" action="/demos/run">
+  <li class="row">
+    <h2 class="row-title">{{ d.title }}</h2>
+    <p class="row-result">{{ d.note }}{% if d.check %} <span class="row-note">Finds <span class="mono">{% for part in d.check.split("_") %}{{ part }}{% if not loop.last %}_<wbr>{% endif %}{% endfor %}</span></span>{% endif %}</p>
+    <form class="row-act" method="post" action="/demos/run">
       <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="name" value="{{ d.name }}">
-      <button type="submit">Run demo<span class="vh">: {{ d.name }}</span></button>
+      <button type="submit">Run demo<span class="vh">: {{ d.title }}</span></button>
     </form>
   </li>
   {% endfor %}
@@ -21,7 +20,7 @@
 {% if demo_runs %}
 <section aria-labelledby="demo-runs">
   <h2 id="demo-runs">Demo runs</h2>
-  {{ run_list(demo_runs) }}
+  {{ run_list(demo_runs, when="day") }}
 </section>
 {% endif %}
 {% endblock %}

@@ -9,7 +9,6 @@
 <div class="poster">
   <header class="poster-head">
     <h1>Compare one route, local against live</h1>
-    <p class="lede">Opens the route on both sides and shows where live differs. Start your local app first.</p>
   </header>
   <div class="poster-form">
     {% if error %}<div class="form-error" role="alert"><p>{{ error }}</p></div>{% endif %}
@@ -20,52 +19,76 @@
       <div class="field field-live"><label for="live"><span class="lane-dot lane-dot-live" aria-hidden="true"></span>Live URL</label>
         <input id="live" name="live" type="url" required placeholder="https://your-app.onrender.com" value="{{ values.live or '' }}" autocomplete="off" spellcheck="false"></div>
       <div class="field field-route"><label for="path">Route</label>
-        <input id="path" name="path" type="text" value="{{ values.path or '/' }}" placeholder="/search" aria-describedby="path-hint" autocomplete="off" spellcheck="false"></div>
+        <input id="path" name="path" type="text" value="{{ values.path or '/' }}" placeholder="/search" autocomplete="off" spellcheck="false"></div>
       <div class="field field-timeout"><label for="timeout">Timeout (s)</label>
         <input id="timeout" name="timeout" type="number" min="1" max="300" step="any" value="{{ values.timeout or '30' }}"></div>
       <button type="submit" class="run-button"><span class="run-face">Run comparison</span></button>
-      <p id="path-hint" class="hint">The route starts with /. Query strings are fine.</p>
     </form>
+    <div class="form-foot">
+      <details class="after-deploy">
+        <summary>After deploying</summary>
+        <div class="after-body">
+          <ol class="after-steps">
+            <li>Start your app locally.</li>
+            <li>Enter its localhost URL, the deployed URL and the route that matters.</li>
+            <li>Run the comparison. If loading the route is not enough, save the actual interaction and its expected result with <code>localhostage save-flow</code>.</li>
+          </ol>
+          <dl class="after-commands">
+            <dt>The same from a terminal</dt>
+            <dd><code>localhostage check --local http://localhost:5173 --live https://your-app.onrender.com --path /search</code></dd>
+            <dt>A saved interaction in CI</dt>
+            <dd><code>localhostage check --ci --config localhostage.yaml</code></dd>
+          </dl>
+          <p class="after-note">You can run this on demand after a deploy today. The hosted workflow is started by hand. Running it automatically needs a successful-deploy trigger and a baseline the runner can reach.</p>
+        </div>
+      </details>
+      <a class="form-demo go" href="/demos">Try a demo</a>
+    </div>
   </div>
   {{ artwork() }}
 </div>
 
 <div class="ledger">
   <section aria-labelledby="recent">
-    <h2 id="recent">Recent runs</h2>
-    {% if recent %}
-    {{ run_list(recent) }}
-    {% if total_runs and total_runs > recent|length %}<p class="panel-foot"><a href="/history">All {{ total_runs }} runs</a></p>{% endif %}
-    {% else %}
-    <p class="empty">None yet. To see what a finding looks like first, run a <a href="/demos">built-in demo</a>.</p>
-    {% endif %}
+    <div class="ledger-head"><h2 id="recent">Recent runs</h2>{% if total_runs and total_runs > recent|length %} <a class="go" href="/history">All {{ total_runs }} runs</a>{% endif %}</div>
+    {% if recent %}{{ run_list(recent, "recent", when="day") }}
+    {% else %}<p class="empty">No runs yet. <a href="/demos">Try a demo</a></p>{% endif %}
   </section>
 
   <section aria-labelledby="saved">
-    <h2 id="saved">Saved flows</h2>
+    <div class="ledger-head"><h2 id="saved">Saved flows</h2></div>
     {% if saved %}
-    <ul class="saved-list">
+    <ul class="rows saved-list">
       {% for f in saved %}
-      <li>
-        <div class="saved-about">
-          <p><span class="mono saved-file">{{ f.file }}</span>{% if not f.error %} <span class="url">{{ f.flow }}</span>{% endif %}</p>
-          {% if f.error %}<p class="form-error-inline">Cannot use it: {{ f.error }}</p>
-          {% else %}<p class="saved-targets"><span class="lane-dot lane-dot-local" aria-hidden="true"></span><span class="url">{{ f.local_url }}</span><br><span class="lane-dot lane-dot-live" aria-hidden="true"></span><span class="url">{{ f.live_url }}</span></p>{% endif %}
+      <li class="row">
+        <div class="row-what">
+          {% if f.error %}<h3 class="row-title">{{ f.file }}</h3> <span class="row-note row-problem">Cannot use it</span>
+          {% else %}<h3 class="row-title">{{ f.name }}</h3>{% if f.route not in ("", "/") %} <span class="row-note url">{{ f.route }}</span>{% endif %}{% endif %}
+          <details class="row-more">
+            <summary>Details<span class="vh"> of {{ f.name or f.file }}</span></summary>
+            {% if f.error %}<p class="form-error-inline">{{ f.error }}</p>
+            {% else %}
+            <dl>
+              <dt>File</dt><dd class="url">{{ f.file }}</dd>
+              <dt>Local</dt><dd class="url">{{ f.local_url }}</dd>
+              <dt>Live</dt><dd class="url">{{ f.live_url }}</dd>
+              <dt><label for="timeout-{{ f.index }}">Timeout (s)</label></dt>
+              <dd><input id="timeout-{{ f.index }}" form="flow-{{ f.index }}" name="timeout" type="number" min="1" max="300" step="any" value="30"></dd>
+            </dl>
+            {% endif %}
+          </details>
         </div>
         {% if not f.error %}
-        <form method="post" action="/flows/run" class="inline-form">
-          <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="index" value="{{ f.index }}">
-          <label for="timeout-{{ f.index }}">Timeout (s)</label>
-          <input id="timeout-{{ f.index }}" name="timeout" type="number" min="1" max="300" step="any" value="30">
-          <button type="submit">Run {{ f.file }}</button>
+        <form class="row-act" id="flow-{{ f.index }}" method="post" action="/flows/run">
+          <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="index" value="{{ f.index }}"><input type="hidden" name="file" value="{{ f.file }}">
+          <button type="submit">Run<span class="vh"> {{ f.name }}</span></button>
         </form>
         {% endif %}
       </li>
       {% endfor %}
     </ul>
     {% else %}
-    <p class="empty">For a flow with typing, clicking and a check at the end, run <code>localhostage save-flow</code> in the folder below, then reload.</p>
-    <p class="empty"><span class="url">{{ flows_dir }}</span></p>
+    <p class="empty">No saved flows yet. Make one with <code>localhostage save-flow</code> in <span class="url">{{ flows_dir }}</span></p>
     {% endif %}
   </section>
 </div>

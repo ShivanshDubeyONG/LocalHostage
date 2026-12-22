@@ -1,12 +1,14 @@
-{# A list of runs, newest first. Each row says what was checked, what happened and when; all of it opens the run. #}
-{% macro run_list(rows) -%}
-<ol class="run-list">
+{# Runs, newest first; all of a row opens the run. Two layouts: "recent" is compact (title and context, verdict, short
+   time), "full" adds what happened and lines up under the Check, Result and When headings. #}
+{% macro run_list(rows, layout="full", when="clock") -%}
+<ol class="rows runs-{{ layout }}">
   {% for r in rows %}
-  <li class="run-row">
-    <p class="run-what"><a href="/runs/{{ r.name }}/overview">{{ r.checked }}</a>
-      {% if r.live_host %}<span class="run-where">on <span class="url">{{ r.live_host }}</span></span>{% endif %}</p>
-    <p class="run-result"><span class="verdict verdict-{{ r.verdict }}">{{ r.verdict }}</span> <span class="run-outcome">{{ r.result }}</span></p>
-    <p class="run-when">{{ r.minute }} <span class="run-id mono">{{ r.name }}</span></p>
+  <li class="row row-opens">
+    <div class="row-what"><a class="row-title" href="/runs/{{ r.name }}/overview">{{ r.title }}</a>
+      {% if r.context %}<p class="row-note">{{ r.context }}</p>{% endif %}</div>
+    <p class="row-verdict"><span class="verdict verdict-{{ r.verdict }}">{{ r.verdict }}</span></p>
+    {% if layout == "full" %}<p class="row-result">{{ r.result }}</p>{% endif %}
+    <p class="row-when">{% if when == "day" %}{{ r.short_day }}, {% endif %}{{ r.clock }}</p>
   </li>
   {% endfor %}
 </ol>

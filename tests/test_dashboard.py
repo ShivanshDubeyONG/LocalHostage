@@ -57,7 +57,7 @@ def test_binds_to_loopback_only(dash: Dash) -> None:
 def test_home_has_the_new_check_form_and_no_scripts(dash: Dash) -> None:
     page = dash.get("/")
     assert page.status_code == 200
-    for text in ('name="local"', 'name="live"', 'name="path"', "Run comparison", "Saved flows", 'href="/demos"'):
+    for text in ('name="local"', 'name="live"', 'name="path"', "Run comparison", "Saved flows", "After deploying", 'href="/demos"'):
         assert text in page.text
     assert '<a href="/" aria-current="page">New check</a>' in page.text
     assert "<script" not in page.text
@@ -148,21 +148,25 @@ def test_history_separates_project_and_demo_runs(dash: Dash, tmp_path: Path) -> 
     gallery = dash.get("/demos").text
     assert 'href="/runs/20260101-100000/overview"' in page and "20260102-100000" not in page
     assert 'href="/demos#demo-runs"' in page
-    assert "Demo: wrong_host" in gallery and 'href="/runs/20260102-100000/overview"' in gallery and "20260101-100000" not in gallery
+    assert ">Wrong API host</a>" in gallery and 'href="/runs/20260102-100000/overview"' in gallery and "20260101-100000" not in gallery
     assert "20260101-100000" in dash.get("/").text and "20260102-100000" not in dash.get("/").text
 
 
 def test_an_empty_history_offers_one_action(dash: Dash) -> None:
     main = dash.get("/history").text.split("<main")[1].split("</main>")[0]
     assert re.findall(r'href="([^"]+)"', main) == ["/"] and "No runs yet" in main
+    home = dash.get("/").text
+    assert "No runs yet" in home and "No saved flows yet" in home and "localhostage save-flow" in home
 
 
 def test_saved_flows_are_listed_and_broken_ones_explained(dash: Dash, tmp_path: Path) -> None:
     (tmp_path / "localhostage.yaml").write_text("local_url: http://localhost:5173\nlive_url: https://a.example\nflow: f.yaml\n", encoding="utf-8")
     (tmp_path / "localhostage.bad.yaml").write_text("local_url: nope\n", encoding="utf-8")
+    (tmp_path / "f.yaml").write_text("name: hotel-search\nsteps:\n  - goto: /search\n", encoding="utf-8")
     page = dash.get("/").text
-    assert "Run localhostage.yaml" in page
+    assert ">Hotel search</h3>" in page and ">Run<span" in page
     assert "localhostage.bad.yaml" in page and "Cannot use it" in page
+    assert page.count(">Run<span") == 1, "a config that cannot be used has no Run button"
 
 
 def test_parse_timeout() -> None:

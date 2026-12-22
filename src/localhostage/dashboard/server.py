@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hmac
 import secrets
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -17,8 +18,10 @@ from localhostage.dashboard import pages
 from localhostage.dashboard.jobs import DONE, FAILED, RUNNING, JobBusy, JobRunner, demo_work, quick_check_work, retest_work, saved_flow_work
 from localhostage.dashboard.progress import Progress, phase_rows
 from localhostage.dashboard.run_view import TABS, run_context
+from localhostage.dashboard.saved_flows import find_saved_flows, pick_saved_flow
 from localhostage.dashboard.summary import SUMMARY_PATH, summary_download
 from localhostage.demo import valid_name
+from localhostage.demo_catalog import demo_title
 from localhostage.export_cmd import ExportError
 from localhostage.quick_check import DEFAULT_PATH, check_path
 from localhostage.runs import RUN_NAME, RunsError, list_run_dirs, load_report
@@ -139,9 +142,10 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return self._home()
         if parts == ["history"]:
             project, demo = pages.split_runs(self.server.out_dir)
-            return self._page("history", project=project, demo_runs=demo)
+            return self._page("history", days=pages.by_day(project), demo_runs=demo)
         if parts == ["demos"]:
-            return self._page("demos", demos=pages.demo_choices(), demo_runs=pages.split_runs(self.server.out_dir)[1])
+            _, demo = pages.split_runs(self.server.out_dir)
+            return self._page("demos", demos=pages.demo_choices(), demo_runs=pages.short_days(demo, date.today()))
         if len(parts) == 2 and parts[0] == "jobs":
             return self._job(parts[1])
         if len(parts) >= 2 and parts[0] == "runs":
@@ -151,8 +155,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
     def _home(self, status: int = 200, error: str = "", values: dict[str, str] | None = None) -> None:
         project, _ = pages.split_runs(self.server.out_dir)
         self._page("home", status, error=error, values=values or {"path": DEFAULT_PATH, "timeout": f"{DEFAULT_TIMEOUT_S:g}"},
-                   latest=project[0] if project else None, recent=project[:5], total_runs=len(project),
-                   saved=pages.find_saved_flows(self.server.flows_dir), flows_dir=str(self.server.flows_dir))
+                   recent=pages.short_days(project[:5], date.today()), total_runs=len(project),
+                   saved=find_saved_flows(self.server.flows_dir), flows_dir=str(self.server.flows_dir))
 
     def _job(self, job_id: str) -> None:
         job = self.server.jobs.jobs.get(job_id)
@@ -212,12 +216,13 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 name = form.get("name", "")
                 if not valid_name(name):
                     return self._error(400, f"Unknown demo app {name!r}.")
-                return self._started(f"demo {name}", demo_work(str(self.server.out_dir), name))
+                progress = Progress()
+                return self._started(f"Demo: {demo_title(name)}", demo_work(str(self.server.out_dir), name, progress), None, progress)
             if len(parts) == 3 and parts[0] == "runs" and parts[2] == "retest":
                 run_dir = self.server.run_dir(parts[1])
                 if run_dir is None:
                     return self._error(404, "No such run to retest.")
-                return self._started(f"retest of {run_dir.name}", retest_work(str(self.server.out_dir), run_dir))
+                return self._started(f"Retest of {run_dir.name}", retest_work(str(self.server.out_dir), run_dir))
         except JobBusy as e:
             return self._error(409, str(e))
         self._error(404, "There is no action at this address.")
@@ -239,17 +244,16 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self._started(f"Quick Check {path}", work, details, progress)
 
     def _start_saved(self, form: dict[str, str]) -> None:
-        saved = pages.find_saved_flows(self.server.flows_dir)
+        chosen = pick_saved_flow(self.server.flows_dir, form.get("index", ""), form.get("file", ""))
+        if chosen is None:
+            return self._home(400, "That saved flow is no longer in the list. Reload the page.")
         try:
-            chosen = saved[int(form.get("index", ""))]
             if chosen.error:
                 raise ConfigError(f"{chosen.file}: {chosen.error}")
             timeout = parse_timeout(form.get("timeout", ""))
             progress = Progress()
             work = saved_flow_work(str(self.server.out_dir), self.server.flows_dir / chosen.file, timeout, progress)
-        except (ValueError, IndexError):
-            return self._home(400, "That saved flow is no longer in the list. Reload the page.")
         except ConfigError as e:
             return self._home(400, str(e))
-        details = {"local": chosen.local_url, "live": chosen.live_url, "flow": chosen.flow, "timeout": f"{timeout:g}"}
-        self._started(f"saved flow {chosen.file}", work, details, progress)
+        details = {"local": chosen.local_url, "live": chosen.live_url, "flow": chosen.name, "timeout": f"{timeout:g}"}
+        self._started(f"Saved flow: {chosen.name}", work, details, progress)

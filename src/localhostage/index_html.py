@@ -11,7 +11,7 @@ from localhostage import __version__
 from localhostage.models import Severity
 from localhostage.report_html import HTML_FILE, PACKAGE_DIR, page_css
 from localhostage.report_view import nice_time
-from localhostage.run_label import checked, host, result, when
+from localhostage.run_label import describe, kind, result, when
 from localhostage.runs import RunsError, list_run_dirs, load_report
 
 INDEX_FILE = "index.html"
@@ -27,6 +27,8 @@ def _row(run_dir: Path) -> dict[str, Any]:
     counts = Counter(f.get("severity") for f in report["findings"] if isinstance(f, dict))
     config = report.get("config") if isinstance(report.get("config"), dict) else {}
     demo = report.get("demo") if isinstance(report.get("demo"), dict) else {}
+    day, clock = when(report.get("created", "?"))
+    title, context = describe(report)
     row.update(
         readable=True,
         created=str(report.get("created", "?")).replace("T", " "),
@@ -37,9 +39,11 @@ def _row(run_dir: Path) -> dict[str, Any]:
         serious=counts["high"] + counts["medium"],
         live=str(config.get("live_url", "")),
         demo=str(demo.get("broken", "")),
-        checked=checked(report),
-        minute=when(report.get("created", "?")),
-        live_host=host(config.get("live_url")),
+        title=title,
+        context=context,
+        kind=kind(report),
+        day=day,
+        clock=clock,
         result=result(report),
     )
     return row

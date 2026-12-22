@@ -4,13 +4,18 @@
 {% block title %}History{% endblock %}
 {% block main %}
 <h1>History</h1>
-{% if project %}
-{{ run_list(project) }}
-{% if demo_runs %}<p class="panel-foot">Runs on the built-in demo apps are listed in the <a href="/demos#demo-runs">Demo gallery</a>.</p>{% endif %}
+{# every row says its own check, result and time, so the headings are only for the eye #}
+{% if days %}<div class="run-heads" aria-hidden="true"><p><span>Check</span><span>Result</span><span>When</span></p></div>{% endif %}
+{% for day, rows in days %}
+<section class="day" aria-labelledby="day-{{ loop.index }}">
+  <h2 id="day-{{ loop.index }}">{{ day }}</h2>
+  {{ run_list(rows) }}
+</section>
 {% else %}
 <div class="empty-state">
   <p>No runs yet.</p>
   <a class="action action-main" href="/">Run your first comparison</a>
 </div>
-{% endif %}
+{% endfor %}
+{% if days and demo_runs %}<p class="after-rows">Demo runs are in the <a href="/demos#demo-runs">Demo gallery</a>.</p>{% endif %}
 {% endblock %}

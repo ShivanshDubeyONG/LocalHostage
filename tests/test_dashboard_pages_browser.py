@@ -244,11 +244,11 @@ def test_retest_categories_are_unchanged(env: dict) -> None:
 def test_history_lists_runs_with_verdict_words_and_the_demo_gallery_keeps_its_actions(env: dict) -> None:
     page = open_page(env, "/history")
     try:
-        rows = page.locator(".run-row")
-        verdicts = {r.lower() for r in page.locator(".run-row .verdict").all_inner_texts()}
+        rows = page.locator(".runs-full .row")
+        verdicts = {r.lower() for r in page.locator(".runs-full .verdict").all_inner_texts()}
         assert {"fail", "pass", "incomplete"} <= verdicts
         assert rows.count() == len(list_run_dirs(env["out"]))
-        row = page.locator(".run-row", has=page.locator(f"a[href='/runs/{env['names']['fail']}/overview']"))
+        row = page.locator(".runs-full .row", has=page.locator(f"a[href='/runs/{env['names']['fail']}/overview']"))
         assert "/search" in row.inner_text() and "JavaScript error" in row.inner_text()  # what was checked, what happened
         box = row.bounding_box()
         row.hover()

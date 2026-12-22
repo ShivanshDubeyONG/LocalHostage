@@ -23,11 +23,12 @@ html:has(.dash) { overflow-y: scroll; }  /* short and long tabs keep the same wi
 /* top bar */
 .dash .masthead { padding-top: var(--s2); padding-bottom: var(--s2); border-bottom: 0; }
 .dash-nav ul { display: flex; flex-wrap: wrap; gap: var(--s1); margin: 0 calc(-1 * var(--s3)) 0 0; padding: 0; list-style: none; }
-.dash-nav li { position: relative; }
+.dash-nav li { position: relative; isolation: isolate; }
 .dash-nav a { transition: background-color var(--t-fast), color var(--t-fast); border-radius: var(--radius); display: inline-flex; align-items: center; min-height: var(--target); padding: 0 var(--s3); color: var(--ink-2); text-decoration: none; }
 .dash-nav a:hover { background: var(--lift); color: var(--action); }
 .dash-nav a[aria-current="page"] { color: var(--ink); font-weight: 600; }
-.nav-mark { position: absolute; left: var(--s3); right: var(--s3); bottom: 0.4rem; height: 2px; background: var(--action); view-transition-name: nav-mark; }
+.dash-nav a[aria-current="page"]:hover { background: none; }
+.nav-mark { position: absolute; inset: 0.3rem 0; z-index: -1; border-radius: var(--radius); background: var(--paper-3); view-transition-name: nav-mark; }
 .busy { max-width: var(--page); margin: 0 auto; padding: var(--s2) var(--gutter); }
 .busy-dot { display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: var(--s2); border-radius: 50%; background: var(--action); animation: breathe 1.6s ease-in-out infinite alternate; }
 @keyframes breathe { to { opacity: 0.35; } }
@@ -55,62 +56,79 @@ html:has(.dash) { overflow-y: scroll; }  /* short and long tabs keep the same wi
 .dash button.primary:hover { background: var(--action-up); }
 .form-error { max-width: var(--measure); padding: var(--s3) var(--s4); border: 1px solid var(--signal); border-radius: var(--radius); background: var(--paper-2); }
 .form-error-inline { color: var(--signal); font-size: var(--fs-0); }
-.inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-top: var(--s2); }
-.inline-form label { color: var(--ink-2); font-size: var(--fs-0); }
-.inline-form input { width: 5rem; }
 
 .verdict::first-letter { text-transform: uppercase; }
 .ok { color: var(--ink); font-weight: 600; }
 .bad { color: var(--signal); font-weight: 600; }
 
-/* run lists */
-.run-list, .saved-list { margin: 0; padding: 0; list-style: none; }
-.run-list { container-type: inline-size; }
-.run-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 9rem; align-items: center; gap: var(--s1) var(--s5); margin: 0 calc(-1 * var(--s3)); padding: var(--s3); border-bottom: 1px solid var(--rule); transition: background-color var(--t-fast), box-shadow var(--t-fast); }
-.run-what a { color: var(--ink); font-size: var(--fs-2); font-weight: 600; text-decoration-color: transparent; overflow-wrap: anywhere; transition: text-decoration-color var(--t-fast); }
-.run-what a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }  /* the whole row opens the run */
-.run-where, .run-when { color: var(--ink-2); font-size: var(--fs-0); }
-.run-where { display: block; }
-.run-result { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: center; gap: var(--s1) var(--s4); }
-.run-result .verdict { justify-self: start; }
-.run-id { display: block; color: var(--muted); }
-.run-row:has(a:focus-visible) { background: var(--lift); }
-.run-what a:focus-visible { outline: none; }
-.run-what a:focus-visible::after { outline: 2px solid var(--action); outline-offset: -2px; }
-/* narrow lists (New check, phones): what and when on the first line, the outcome under it */
-@container (max-width: 46rem) {
-  .run-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .run-result { grid-row: 2; grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
-  .run-when { align-self: start; padding-top: 0.2rem; text-align: right; }
-}
+/* Rows. All lists share the type, the hairlines and the way they answer the pointer; each list has its own columns.
+   A row that opens something is one link with a chevron at its end. In the others only the button acts. */
+.rows { container-type: inline-size; margin: 0 calc(-1 * var(--s3)); padding: 0; list-style: none; border-top: 1px solid var(--rule-strong); }
+.row { --go: 0rem; position: relative; display: grid; align-items: baseline; gap: 0 var(--s4); padding: var(--s3) calc(var(--s3) + var(--go)) var(--s3) var(--s3); border-bottom: 1px solid var(--rule); transition: background-color var(--t-fast); }
+.dash .row-title { margin: 0; color: var(--ink); font: 600 var(--fs-2)/1.4 var(--sans); letter-spacing: 0; text-decoration: none; overflow-wrap: anywhere; }
+.row-note, .row-when { color: var(--ink-2); font-size: var(--fs-0); overflow-wrap: anywhere; }
+.row-when { text-align: right; font-variant-numeric: tabular-nums; }
+.row-problem { color: var(--signal); }
+
+.row-opens { --go: 1.35rem; }
+.row-opens a::after { content: ""; position: absolute; inset: 0; }  /* the link is as large as its row */
+.row-opens::after, .go::after { content: ""; flex: none; width: 0.42rem; height: 0.42rem; border: solid var(--ink-3); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); transition: border-color var(--t-fast); }
+.row-opens::after { position: absolute; right: var(--s3); top: calc(var(--s3) + 0.55rem); }
+.go { display: inline-flex; align-items: center; gap: var(--s2); font-size: var(--fs-1); text-decoration: none; }
+.row-opens a:focus-visible { outline: none; }
+.row-opens a:focus-visible::after { outline: 2px solid var(--action); outline-offset: -2px; }
+.row-opens:has(a:focus-visible), .row:has(.row-act button:focus-visible) { background: var(--lift); }
 @media (hover: hover) {
-  .run-row:hover { background: var(--lift); box-shadow: inset 0 0 0 1px var(--rule-strong); }
-  .run-row:hover .run-what a { text-decoration-color: currentColor; }
+  .row-opens:hover, .row:has(.row-act button:hover) { background: var(--lift); }
+  :is(.row-opens, .go):hover::after { border-color: var(--action); }
 }
+
+/* recent runs: title and context, then verdict and time. History: Check, Result (verdict and what happened), When. */
+.runs-recent .row { grid-template-columns: minmax(0, 1fr) 6.75rem 5.75rem; }
+.runs-full .row, .run-heads p { grid-template-columns: 34cqi 6.75rem minmax(0, 1fr) 6rem; }
+.run-heads { container-type: inline-size; margin: 0 calc(-1 * var(--s3)); }
+.run-heads p { display: grid; gap: 0 var(--s4); padding: var(--s3) calc(var(--s3) + 1.35rem) 0 var(--s3); color: var(--ink-2); font: 600 var(--fs-0)/1.4 var(--sans); }
+.run-heads :nth-child(2) { grid-column: 2 / 4; }
+.run-heads :nth-child(3) { text-align: right; }
+.demo-list .row { grid-template-columns: 34cqi minmax(0, 1fr) auto; align-items: center; padding-top: var(--s2); padding-bottom: var(--s2); }
+.demo-list .row-note { display: block; }
+.saved-list .row { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.saved-list :is(h3, .row-note) { display: inline; margin-right: var(--s2); }
+
+/* narrow: title and verdict stay on the first line, the rest goes under them */
+@container (max-width: 46rem) {
+  .run-heads p { display: none; }
+  .runs-full .row { grid-template-columns: minmax(0, 1fr) auto; }
+  .runs-full .row-verdict { justify-self: end; }
+  .runs-full .row-result { grid-area: 2 / 1; font-size: var(--fs-0); }
+  .runs-full .row-when { grid-area: 2 / 2; }
+  .demo-list .row { grid-template-columns: minmax(0, 1fr) auto; }
+  .demo-list .row-act { grid-area: 1 / 2 / 3 / 3; }
+}
+@container (max-width: 30rem) {
+  .runs-recent .row { grid-template-columns: minmax(0, 1fr) auto; }
+  .runs-recent .row-what { display: contents; }
+  .runs-recent .row-note { grid-area: 2 / 1; }
+  .runs-recent .row-verdict { grid-area: 1 / 2; justify-self: end; }
+  .runs-recent .row-when { grid-area: 2 / 2; }
+}
+.row-more > summary { width: fit-content; min-height: 1.6rem; gap: var(--s2); padding-right: var(--s2); margin-left: -0.2rem; color: var(--ink-2); font-size: var(--fs-0); }
+.row-more[open] { padding-bottom: var(--s2); }
+.row-more dl { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s1) var(--s3); padding: var(--s1) 0; font-size: var(--fs-0); }
+.row-more dt { color: var(--ink-2); }
+.row-more dd { margin: 0; }
+.row-more input { width: 5.5rem; font-size: var(--fs-1); }
+.day h2 { margin: var(--s4) 0 var(--s2); font-size: var(--fs-1); }
+.day + .day h2 { margin-top: var(--s6); }
+.after-rows { margin-top: var(--s4); }
 .empty-state { display: grid; justify-items: start; gap: var(--s4); padding: var(--s5) 0; font-size: var(--fs-2); }
 .action-main { background: var(--action); color: var(--paper-up); }
 .action-main:hover { background: var(--action-up); }
-.panel-foot { margin-top: var(--s3); }
-.saved-list li { padding: var(--s3) 0; border-bottom: 1px solid var(--rule); }
-.saved-file { font-weight: 600; }
-.saved-targets { font-size: var(--fs-0); }
+.demo-list { margin-top: var(--s4); }
 
-/* demo gallery: a list of known bugs, one per line */
-.demo-list { margin: var(--s5) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule-strong); }
-.demo-list li { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1.2fr) minmax(0, 1fr) 15.5rem; align-items: center; gap: var(--s2) var(--s5); padding: var(--s3) 0; border-bottom: 1px solid var(--rule); }
-.demo-list h2 { margin: 0; font: 600 var(--fs-1)/1.4 var(--mono); letter-spacing: 0; }
-.demo-expect { color: var(--ink-2); font-size: var(--fs-0); }
-.demo-list button { width: 100%; }
-
-@media (max-width: 64rem) {
-  .demo-list li { grid-template-columns: minmax(0, 1fr) minmax(0, 15.5rem); }
-  .demo-list h2, .demo-list p { grid-column: 1; }
-  .demo-list form { grid-column: 2; grid-row: 1 / span 3; }
-}
 @media (max-width: 45rem) {
   .dash .masthead { flex-wrap: wrap; gap: 0 var(--s4); }
   .dash-nav ul { margin-left: calc(-1 * var(--s3)); }
   .dash h2 { margin-top: var(--s6); }
-  .demo-list li { grid-template-columns: minmax(0, 1fr); padding: var(--s4) 0; }
-  .demo-list form { grid-column: 1; grid-row: auto; }
+  .dash .day h2 { margin-top: var(--s5); }
 }
