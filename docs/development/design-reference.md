@@ -9,25 +9,45 @@ This section wins where it disagrees with the Phase 10 notes below, which are ke
   on clay for a fail, ochre with a dashed edge for blocked or incomplete. Each stamp also has its own small shape.
 - Local is always solid, live is always hollow: line, step marker and legend. On a run's page two lines run side by side
   and live turns away only where a finding's evidence says so.
-- The name is composed: LOCAL with HOSTAGE stepped in under it, the heading in the space the step leaves. Nothing lies
-  behind the letters or crosses them, and they keep one colour. It is decoration, hidden from the accessibility tree, and
-  has no caption.
-- There are two layouts for runs. Recent runs is compact: name and one line of context, then verdict and short time. History
-  has the columns Check, Result and When, the same on every day. On a phone the name and the verdict share the first line.
-  A bare "/" or "Example" is replaced as the row's name by the route or live site from the same report, and the context line
-  says what ran; the run itself is not renamed.
-- The verdict is always the same boxed label, in rows and on the run's page, and stays as it is on hover and focus. No row has
-  a drawing or an icon beside it. Ids, file names and full URLs are on the run's page or under Details.
+- Type has three jobs. Display is a condensed bold system face for the wordmark, page headings and History's days:
+  Bahnschrift on Windows, then DIN Condensed, Avenir Next Condensed, Roboto Condensed, Liberation Sans Narrow, Arial Narrow.
+  Interface is the system sans for everything one reads or presses. Evidence is mono, for URLs, ids and code. Bahnschrift needs
+  `font-stretch: 75%`, and the `font:` shorthand resets it, so display text is set in one rule in base.css.
+- Sizes, row height, panel padding, rules and surfaces are tokens in base.css.
+- Depth has three steps, all in the page's own sage and forest: the page with a fine grain, sheets a little lighter with a soft
+  shadow (lists, the strongest finding), and the comparison form as a raised tray. The grain is only on the page background,
+  never on anything that moves, and nothing that moves has a blur: both cost frames on a freshly opened browser.
+- The stage on New check is the name as a comparison: LOCAL with HOSTAGE stepped in under it, drawn twice. On the left it is
+  local, solid olive on paper; on the right live, pale hatched outlines on green up to the edge of the window. At rest the edge
+  runs down the stem of the T. One live letter has come loose from its dashed outline, in clay: that is what the tool looks for.
+  The stage is decoration, hidden from the accessibility tree. The live side is a window that lies over the local one; `--at` in
+  workbench.css says how far it is pushed to the right, and it carries a light copy of the heading for when it covers it.
+- The stage does not react to the pointer or to the form. That was tried and felt sticky. On the page of a run in progress it
+  goes to the side that is running, once per phase, and no letter is loose, because there is no result yet.
+- The comparison form is one raised tray: four cells and the button, the URLs widest. Below 78rem it has two rows, URLs first.
+  On a phone the form comes before the name. The waiting page uses the same panel, so the fields stay where they were.
+- Every list of runs has the same columns, on New check and in History: what was checked with the live host under it, verdict,
+  what happened, when, Use targets. The day or the name of the list stands in the margin, so the columns of both pages match.
+  On a phone the name and the verdict share the first line. The route or the name of the flow is always the title, "/" is written
+  "/ (front page)", and a flow nobody named is "Example flow" or "Unnamed flow". Seconds only appear where two rows would
+  read the same.
+- A window that is wide but not high (up to 46rem) gets a lower drawing of the same name, so the whole form is on the first screen.
+- An example in an empty field is sans and starts with "e.g."; a value is mono. A message about a field stands in its cell.
+- In a list the verdict is a plain word with a small coloured mark (`.outcome`), a different shape for each verdict. The boxed
+  stamp (`.verdict`) is only at the top of a run and its report, where the result is explained. The strongest finding is the one
+  panel there with a clay border.
 - A row that opens something is one link with a chevron at its end. Rows, navigation and tabs answer the pointer with a quiet
-  surface, never an underline, and do not move; the current page and tab keep that surface. Focus outlines the whole row.
-  Links inside a sentence are underlined.
-- Headlines are a light system sans, labels are sentence case, mono is for URLs, ids and code. No side stripes, no cards
-  around every block, no uppercase labels.
+  surface and a press with a darker one, never an underline, and do not move; the current page and tab keep that surface.
+  A second link in such a row (Use targets) is small and underlined and has its own focus ring.
+  Focus outlines the whole row, from edge to edge of its sheet. Links inside a sentence are underlined.
+- Labels are sentence case. No side stripes, no uppercase labels. A list is one sheet; its rows are not cards.
 - The mark is a startled little terminal (`_brand.html.j2`). Its eyes follow the verdict in a run's header.
-- Motion happens once and stops: LOCAL rises out of its baseline, HOSTAGE follows 0.3 seconds later, and both slide the last
-  bit into place from opposite sides while text and form stay where they are. The page of a run in progress reloads, so there
-  the name just stands. The surface under the current tab slides over. No bounce, no scripts, and everything is in place at
-  once under `prefers-reduced-motion: reduce`. Only a run in progress loops.
+- Motion happens once and stops, 2.6 seconds in all: the letters rise out of their baselines, LOCAL first; the live side slides
+  over the whole name; the loose letter slips; the live side goes back to its place. The letters and the live side move by
+  transform only. The form stands still and works from the first frame. The entrance waits for the first painted frames, because an animation clock
+  starts before a freshly opened browser has drawn anything (see the comment in workbench.css). It does not play after a form
+  error or when the form was filled from an earlier run. No bounce, no scripts. Under `prefers-reduced-motion: reduce` everything is in place at once. Only the progress bar
+  of a running check loops.
 
 ## Phase 10 notes
 
