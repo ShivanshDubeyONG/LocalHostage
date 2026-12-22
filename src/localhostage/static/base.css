@@ -11,7 +11,7 @@ Colour roles (each colour means one thing; change the tokens, not the rules)
           --paper-low                     where the dashboard background gradient ends
   ink     --ink, --ink-2, --ink-3         text, rules, lanes, requests that matched
   action  --action, --action-up           something you can act on: links, focus, open disclosures
-  olive   --olive                         brand only: display lettering. It never means "passed"
+  olive   --olive                         brand only: the drawn name. It never means "passed"
   verified --verified, --verified-fill    a verified positive result, and nothing else: forest ink on pale sage
   signal  --signal, --signal-tint         live diverged: high/medium findings, fail verdict, flagged requests,
           --signal-fill                   still-present and new retest items. Rust ink on clay; -fill is for small solid marks
@@ -141,7 +141,7 @@ img { max-width: 100%; height: auto; display: block; }
   border-bottom: 1px solid var(--rule);
 }
 .brand { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--target); color: var(--ink); text-decoration: none; }
-a.brand:hover .brand-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+a.brand:hover .brand-name { color: var(--action); }
 .brand-name { font: 600 var(--fs-2)/1 var(--sans); letter-spacing: 0.01em; }
 .mark { flex: none; width: 2rem; height: 2rem; overflow: visible; }
 .mark-body { fill: var(--action); stroke: var(--action); stroke-width: 3; stroke-linejoin: round; }

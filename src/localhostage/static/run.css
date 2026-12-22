@@ -15,11 +15,12 @@
 /* tabs are links; the marker is its own element so it can slide between pages */
 .tabs { margin-top: var(--s5); border-bottom: 1px solid var(--rule-strong); }
 .tabs ul { display: flex; margin: 0 calc(-1 * var(--s2)); padding: 0; list-style: none; }
-.tabs a { transition: background-color var(--t-fast), color var(--t-fast); border-radius: var(--radius) var(--radius) 0 0; position: relative; display: flex; align-items: center; gap: var(--s2); min-height: 3rem; padding: 0 var(--s2); margin-right: var(--s4); color: var(--ink-2); text-decoration: none; font-weight: 600; }
+.tabs a { transition: background-color var(--t-fast), color var(--t-fast); border-radius: var(--radius); position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--s2); min-height: 3rem; padding: 0 var(--s2); margin-right: var(--s4); color: var(--ink-2); text-decoration: none; font-weight: 600; }
 .tabs a:hover { background: var(--lift); color: var(--action); }
 .tabs a:focus-visible { outline-offset: -2px; }
 .tabs a[aria-current="page"] { color: var(--ink); }
-.tab-mark { position: absolute; left: var(--s2); right: var(--s2); bottom: -2px; height: 3px; background: var(--action); view-transition-name: tab-mark; }
+.tab-mark { position: absolute; inset: 0.3rem 0; z-index: -1; border-radius: var(--radius); background: var(--paper-3); view-transition-name: tab-mark; }
+.tabs a[aria-current="page"]:hover { background: none; }
 .tab-count { min-width: 1.4rem; padding: 0 0.35rem; border: 1.5px solid; border-radius: 1rem; background: var(--signal-tint); color: var(--signal); font: 600 var(--fs-0)/1.5 var(--sans); text-align: center; }
 
 /* what may leave this machine, and what may not */
@@ -172,7 +173,6 @@ p.lane-evidence { margin-top: var(--s2); }
   .run-head .mark-mood { grid-area: 1 / 2; width: 2.75rem; height: 2.75rem; }
   .run-head .verdict-line { grid-area: 1 / 1; }
   .tabs ul { justify-content: space-between; margin: 0; }
-  .tab-mark { left: 0; right: 0; }
   .tabs a { gap: var(--s1); margin-right: 0; padding: 0; font-size: var(--fs-0); text-align: center; }
   .run-actions, .lanes-2 { grid-template-columns: minmax(0, 1fr); }
   .lane-table td { width: auto; }

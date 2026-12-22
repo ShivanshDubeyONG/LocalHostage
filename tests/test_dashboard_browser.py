@@ -1,6 +1,8 @@
 """The dashboard in Chromium: run a real comparison from the form, follow a finding, retest, keyboard and narrow screens."""
 from __future__ import annotations
 
+import json
+import shutil
 import socket
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +16,7 @@ from localhostage.dashboard.server import DashboardServer
 
 pytestmark = pytest.mark.browser
 
+REPO = Path(__file__).resolve().parent.parent
 PAGE = b"<html><body><h1>Search</h1></body></html>"
 
 
@@ -111,7 +114,7 @@ def test_unreachable_local_shows_blocked_not_pass(env: dict) -> None:
     assert "Comparison blocked" in page.inner_text("h1")
     assert "Could not open the local URL" in page.inner_text(".run-problems")
     page.goto(f"{env['dash']}/history")
-    assert "blocked" in page.inner_text(".run-list").lower() and "pass" not in page.inner_text(".run-list").lower()
+    assert "blocked" in page.inner_text(".runs-full").lower() and "pass" not in page.inner_text(".runs-full").lower()
 
 
 def test_keyboard_order_reaches_the_form_and_submits_with_enter(env: dict) -> None:
@@ -157,20 +160,25 @@ def test_new_check_form_and_button_are_above_the_fold(env: dict) -> None:
 
 
 def test_incomplete_saved_flow_is_marked_not_a_pass(env: dict, tmp_path: Path) -> None:
+    shutil.copy(REPO / "localhostage.example.yaml", tmp_path)  # sorts first, and must not be offered or run
     # labelled fixture: a saved flow whose selector exists on neither side, so the flow itself is wrong
     (tmp_path / "broken.flow.yaml").write_text(
         "name: fixture flow with a wrong selector\nsteps:\n  - goto: /search\n  - wait_for: '#no-such-element'\n", encoding="utf-8")
-    (tmp_path / "localhostage.yaml").write_text(
+    (tmp_path / "localhostage.wrong.yaml").write_text(
         f"local_url: {env['local']}\nlive_url: {env['local']}\nflow: broken.flow.yaml\n", encoding="utf-8")
     page: Page = env["page"]
     page.goto(f"{env['dash']}/")
+    assert page.locator(".saved-list .row").count() == 1
+    page.click(".row-more summary")
     page.fill("#timeout-0", "2")
-    page.click("button:has-text('Run localhostage.yaml')")
+    page.click("button:has-text('Run Fixture flow with a wrong selector')")
     page.wait_for_url("**/overview", timeout=60_000)
     assert page.inner_text(".verdict-line .verdict").lower() == "incomplete"
     assert "Not a pass" in page.inner_text(".not-pass") and "part of the flow was not compared" in page.inner_text("h1")
     assert "run-state-incomplete" in page.get_attribute(".run-head", "class")
     assert page.locator(".lane-side-live.lane-failed a").count() == 1
+    config = json.loads((tmp_path / "runs" / page.url.split("/")[-2] / "report.json").read_text(encoding="utf-8"))["config"]
+    assert (config["live_url"], Path(config["flow"]).name) == (env["local"], "broken.flow.yaml"), "Run used the config of its own row"
 
 
 def test_tabs_by_keyboard_deep_links_and_the_summary_download(env: dict) -> None:
@@ -183,7 +191,7 @@ def test_tabs_by_keyboard_deep_links_and_the_summary_download(env: dict) -> None
     page.wait_for_url("**/requests")
     assert page.get_attribute("nav.tabs a[aria-current='page']", "href").endswith("/requests")
     assert page.locator("nav.tabs .tab-mark").count() == 1  # the active tab is marked by more than its text colour
-    assert page.locator("nav.tabs a[aria-current='page'] .tab-mark").bounding_box()["height"] >= 3
+    assert page.locator("nav.tabs a[aria-current='page'] .tab-mark").bounding_box()["height"] >= 20
     row = page.get_attribute("table.req-table tbody tr", "id")
     page.goto(f"{overview.replace('overview', 'requests')}#{row}")
     assert page.evaluate("document.querySelector(':target').id") == row
