@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 from localhostage.check_cmd import run_config, run_pipeline
 from localhostage.config import Config
 from localhostage.demo_apps.harness import running_app
+from localhostage.pair import OnPhase, no_phase
 
 APPS_DIR = Path(__file__).parent / "demo_apps"
 FLOW = APPS_DIR / "demo.flow.yaml"
@@ -47,12 +48,12 @@ def unknown_name_message(broken: str) -> str:
     return f"unknown demo app {broken!r}. Valid names: {names}."
 
 
-def rerun_demo(broken: str, out_dir: str) -> tuple[list[Any], dict[str, Any], Path]:
+def rerun_demo(broken: str, out_dir: str, on_phase: OnPhase = no_phase) -> tuple[list[Any], dict[str, Any], Path]:
     """Start the demo servers again and run the pipeline once; used by retest."""
     live_app = "good" if broken == NONE else broken
     with running_app("good") as local, running_app(live_app) as live:
         cfg = demo_config(live_app, local.frontend, live.frontend, live.api)
-        return run_pipeline(cfg, out_dir, demo=broken)
+        return run_pipeline(cfg, out_dir, demo=broken, on_phase=on_phase)
 
 
 def run_demo(broken: str, out_dir: str) -> int:
