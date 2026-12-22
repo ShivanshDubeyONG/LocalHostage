@@ -10,7 +10,7 @@ from localhostage.demo_catalog import demo_title
 from localhostage.report_html import sorted_findings
 
 DEMO_FLOW = ["demo_apps", "demo.flow.yaml"]  # where the built-in flow lives in the package
-BARE = {"/", "Example", "Flow"}  # the front page, and the names a flow has when nobody named it
+UNNAMED = {"Example", "Flow"}  # what a flow is called when nobody named it
 
 
 def _path_parts(report: dict[str, Any]) -> list[str]:
@@ -50,24 +50,24 @@ def checked(report: dict[str, Any]) -> str:
 
 
 def describe(report: dict[str, Any]) -> tuple[str, str]:
-    """(title, one line of context) for a list of runs. The title is what was checked, on the site the context names.
-    When that says nothing by itself, the route or the live site leads and the context says what ran on it."""
+    """(title, one line of context) for a list of runs: what was checked, and under it the live host and the kind of run."""
     what, of = checked(report), kind(report)
     if of == "demo":
-        return what, ""
+        return what, "Built-in demo" if what != "Built-in demo" else "Which one was not recorded"
     site = host(report["config"].get("live_url"))
-    if what not in BARE:
-        ran = "Quick Check" if of == "route" else "Flow"
-        return what, f"{ran} on {site}" if site else ran
     if of == "route":
-        return (site, "Quick Check of /") if site else (what, "Quick Check")
+        return "/ (front page)" if what == "/" else what, _joined(site, "Quick Check")
+    if what not in UNNAMED:
+        return what, _joined(site, "Flow")
     ran = "Example flow" if what == "Example" else "Unnamed flow"
     scope = report.get("scope")
     routes = scope.get("routes") if isinstance(scope, dict) else None
     page = str(routes[0]) if isinstance(routes, list) and routes else ""
-    if page not in ("", "/"):
-        return page, f"{ran} on {site}" if site else ran
-    return (site, ran) if site else (what, "")
+    return (page, _joined(site, ran)) if page not in ("", "/") else (ran, site)
+
+
+def _joined(*parts: str) -> str:
+    return " · ".join(p for p in parts if p)
 
 
 def when(created: Any) -> tuple[str, str]:
@@ -87,10 +87,37 @@ def host(url: Any) -> str:
         return str(url)
 
 
+# What Chromium says when a page does not open, in words. Each was triggered on loopback to see the real message.
+OPEN_ERRORS = [
+    (r"Timeout \d+ms exceeded", "timed out"),
+    (r"ERR_CONNECTION_REFUSED", "connection refused"),
+    (r"ERR_NAME_NOT_RESOLVED", "host not found"),
+    (r"ERR_CONNECTION_RESET", "connection reset"),
+    (r"ERR_EMPTY_RESPONSE", "empty response"),
+    (r"ERR_INVALID_HTTP_RESPONSE", "not an HTTP server"),
+    (r"ERR_SSL_PROTOCOL_ERROR", "no HTTPS on this port"),
+    (r"ERR_CERT_\w+", "certificate not trusted"),
+    (r"ERR_TOO_MANY_REDIRECTS", "too many redirects"),
+    (r"ERR_UNSAFE_PORT", "port blocked by the browser"),
+]
+
+
+def blocked_reason(report: dict[str, Any]) -> str:
+    """'Live · timed out', from the problems a blocked run recorded. Empty when they do not say which side it was."""
+    problems = report.get("problems")
+    reasons = []
+    for problem in problems if isinstance(problems, list) else []:
+        found = re.match(r"Could not open the (local|live) URL (.*)", str(problem), re.S)
+        if found:
+            why = next((words for pattern, words in OPEN_ERRORS if re.search(pattern, found[2])), "could not be opened")
+            reasons.append(f"{found[1].capitalize()} · {why}")
+    return ", ".join(reasons)
+
+
 def result(report: dict[str, Any]) -> str:
     """The outcome beside the verdict word: why there is none, or the strongest finding."""
     if report.get("verdict") == "blocked":
-        return "One side could not be opened"
+        return blocked_reason(report) or "One side could not be opened"
     if report.get("verdict") == "incomplete":
         return "Part of the flow was not compared"
     findings = sorted_findings([f for f in report["findings"] if isinstance(f, dict)])
