@@ -1,22 +1,27 @@
 /* The pages of one run: Overview, Requests, Steps & Console, Retest. Inlined after dashboard.css. */
 
 /* run header */
-.run-head { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); column-gap: var(--s5); margin-top: var(--s5); }
+.run-head { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: var(--s5); margin-top: clamp(1.5rem, 1rem + 1.6vw, 2.5rem); }
 .run-head > * { grid-column: 2; }
-.run-head .mark-mood { grid-area: 1 / 1 / span 3; width: 4.5rem; height: 4.5rem; }
+.run-head .mark-mood { grid-area: 1 / 1 / span 3; width: 5.5rem; height: 5.5rem; margin-top: -0.25rem; }
 .run-state-blocked .mark-body, .run-state-incomplete .mark-body { fill: var(--hold); stroke: var(--hold); }
 .verdict-line { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); align-items: center; }
 .not-pass { color: var(--hold); font-weight: 600; }
 .run-meta { color: var(--muted); font-size: var(--fs-0); }
-.run-head h1 { margin: var(--s2) 0; }
+.run-head h1 { margin: var(--s4) 0 var(--s3); font-size: var(--fs-4); max-width: 34ch; }
+.run-targets { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); margin: var(--s3) 0 0; font-size: var(--fs-1); }
+.run-targets div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2); min-width: 0; }
+.run-targets dt { font-weight: 600; }
+.run-targets dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .scope { font-size: var(--fs-1); color: var(--ink-2); }
 .scope-skipped { padding-left: 1.2em; overflow-wrap: anywhere; }
 
 /* tabs are links; the marker is its own element so it can slide between pages */
-.tabs { margin-top: var(--s5); border-bottom: 1px solid var(--rule-strong); }
-.tabs ul { display: flex; margin: 0 calc(-1 * var(--s2)); padding: 0; list-style: none; }
-.tabs a { transition: background-color var(--t-fast), color var(--t-fast); border-radius: var(--radius); position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--s2); min-height: 3rem; padding: 0 var(--s2); margin-right: var(--s4); color: var(--ink-2); text-decoration: none; font-weight: 600; }
+.tabs { margin-top: var(--s6); border-bottom: var(--line-top); }
+.tabs ul { display: flex; margin: 0 calc(-1 * var(--s3)); padding: 0; list-style: none; }
+.tabs a { transition: background-color var(--t-fast), color var(--t-fast); border-radius: var(--radius); position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--s2); min-height: 3.25rem; padding: 0 var(--s3); margin-right: var(--s2); color: var(--ink-2); text-decoration: none; font-weight: 600; font-size: 1rem; }
 .tabs a:hover { background: var(--lift); color: var(--action); }
+.tabs a:active { background: var(--press); }
 .tabs a:focus-visible { outline-offset: -2px; }
 .tabs a[aria-current="page"] { color: var(--ink); }
 .tab-mark { position: absolute; inset: 0.3rem 0; z-index: -1; border-radius: var(--radius); background: var(--paper-3); view-transition-name: tab-mark; }
@@ -27,20 +32,23 @@
 .run-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3) var(--s7); padding: var(--s4) 0 0; }
 .action-row { display: flex; align-items: center; gap: var(--s1) var(--s3); }
 .action-row .hint { flex: 1; min-width: 0; max-width: 58ch; line-height: 1.35; }
-.run-actions .action { flex: none; min-height: 2.5rem; }
+.run-actions .action { flex: none; }
 .private-tag { flex: none; padding: 0 var(--s2); border: 1px dashed var(--ink-2); border-radius: var(--radius); font-size: var(--fs-0); font-weight: 600; color: var(--ink-2); }
 
-.run-problems { margin-top: var(--s5); padding: var(--s3) var(--s4); background: var(--hold-fill); border: 1px dashed var(--hold); border-radius: var(--radius); }
+.run-problems { margin-top: var(--s5); padding: var(--pad-panel); background: var(--hold-fill); border: 1px dashed var(--hold); border-radius: var(--radius); }
 .run-problems-title { font-weight: 600; color: var(--hold); }
 .run-problems ul { padding-left: 1.2em; overflow-wrap: anywhere; }
 
 /* overview */
-.overview { display: grid; grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); gap: 0 clamp(2.5rem, 6vw, 6rem); }
+.overview { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: 0 clamp(2.5rem, 5vw, 5rem); }
 .overview h2 { margin-top: var(--s6); }
 .after { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s7); }
 .after > :only-child { grid-column: 1 / -1; }
-.finding-title { margin-bottom: var(--s3); color: var(--ink); font: 400 var(--fs-3)/1.25 var(--display); letter-spacing: -0.01em; }
-.strongest-id { margin-bottom: var(--s2); }
+/* the one panel on the page: what went wrong, in the colour of a failure */
+.strongest { margin-top: var(--s6); padding: var(--pad-panel); border: 2px solid var(--signal-fill); border-radius: var(--radius-sheet); background: var(--paper-up); box-shadow: var(--on-page); }
+.overview .strongest h2 { margin: 0 0 var(--s2); color: var(--signal); font-size: 1rem; letter-spacing: 0; }
+.finding-title { margin-bottom: var(--s3); color: var(--ink); font: 650 var(--fs-3)/1.25 var(--sans); letter-spacing: -0.015em; text-wrap: balance; }
+.strongest-id { margin-bottom: var(--s3); }
 .strongest p, .finding p, .next { max-width: var(--measure); }
 .next { font-size: var(--fs-2); }
 .checks, .evidence-list, .console, .diff-list, .failed-steps ul, .error-list { padding-left: 1.2em; }
@@ -151,7 +159,7 @@ p.lane-evidence { margin-top: var(--s2); }
 .diff-not-verified { border-style: dashed; border-color: var(--hold); color: var(--hold); background: var(--hold-fill); }
 .diff-group { padding-top: var(--s2); }
 .retest-run p { max-width: var(--measure); }
-.retest-run form { margin-top: var(--s4); }
+.retest-run form, .retest-other { margin-top: var(--s4); }
 
 /* browser errors (shared macro) */
 .error-intro, .error-note { color: var(--muted); font-size: var(--fs-0); }
@@ -170,10 +178,10 @@ p.lane-evidence { margin-top: var(--s2); }
 @media (max-width: 45rem) {
   .run-head { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s3); }
   .run-head > * { grid-column: 1 / -1; }
-  .run-head .mark-mood { grid-area: 1 / 2; width: 2.75rem; height: 2.75rem; }
+  .run-head .mark-mood { grid-area: 1 / 2; width: 3.25rem; height: 3.25rem; }
   .run-head .verdict-line { grid-area: 1 / 1; }
-  .tabs ul { justify-content: space-between; margin: 0; }
-  .tabs a { gap: var(--s1); margin-right: 0; padding: 0; font-size: var(--fs-0); text-align: center; }
+  .tabs ul { justify-content: space-between; margin: 0 -0.35rem; }
+  .tabs a { gap: var(--s1); margin-right: 0; padding: 0 0.35rem; font-size: var(--fs-0); text-align: center; }
   .run-actions, .lanes-2 { grid-template-columns: minmax(0, 1fr); }
   .lane-table td { width: auto; }
   /* each request is a block: local, live, then why it is here */

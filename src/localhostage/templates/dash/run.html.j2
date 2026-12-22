@@ -7,11 +7,14 @@
 {% set held = report.verdict in ("blocked", "incomplete") %}
 <header class="run-head run-state-{{ report.verdict }}">
   {{ mark("mark mark-mood", {"pass": "calm", "blocked": "blocked", "incomplete": "incomplete"}.get(report.verdict, "startled")) }}
-  <p class="verdict-line"><span class="verdict verdict-{{ report.verdict }}">{{ report.verdict }}</span>
+  <p class="verdict-line"><span class="verdict verdict-{{ report.verdict }}">{{ report.verdict|capitalize }}</span>
     {% if held %}<span class="not-pass">Not a pass</span>{% endif %}
-    <span class="run-meta">Run <span class="mono">{{ run_name }}</span> · {{ created }}{% if demo %} · demo app <span class="mono">{{ demo }}</span>{% endif %}{% if report.quick_check %} · Quick Check of <span class="mono">{{ report.quick_check.path }}</span>{% endif %}</span></p>
+    <span class="run-meta">Run <span class="mono">{{ run_name }}</span> · {{ created }}{% if demo %} · Demo: {{ demo }}{% endif %}{% if report.quick_check %} · Quick Check of <span class="mono">{{ report.quick_check.path }}</span>{% endif %}</span></p>
   <h1>{{ headline }}</h1>
   {{ scope_block(scope) }}
+  <dl class="run-targets">
+    {% for side, url in targets if url %}<div><dt><span class="lane-dot lane-dot-{{ side }}" aria-hidden="true"></span>{{ side|capitalize }}</dt><dd class="url">{{ url }}</dd></div>{% endfor %}
+  </dl>
 </header>
 
 <nav class="tabs" aria-label="Run sections">

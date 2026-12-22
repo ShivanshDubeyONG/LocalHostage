@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from localhostage.config import ConfigError
 from localhostage.dashboard import pages
+from localhostage.dashboard.check_form import DEFAULT_TIMEOUT_S, FormError, parse_timeout, read_check, refill
 from localhostage.dashboard.jobs import DONE, FAILED, RUNNING, JobBusy, JobRunner, demo_work, quick_check_work, retest_work, saved_flow_work
 from localhostage.dashboard.progress import Progress, phase_rows
 from localhostage.dashboard.run_view import TABS, run_context
@@ -23,17 +24,17 @@ from localhostage.dashboard.summary import SUMMARY_PATH, summary_download
 from localhostage.demo import valid_name
 from localhostage.demo_catalog import demo_title
 from localhostage.export_cmd import ExportError
-from localhostage.quick_check import DEFAULT_PATH, check_path
+from localhostage.quick_check import DEFAULT_PATH
 from localhostage.runs import RUN_NAME, RunsError, list_run_dirs, load_report
 
 HOST = "127.0.0.1"
 MAX_FORM_BYTES = 8 * 1024
 DRAIN_BYTES = 64 * 1024  # bodies up to this size are read and refused politely; larger ones get the connection closed
-MIN_TIMEOUT_S, MAX_TIMEOUT_S, DEFAULT_TIMEOUT_S = 1.0, 300.0, 30.0
 FILE_TYPES = {".png": "image/png", ".html": "text/html; charset=utf-8"}
 CSP = ("default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; "
        "frame-ancestors 'none'; base-uri 'none'")
 TAB_NAMES = [t for t, _ in TABS]
+REFRESH_S = 2  # how often the page of a running job loads itself again
 
 
 class DashboardServer(ThreadingHTTPServer):
@@ -55,16 +56,6 @@ class DashboardServer(ThreadingHTTPServer):
             return next((d for d in list_run_dirs(self.out_dir) if d.name == name), None)
         except RunsError:
             return None
-
-
-def parse_timeout(text: str) -> float:
-    try:
-        value = float(text or DEFAULT_TIMEOUT_S)
-    except ValueError:
-        raise ConfigError(f"Timeout must be a number of seconds, got {text!r}.") from None
-    if not MIN_TIMEOUT_S <= value <= MAX_TIMEOUT_S:
-        raise ConfigError(f"Timeout must be between {MIN_TIMEOUT_S:g} and {MAX_TIMEOUT_S:g} seconds.")
-    return value
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
@@ -139,7 +130,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path)
         parts = [p for p in path.split("/") if p]
         if path == "/":
-            return self._home()
+            wanted = parse_qs(urlsplit(self.path).query).get("from")
+            return self._home_from(wanted[0]) if wanted else self._home()
         if parts == ["history"]:
             project, demo = pages.split_runs(self.server.out_dir)
             return self._page("history", days=pages.by_day(project), demo_runs=demo)
@@ -152,11 +144,20 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return self._run(parts[1], parts[2:])
         self._error(404, "There is no page at this address.")
 
-    def _home(self, status: int = 200, error: str = "", values: dict[str, str] | None = None) -> None:
+    def _home(self, status: int = 200, error: str = "", values: dict[str, str] | None = None,
+              wrong: dict[str, str] | None = None, source: str = "") -> None:
         project, _ = pages.split_runs(self.server.out_dir)
-        self._page("home", status, error=error, values=values or {"path": DEFAULT_PATH, "timeout": f"{DEFAULT_TIMEOUT_S:g}"},
+        self._page("home", status, error=error, wrong=wrong or {}, source=source, values=values or {"path": DEFAULT_PATH, "timeout": f"{DEFAULT_TIMEOUT_S:g}"},
                    recent=pages.short_days(project[:5], date.today()), total_runs=len(project),
-                   saved=find_saved_flows(self.server.flows_dir), flows_dir=str(self.server.flows_dir))
+                   saved=find_saved_flows(self.server.flows_dir), flows_dir=self.server.flows_dir.resolve())
+
+    def _home_from(self, name: str) -> None:
+        """New check with the targets of an earlier Quick Check filled in. The address carries only the run id."""
+        run_dir = self.server.run_dir(name)
+        values = refill(run_dir) if run_dir else None
+        if values is None:
+            return self._error(404, f"Run {name!r} is not a Quick Check whose targets can be used again.")
+        self._home(values=values, source=name)
 
     def _job(self, job_id: str) -> None:
         job = self.server.jobs.jobs.get(job_id)
@@ -165,7 +166,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if job.state == DONE:
             return self._redirect(f"/runs/{job.run_name}/overview")
         phases = phase_rows(job.progress, job.state == FAILED) if job.progress else []
-        self._page("job", job=job, phases=phases, refresh=job.state == RUNNING)
+        self._page("job", job=job, phases=phases, refresh=job.state == RUNNING, refresh_s=REFRESH_S)
 
     def _run(self, name: str, rest: list[str]) -> None:
         run_dir = self.server.run_dir(name)
@@ -234,14 +235,15 @@ class DashboardHandler(BaseHTTPRequestHandler):
     def _start_quick(self, form: dict[str, str]) -> None:
         values = {k: form.get(k, "") for k in ("local", "live", "path", "timeout")}
         try:
-            path = check_path(values["path"] or DEFAULT_PATH)
-            timeout = parse_timeout(values["timeout"])
+            check = read_check(values)
             progress = Progress()
-            work = quick_check_work(str(self.server.out_dir), values["local"], values["live"], path, timeout, progress)
+            work = quick_check_work(str(self.server.out_dir), check.local, check.live, check.path, check.timeout, progress)
+        except FormError as e:
+            return self._home(400, values=values, wrong=e.fields)
         except ConfigError as e:
             return self._home(400, str(e), values)
-        details = {"local": values["local"], "live": values["live"], "path": path, "timeout": f"{timeout:g}"}
-        self._started(f"Quick Check {path}", work, details, progress)
+        details = {"local": check.local, "live": check.live, "path": check.path, "timeout": f"{check.timeout:g}"}
+        self._started(f"Quick Check {check.path}", work, details, progress)
 
     def _start_saved(self, form: dict[str, str]) -> None:
         chosen = pick_saved_flow(self.server.flows_dir, form.get("index", ""), form.get("file", ""))

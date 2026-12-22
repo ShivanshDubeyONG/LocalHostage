@@ -83,9 +83,9 @@ def test_json_posts_are_refused(dash: Dash) -> None:
 
 
 def test_bad_quick_check_input_re_renders_the_form_with_the_error(dash: Dash) -> None:
-    r = dash.post("/check", {"local": "localhost:5173", "live": "https://a.example", "path": "/s", "timeout": "30"})
+    r = dash.post("/check", {"local": "myserver:5173", "live": "https://a.example", "path": "/s", "timeout": "30"})
     assert r.status_code == 400
-    assert "--local must be a full URL" in r.text and 'value="localhost:5173"' in r.text
+    assert "Add http:// or https://" in r.text and 'value="myserver:5173"' in r.text and "--local must" not in r.text
     r = dash.post("/check", {"local": "http://localhost:1", "live": "https://a.example", "path": "//evil", "timeout": "30"})
     assert r.status_code == 400 and "single /" in r.text
     r = dash.post("/check", {"local": "http://localhost:1", "live": "https://a.example", "path": "/", "timeout": "9999"})
@@ -152,11 +152,11 @@ def test_history_separates_project_and_demo_runs(dash: Dash, tmp_path: Path) -> 
     assert "20260101-100000" in dash.get("/").text and "20260102-100000" not in dash.get("/").text
 
 
-def test_an_empty_history_offers_one_action(dash: Dash) -> None:
+def test_an_empty_history_offers_one_action(dash: Dash, tmp_path: Path) -> None:
     main = dash.get("/history").text.split("<main")[1].split("</main>")[0]
     assert re.findall(r'href="([^"]+)"', main) == ["/"] and "No runs yet" in main
     home = dash.get("/").text
-    assert "No runs yet" in home and "No saved flows yet" in home and "localhostage save-flow" in home
+    assert "No runs yet" in home and f"None in {tmp_path.name} yet" in home and str(tmp_path) not in home and "localhostage save-flow" in home
 
 
 def test_saved_flows_are_listed_and_broken_ones_explained(dash: Dash, tmp_path: Path) -> None:

@@ -1,7 +1,9 @@
-{# The name, drawn as vector letters: LOCAL with HOSTAGE stepped in under it. On New check each word rises out of its
-   own baseline and slides into place, LOCAL first; workbench.css has the motion. The page of a run in progress shows
-   the same drawing standing still. Decoration only: it is hidden from the accessibility tree.
-   There is one drawing for wide screens and one for narrow ones; CSS shows one of them. #}
+{# The name as a comparison: the same letters twice, solid on the local side and hollow on the live side. The live side is
+   a window of its own that lies over the local one; workbench.css says where it stands and has the motion. It carries a
+   light copy of the heading, for the moment it passes over the dark one. With slip=True one live letter has come loose
+   from its outline, which is what the tool looks for. The page of a run in progress knows no result yet, so there every
+   letter is in place. Decoration only: it is hidden from the accessibility tree.
+   There is one drawing for wide windows, one for wide windows that are not high, and one for phones; CSS shows one of them. #}
 
 {% set glyphs = {
   "L": (120, "M0 0H62V242H120V300H0Z"),
@@ -17,24 +19,42 @@
 {# gaps after a letter are even except where a slanted or open side leaves a hole #}
 {% set gaps = {"CA": 1, "AL": 7, "TA": -20, "AG": 3, "LH": 20} %}
 
-{% macro letters(text) -%}
+{% macro letters(text, slip=False) -%}
 {%- set pen = namespace(x=0) -%}
-{%- for ch in text %}<path transform="translate({{ pen.x }})" fill-rule="evenodd" d="{{ glyphs[ch][1] }}"/>
+{%- for ch in text %}<g transform="translate({{ pen.x }})" style="--n:{{ loop.index0 }}">
+  {%- if slip and ch == "A" %}<path class="art-gap" fill-rule="evenodd" d="{{ glyphs[ch][1] }}"/><path class="art-shade" fill-rule="evenodd" d="{{ glyphs[ch][1] }}"/><path class="art-loose" fill-rule="evenodd" d="{{ glyphs[ch][1] }}"/>
+  {%- else %}<path fill-rule="evenodd" d="{{ glyphs[ch][1] }}"/>{% endif %}</g>
 {%- set pen.x = pen.x + glyphs[ch][0] + gaps.get(text[loop.index0:loop.index0 + 2], 10) -%}
 {%- endfor -%}
 {%- endmacro %}
 
-{% macro artwork() -%}
+{% set drawings = [
+  ("wide", 1184, 456, [("LOCAL", 0, 0, 0.7), ("HOSTAGE", 377, 226, 0.7667)]),
+  ("short", 1184, 302, [("LOCAL", 0, 0, 0.62), ("HOSTAGE", 489, 104, 0.66)]),
+  ("tall", 1090, 610, [("LOCAL", 0, 0, 1), ("HOSTAGE", 90, 322, 0.95)])] %}
+
+{% macro artwork(heading, slip=False) -%}
 <div class="artwork" aria-hidden="true">
-  {% for size, w, h, words in [
-    ("wide", 1184, 456, [("LOCAL", 0, 0, 0.7), ("HOSTAGE", 377, 226, 0.7667)]),
-    ("tall", 1090, 610, [("LOCAL", 0, 0, 1), ("HOSTAGE", 90, 322, 0.95)])] %}
-  <svg class="art-{{ size }}" viewBox="0 0 {{ w }} {{ h }}" focusable="false">
+  {% for size, w, h, words in drawings %}
+  <svg class="art-{{ size }} art-local" viewBox="0 0 {{ w }} {{ h }}" focusable="false">
     {# letters are 300 high; the slot is a little larger so a resting letter is never cut #}
     <clipPath id="slot-{{ size }}"><path d="M-20 -4H1300V304H-20Z"/></clipPath>
-    {% for text, x, y, scale in words %}<g class="art-word art-word-{{ loop.index }}"><g clip-path="url(#slot-{{ size }})" transform="translate({{ x }} {{ y }}) scale({{ scale }})"><g class="art-type">{{ letters(text) }}</g></g></g>
+    <linearGradient id="solid-{{ size }}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop class="solid-top"/><stop class="solid-foot" offset="1"/></linearGradient>
+    {% for text, x, y, scale in words %}<g class="art-word art-word-{{ loop.index }}"><g clip-path="url(#slot-{{ size }})" transform="translate({{ x }} {{ y }}) scale({{ scale }})" fill="url(#solid-{{ size }})">{{ letters(text) }}</g></g>
     {% endfor %}
   </svg>
   {% endfor %}
+  <div class="art-window"><div class="art-ground"><div class="art-scene">
+    {% for size, w, h, words in drawings %}
+    <svg class="art-{{ size }} art-live" viewBox="0 0 {{ w }} {{ h }}" focusable="false">
+      <pattern id="hatch-{{ size }}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="hatch" d="M0 0V9"/></pattern>
+      <linearGradient id="loose-{{ size }}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop class="loose-top"/><stop class="loose-foot" offset="1"/></linearGradient>
+      {% for text, x, y, scale in words %}<g transform="translate({{ x }} {{ y }}) scale({{ scale }})" fill="url(#hatch-{{ size }})" style="--loose:url(#loose-{{ size }})">{{ letters(text, slip and loop.last) }}</g>
+      {% endfor %}
+    </svg>
+    {% endfor %}
+    <p class="art-heading">{{ heading }}</p>
+  </div></div></div>
+  <div class="art-divider"><span class="art-side art-side-local"><i class="lane-dot lane-dot-local"></i>Local</span><span class="art-side art-side-live"><i class="lane-dot lane-dot-live"></i>Live</span></div>
 </div>
 {%- endmacro %}

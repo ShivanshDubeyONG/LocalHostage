@@ -31,7 +31,7 @@
   <h2 id="h-first-{{ l.name }}">Local and live, step by step{% if lanes|length > 1 %} <span class="hint">variant {{ l.name }}</span>{% endif %}</h2>
   {% if not compared %}<p class="lane-note">Not compared, so no step is marked as a difference.</p>{% endif %}
   <div class="lane-head">
-    {% for side in ["local", "live"] %}<p class="lane-head-{{ side }}"><span class="lane-dot lane-dot-{{ side }}" aria-hidden="true"></span>{{ side|capitalize }} <span class="url">{{ l.opened[side] or "run.json is missing" }}</span></p>{% endfor %}
+    {% for side in ["local", "live"] %}<p class="lane-head-{{ side }}"><span class="lane-dot lane-dot-{{ side }}" aria-hidden="true"></span>{{ side|capitalize }}{% if not l.opened[side] %} <span class="url">run.json is missing</span>{% endif %}</p>{% endfor %}
   </div>
   <ol class="lane-rows" aria-label="Steps in order, local beside live">
     {% for r in l.rows %}

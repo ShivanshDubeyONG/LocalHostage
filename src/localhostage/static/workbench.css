@@ -1,65 +1,137 @@
 /* New check and the page that waits for its result. One composition for both: LOCAL over
-   HOSTAGE, the heading in the space the step leaves, then the form as a single strip.
+   HOSTAGE, the heading in the space the step leaves, then the form as one framed panel.
    Tokens are in base.css. */
 
-.page-new { overflow-x: clip; --settle: cubic-bezier(0.22, 1, 0.3, 1); --cell: 4.25rem; }
+.page-new { overflow-x: clip; --settle: cubic-bezier(0.3, 0.1, 0.12, 1); --cell: 4.5rem; --tray: 7px; }
+.page-new main { container-type: inline-size; }
 
 .poster { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); padding: var(--s4) 0 var(--s7); }
 .artwork, .poster-head { grid-area: 1 / 1; min-width: 0; }
-.poster-form { grid-row: 2; min-width: 0; padding-top: var(--s5); }
-.page-job h1 { padding-bottom: 0.14em; margin-bottom: -0.14em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }  /* the full route is in the strip */
+.poster-form { grid-row: 2; position: relative; z-index: 1; min-width: 0; padding-top: var(--s4); }
 .poster-head { position: relative; align-self: end; width: 29.5%; }  /* HOSTAGE starts at 31.8% */
-.page-new h1 { margin: 0; max-width: none; font-size: clamp(1.75rem, 0.75rem + 1.8vw, 2.4rem); line-height: 1.08; overflow-wrap: anywhere; }
+.page-new :is(h1, .art-heading) { margin: 0; font-size: clamp(2rem, 4vw - 0.6rem, 3rem); overflow-wrap: anywhere; }
+.page-job :is(h1, .art-heading) { padding-bottom: 0.14em; margin-bottom: -0.14em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }  /* the full route is in the panel */
 
-/* the strip: every field is one cell and the whole cell is the input */
-.page-new .check-form, .submitted-fields { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, 0.75fr) 7rem 13rem; }
-.submitted-fields { grid-column: 1 / 5; grid-template-columns: subgrid; }
-.page-new .check-form .field { position: relative; display: block; margin-right: -1px; }
-.field label, .field dt { position: absolute; z-index: 1; top: 0.6rem; left: 0.9rem; pointer-events: none; color: var(--ink-2); font: 600 var(--fs-0)/1.3 var(--sans); }
-.page-new .field input, .submitted dd { width: 100%; height: var(--cell); margin: 0; padding: 1.5rem 0.9rem 0.25rem; border: 1px solid var(--rule-strong); border-radius: 0; background: var(--paper-2); color: var(--ink); font: 400 0.9375rem/1.4 var(--mono); transition: background-color var(--t-fast); }
-.page-new .field-local input, .submitted .field-local dd { border-radius: var(--radius) 0 0 var(--radius); }
-.page-new input::placeholder { color: var(--ink-3); opacity: 1; }
-.page-new .field input:hover { background: var(--paper-up); }
-.page-new .field input:focus-visible { position: relative; outline: 2px solid var(--action); outline-offset: -2px; background: var(--paper-up); }
-.submitted dd { display: flex; align-items: center; background: transparent; overflow: hidden; white-space: nowrap; }
-.check-form .hint { grid-column: 1 / -1; margin-top: var(--s2); }
-.poster-form > .form-error { margin: 0 0 var(--s3); }
-.check-form + .form-error { margin: var(--s4) 0 0; }
+/* The panel is a tray that lies across both sides of the stage. Its cells stand on a darker ground, and the gaps between
+   them are the dividers, so they hold in every arrangement. Every field is one cell and the whole cell is the input. */
+.check-form { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.7fr) minmax(0, 0.8fr) 6.25rem 14.25rem; gap: 1px; border: var(--tray) solid var(--paper-up); border-radius: var(--radius-sheet); background: var(--rule); box-shadow: var(--above-page); }
+.submitted-fields { display: grid; grid-area: 1 / 1 / 2 / 5; grid-template: subgrid / subgrid; }
+.check-form .field { position: relative; min-width: 0; background: var(--paper-2); }
+.field label, .field dt { position: absolute; z-index: 1; top: 0.7rem; left: 1rem; pointer-events: none; color: var(--ink-2); font: 600 var(--fs-0)/1.3 var(--sans); }
+.check-form .field input, .submitted dd { width: 100%; height: var(--cell); margin: 0; padding: 1.7rem 1rem 0.35rem; border: 0; border-radius: 0; background: linear-gradient(rgb(37 43 34 / 0.05), transparent 0.5rem) var(--paper-2); color: var(--ink); font: 400 1.0625rem/1.4 var(--mono); transition: background-color var(--t-fast); }
+.page-new input::placeholder { color: var(--ink-3); opacity: 1; font: 400 0.9375rem/1.4 var(--sans); }  /* an example is sans and says e.g., a value is mono */
+/* a field that needs a change: the message stands under the value, and the focus ring goes around both */
+.field-wrong { box-shadow: inset 0 -2px 0 var(--signal); }
+.field-wrong:focus-within { z-index: 1; outline: 2px solid var(--action); border-radius: var(--radius); }
+.check-form .field.field-wrong input:focus-visible { outline: 0; box-shadow: none; }
+.field-message { padding: 0.1rem 1rem 0.75rem; color: var(--signal); font-size: var(--fs-0); line-height: 1.4; overflow-wrap: anywhere; }
+.check-form .field-wrong input:not(:focus-visible) { background: none; }
+.check-form .field input:hover { background-color: var(--paper-up); }
+.check-form .field input:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--action); outline-offset: 0; border-radius: var(--radius); background: var(--paper-up); box-shadow: 0 0 0 5px rgb(47 67 42 / 0.16); }
+.check-form .field:focus-within label { z-index: 2; }
+.submitted dd { display: flex; align-items: center; overflow: hidden; white-space: nowrap; }
+.run-note { margin-top: calc(var(--below) + var(--s3)); color: var(--ink-2); font-size: var(--fs-1); }
+@media (min-width: 40.01rem) { .run-note + .form-foot { margin-top: 0; } }
+.poster-form > .form-error { margin: 0 0 var(--s4); }
+.check-form + .form-error { margin: calc(var(--below) + var(--s4)) 0 0; }
 
 /* The button is the hit target and never moves; the face inside it gives a little under the finger. */
-.page-new .run-button { display: block; min-height: 0; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
-.run-face { display: flex; align-items: center; justify-content: center; height: var(--cell); padding: 0 var(--s4); border-radius: 0 var(--radius) var(--radius) 0; background: var(--action); color: var(--paper-2); text-decoration: none;
-  font: 600 var(--fs-2)/1.2 var(--sans); view-transition-name: run-face; transition: transform 320ms var(--ease), background-color var(--t-fast); }
-.run-button:hover .run-face, a.run-face:hover { background: var(--action-up); }
-.page-new .run-button:active { transform: none; }
-.run-button:active .run-face { transform: scale(0.985, 0.92); transition-duration: 90ms; }
-.run-stopped, .run-progress { grid-column: 5; }
-/* a demo or a retest has no form fields to show, so the bar takes the whole strip */
+.page-new .run-button { display: grid; align-content: start; justify-content: stretch; min-height: 0; border: 0; border-radius: 0; -webkit-tap-highlight-color: transparent; }
+.page-new :is(.run-button, .run-stopped, .run-progress) { padding: var(--air, 0 0 0 6px); background: var(--paper-up); }  /* the tray shows around the button */
+.run-face { display: flex; align-items: center; justify-content: center; gap: 0.7rem; white-space: nowrap; height: calc(var(--cell) - var(--less, 0px)); padding: 0 var(--s4); border-radius: var(--radius); background: linear-gradient(var(--action-up), var(--action)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(27 36 23 / 0.4); color: var(--paper-up); text-decoration: none;
+  font: 650 1.1875rem/1.2 var(--sans); view-transition-name: run-face; transition: transform 320ms var(--ease), filter var(--t-fast); }
+.run-button:hover .run-face, a.run-face:hover { filter: brightness(1.14); }
+.run-button:active .run-face { transform: scale(0.98, 0.94); filter: brightness(0.85); transition-duration: 90ms; }
+.run-button:focus-visible { position: relative; z-index: 1; border-radius: var(--radius); }
+.run-arrow { flex: none; width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 240ms var(--ease); }
+.run-button:hover .run-arrow { transform: translateX(3px); }
+.run-stopped, .run-progress { grid-column: 5; margin: 0; }
+/* a demo or a retest has no form fields to show, so the bar takes the whole panel */
+.page-new .submitted:not(:has(dl)) { --air: 0; }
 .submitted:not(:has(dl)) > :is(.run-stopped, .run-progress) { grid-column: 1 / -1; }
-.submitted:not(:has(dl)) .run-face { border-radius: var(--radius); }
 
 /* While the run is going there is no percentage to show, so the track only says "still working". */
 .run-progress { position: relative; }
-.run-progress .run-face { justify-content: space-between; gap: var(--s2); font-size: var(--fs-1); }
+.run-progress .run-face { justify-content: space-between; gap: var(--s2); font-size: 1rem; }
 .run-elapsed { font: 400 var(--fs-0)/1 var(--mono); white-space: nowrap; }
-.run-track { position: absolute; left: var(--s4); right: var(--s4); bottom: 0.7rem; height: 2px; overflow: hidden; background: var(--olive); }
+.run-track { position: absolute; left: calc(var(--s4) + 6px); right: var(--s4); border-radius: 2px; bottom: 0.8rem; height: 3px; overflow: hidden; background: var(--olive); }
 .run-track::before { content: ""; position: absolute; inset: 0 70% 0 0; background: var(--paper-2); animation: sweep 1.8s ease-in-out var(--elapsed) infinite alternate; }
 @keyframes sweep { to { transform: translateX(233.4%); } }
 
-/* artwork: the name and nothing else */
+/* The stage: the name as a comparison. The local side is solid on paper. The live side is a green window that lies over it,
+   as wide as the browser window, and --at is how far it is pushed to the right. Its ground is pushed back by the same
+   distance, so only the edge moves and the letters stand still. Both moves are transforms, which the graphics card does. */
+.poster { --rest: calc(50vw + 17.78cqi); --all-local: calc(100vw + 3rem); --at: var(--rest); --below: var(--s5); --under: calc(var(--s4) + var(--cell) + 2 * var(--tray) + var(--below)); }  /* at rest the edge runs down the stem of the T; all local leaves no room for its shadow either */
+.artwork { position: relative; }
 .artwork svg { display: block; width: 100%; height: auto; overflow: visible; }
-.artwork .art-tall { display: none; }
-.art-type { fill: var(--olive); }
-/* The entrance plays once, in two beats: LOCAL rises out of its baseline, HOSTAGE follows, and both slide the last bit
-   into place from opposite sides. The page of a run in progress reloads, so there the name just stands. */
-.art-word { --beat: 0.1s; --from: -40px; }
-.art-word-2 { --beat: 0.4s; --from: 40px; }
-body:not(.page-job) .art-word { animation: slide-in 1.7s var(--beat) var(--settle) backwards; }
-body:not(.page-job) .art-type { animation: rise 1.1s var(--beat) var(--settle) backwards; }
-@keyframes slide-in { from { transform: translateX(var(--from)); } }
+.artwork :is(.art-tall, .art-short) { display: none; }
+.solid-top { stop-color: #728e66; }
+.solid-foot { stop-color: #567150; }
+.art-window, .art-divider { position: absolute; top: calc(-1 * var(--s4)); bottom: calc(-1 * var(--under)); left: calc(50% - 50vw); transform: translateX(var(--at)); }
+.art-window { width: 100vw; overflow: hidden; }
+.art-ground { position: absolute; inset: 0; transform: translateX(calc(-1 * var(--at))); background: radial-gradient(70rem 34rem at 78% 0, #40593a, transparent 75%), linear-gradient(#2f432a, #243520); }
+.art-scene { position: absolute; top: var(--s4); bottom: var(--under); left: 50%; width: 100cqi; margin-left: -50cqi; }
+.art-live { stroke: #dfe5c9; stroke-width: 2px; stroke-linejoin: round; }
+.art-live path { vector-effect: non-scaling-stroke; }
+.art-live .hatch { stroke: rgb(223 229 201 / 0.2); stroke-width: 1px; }
+.art-heading { position: absolute; bottom: 0; left: 0; width: 29.5%; color: var(--paper-up); }
+/* what differs on live: one letter has come loose from its outline, in the colour of a failure */
+.art-live .art-gap { fill: none; stroke: rgb(223 229 201 / 0.55); stroke-width: 1.5px; stroke-dasharray: 5 5; }
+.art-loose { transform: translate(7px, 8px) rotate(6deg); transform-box: fill-box; transform-origin: center; fill: var(--loose); stroke: #dc8a69; stroke-width: 1px; }
+.art-live .art-shade { transform: translate(15px, 17px) rotate(6deg); transform-box: fill-box; transform-origin: center; fill: rgb(18 26 15 / 0.5); stroke: none; }  /* a blurred shadow costs frames on a slow start */
+.loose-top { stop-color: #cd7452; }
+.loose-foot { stop-color: #a94f31; }
+/* the edge itself, the shadow it throws on the local side, and the names of the two sides */
+.art-divider { width: 0; border-left: 1px solid rgb(240 242 228 / 0.55); }
+.art-divider::before { content: ""; position: absolute; inset: 0 1px 0 -3rem; background: linear-gradient(90deg, transparent, rgb(20 28 16 / 0.03) 40%, rgb(20 28 16 / 0.17)); }
+.art-side { position: absolute; top: calc(var(--s4) + var(--s1)); display: flex; align-items: center; padding: 0 0.8rem; font: 600 var(--fs-1)/1.4 var(--sans); white-space: nowrap; }
+.art-side-local { right: 0; color: var(--ink); }
+.art-side-live { left: 0; color: var(--paper-up); }
+.art-side-live .lane-dot { border-color: var(--paper-up); background: none; }
+.poster-one-side .art-divider { visibility: hidden; }
+
+/* The entrance, 2.6 seconds, once: the letters rise, the live side slides over the whole name, one letter slips, the live
+   side goes back to its place. The form is there and still from the first frame.
+
+   An animation clock starts with the first frame a page computes, which can be a second before anything is on the screen:
+   a browser that has just been opened used to skip all of this. So the stage waits for frames instead. It is held for the
+   first ones (--hold, then --ready); a slow first paint only makes the hold longer. While it is held nothing has an
+   animation, and gets it, from its start, on the frame after. Browsers without style() queries play at once. */
+.page-enters { animation: hold 60ms; }
+.page-enters main { animation: ready 150ms; }
+@keyframes hold { from, to { --hold: 1; } }
+@keyframes ready { from, to { --ready: 0; } }
+.page-enters .art-local path { animation: rise 760ms calc(var(--beat, 0ms) + var(--n) * 40ms) var(--settle) backwards; }
+.page-enters .art-word-2 { --beat: 120ms; }
+.page-enters :is(.art-window, .art-divider) { animation: slide 2600ms backwards; }
+.page-enters .art-ground { animation: slide-back 2600ms backwards; }
+.page-enters .art-loose { animation: slip 460ms 1600ms cubic-bezier(0.5, 0, 0.6, 1) backwards; }
+.page-enters .art-shade { animation: appear 460ms 1600ms cubic-bezier(0.5, 0, 0.6, 1) backwards; }
+.page-enters .art-side { animation: appear 400ms 2250ms backwards; }
 @keyframes rise { from { transform: translateY(312px); } }
+@keyframes slide {
+  0%, 27% { transform: translateX(var(--all-local)); animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1); }
+  60%, 74% { transform: translateX(0); animation-timing-function: cubic-bezier(0.7, 0, 0.15, 1); }
+}
+@keyframes slide-back {
+  0%, 27% { transform: translateX(calc(-1 * var(--all-local))); animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1); }
+  60%, 74% { transform: translateX(0); animation-timing-function: cubic-bezier(0.7, 0, 0.15, 1); }
+}
+@keyframes slip { from { transform: none; fill: transparent; stroke: #dfe5c9; stroke-width: 2px; } }
+@keyframes appear { from { opacity: 0; } }
+@container style(--hold: 1) { .page-enters main { --ready: 0; animation: none; } }
+@container style(--ready: 0) {
+  .page-enters .artwork { visibility: hidden; }
+  .page-enters .artwork :is(path, div, span) { animation: none; }
+}
+/* a run in progress: the side that is running has the stage, and it changes once per phase */
+.poster-moves :is(.art-window, .art-divider) { animation: change-side 900ms var(--settle) backwards; }
+.poster-moves .art-ground { animation: change-back 900ms var(--settle) backwards; }
+@keyframes change-side { from { transform: translateX(var(--from)); } }
+@keyframes change-back { from { transform: translateX(calc(-1 * var(--from))); } }
 
 /* phases of a real run */
+.poster:has(.form-error:first-child) { --under: var(--s4); --below: 0rem; }  /* the message stands between the stage and the form */
 .phases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); margin: var(--s5) 0 0; padding: 0; list-style: none; }
 .phase { display: flex; gap: var(--s3); }
 .phase strong { display: block; font-weight: 600; line-height: 1.3; }
@@ -71,7 +143,7 @@ body:not(.page-job) .art-type { animation: rise 1.1s var(--beat) var(--settle) b
 .phase-stopped .phase-mark { border-radius: 0; background: var(--signal-fill); border-color: var(--signal-fill); }
 
 /* under the form: how to use it after a deploy, folded away */
-.form-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; margin-top: var(--s2); font-size: var(--fs-1); }
+.form-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; margin-top: calc(var(--below) + var(--s2)); font-size: var(--fs-1); }
 .after-deploy { grid-area: 1 / 1 / 2 / 3; }
 .after-deploy > summary { width: fit-content; margin-left: -0.35rem; padding-left: 0.2rem; padding-right: var(--s3); border-radius: var(--radius); font-weight: 600; }
 .form-demo { grid-area: 1 / 2; display: inline-flex; align-items: center; min-height: var(--target); }
@@ -83,36 +155,67 @@ body:not(.page-job) .art-type { animation: rise 1.1s var(--beat) var(--settle) b
 .after-commands dd + dt { margin-top: var(--s2); }
 .after-note { max-width: 88ch; color: var(--ink-2); }
 
-/* below the poster */
-.ledger { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--s6) clamp(2rem, 5vw, 5rem); }
-.ledger h2 { margin: 0; }
-.ledger-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s2); }
+/* below the poster. With no saved flow to list, the runs get the whole width and the flows one line under them. */
+/* The lists under the form. Their headings stand in the margin like the days of History, so the columns of both pages match. */
+.ledger { display: grid; gap: var(--s6); }
+.ledger > section { display: grid; grid-template-columns: var(--margin) minmax(0, 1fr); align-items: start; }
+.ledger-head { padding: var(--pad-row) var(--s4) 0 0; }
+.ledger h2 { margin: 0; line-height: 1.25; }
+.dash .ledger-line { max-width: none; padding: var(--s4) var(--pad-sheet); border-radius: var(--radius-sheet); background: var(--sheet); box-shadow: var(--on-page); }
 
-@media (max-width: 75rem) {
-  .page-new .check-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.7fr) 6.5rem 10.5rem; }
-  .run-face { font-size: var(--fs-1); }
+/* A window that is wide but not high gets a lower stage and smaller gaps, so the form and its button are on the first
+   screen: 1280 x 600 is a 13 inch laptop after the browser has taken its share. */
+@media (min-width: 40.01rem) and (max-height: 46rem) {
+  .artwork .art-wide { display: none; }
+  .artwork .art-short { display: block; }
+  .poster { --rest: calc(50vw + 22.26cqi); --below: var(--s4); padding-bottom: var(--s5); }
+  .poster-head, .art-heading { width: 37%; }  /* HOSTAGE starts at 41.3% */
+}
+
+@media (max-width: 78rem) {
+  /* two rows: the URLs share the first, the rest and the button the second */
+  .check-form { grid-template-columns: minmax(0, 1fr) 7rem minmax(0, calc(50% - 7rem)); }
+  .poster { --under: calc(var(--s4) + 2 * var(--cell) + 1px + 2 * var(--tray) + var(--below)); }
+  .check-form { --air: 6px 0 0 6px; --less: 6px; }
+  .field-live { grid-column: 2 / 4; }
+  .submitted-fields { grid-area: 1 / 1 / 3 / 4; }
+  .ledger > section { grid-template-columns: minmax(0, 1fr); }
+  .ledger-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s4); padding: 0 0 var(--s3); }
+  .run-stopped, .run-progress { grid-area: 2 / 3; }
 }
 @media (max-width: 62rem) {
-  .poster-head { grid-row: 2; width: auto; padding-top: var(--s4); }
+  .poster { --under: var(--s4); --below: 0rem; }
+  .page-new .artwork .art-heading { display: none; }  /* here the heading is not on the stage */
+  .poster-head { grid-row: 2; width: auto; padding-top: var(--s6); }
   .poster-form { grid-row: 3; padding-top: var(--s4); }
-}
-@media (max-width: 56rem) {
-  .page-new .check-form { grid-template-columns: minmax(0, 1fr) 7rem; gap: var(--s2); }
-  .submitted-fields { grid-column: 1 / -1; gap: var(--s2); }
-  .field-local, .field-live, .run-button, .run-progress, .run-stopped { grid-column: 1 / -1; }
-  .page-new .check-form .field { margin-right: 0; }
-  .page-new .check-form .field input, .submitted .field dd, .run-face { border-radius: var(--radius); }
-  .phases, .ledger, .after-steps { grid-template-columns: minmax(0, 1fr); }
+  .phases, .after-steps { grid-template-columns: minmax(0, 1fr); }
   .phases { gap: var(--s3); }
 }
 @media (max-width: 40rem) {
-  .page-new { --cell: 3.75rem; }
-  .poster { padding-top: var(--s3); }
-  /* controls first, and room for two lines so nothing moves when the form becomes the waiting page */
+  .page-new { --cell: 4rem; }
+  .poster { padding-top: var(--s4); }
+  .check-form { grid-template-columns: minmax(0, 1fr) 7rem; }
+  .check-form { --air: 6px 0 0; --less: 0px; }
+  .field-local, .field-live, .run-button { grid-column: 1 / -1; }
+  .run-track { left: var(--s4); }
+  .submitted-fields { grid-area: 1 / 1 / 4 / 3; }
+  .run-stopped, .run-progress { grid-area: 4 / 1 / 5 / 3; }
+  .field label, .field dt { top: 0.6rem; }
+  .check-form .field input, .submitted dd { padding-top: 1.5rem; font-size: 1rem; }
+  /* the form first, then the name, then the small print. Room for two lines, so nothing moves on the waiting page */
   .poster-head { grid-row: 1; padding-top: 0; }
   .page-new h1 { min-height: 2lh; }
-  .poster-form { grid-row: 2; }
-  .artwork { grid-row: 3; margin-top: var(--s6); }
+  .page-job h1 { min-height: calc(2lh + 0.14em); }
+  .poster-form { display: contents; }
+  .poster-form > *, .poster-form > .form-error { grid-column: 1; margin: var(--s4) 0 0; }
+  .poster { --rest: calc(50vw + 5.95cqi); }
+  .artwork { grid-area: auto / 1; margin-top: calc(var(--s4) + 2.25rem); }
+  .art-window, .art-divider { top: -2.25rem; }
+  .art-scene { top: 2.25rem; }
+  .art-side { top: 0.5rem; }
+  .art-divider::before { left: -1.75rem; }
+  .form-foot, .phases { order: 1; }
+  .poster-form > .phases { margin-top: var(--s6); }
   .artwork .art-wide { display: none; }
   .artwork .art-tall { display: block; }
 }

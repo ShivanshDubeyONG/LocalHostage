@@ -1,7 +1,8 @@
 """What a running job has really reached. Phases come from the pipeline itself; there is no percentage to report."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+import time
+from dataclasses import dataclass, field
 
 PHASES = (
     ("scan", "Read the live page source"),
@@ -16,9 +17,17 @@ class Progress:
     """Handed to run_pipeline as on_phase. Written by the run thread, read by the page."""
     phase: str = ""
     detail: str = ""
+    before: str = ""  # the phase that ended when this one began
+    since: float = field(default_factory=time.monotonic)
 
     def __call__(self, phase: str, detail: str = "") -> None:
+        if phase != self.phase:
+            self.before, self.since = self.phase, time.monotonic()
         self.phase, self.detail = phase, detail
+
+    @property
+    def age(self) -> float:
+        return time.monotonic() - self.since
 
 
 def phase_rows(progress: Progress, failed: bool = False) -> list[dict[str, str]]:

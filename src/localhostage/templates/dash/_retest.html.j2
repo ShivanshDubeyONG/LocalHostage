@@ -13,9 +13,10 @@
 
 <section class="retest-run" aria-labelledby="h-retest">
   <h2 id="h-retest">Retest this run</h2>
-  <p>Runs the same targets, flow and timeout again{% if demo %} (starts the {{ demo }} demo again){% endif %} and shows which findings are fixed, still present or new, and which could not be confirmed.</p>
+  <p>Runs the same targets, flow and timeout again{% if demo %} (starts the demo again){% endif %} and shows which findings are fixed, still present or new, and which could not be confirmed.</p>
   <form method="post" action="/runs/{{ run_name }}/retest">
     <input type="hidden" name="token" value="{{ token }}">
     <button type="submit" class="primary">Retest {{ run_name }}</button>
   </form>
+  {% if reusable %}<p class="retest-other">To change something first, <a href="/?from={{ run_name }}">use these targets</a> in New check.</p>{% endif %}
 </section>

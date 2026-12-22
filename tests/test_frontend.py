@@ -103,7 +103,7 @@ def test_pages_are_self_contained(tmp_path: Path) -> None:
 def test_report_and_index_carry_the_same_mark_as_the_dashboard(tmp_path: Path) -> None:
     make_run_folder(tmp_path / "20260101-100000")
     report = render_report(cited_report(), tmp_path / "20260101-100000")
-    mark = re.search(r'<svg class="mark".*?</svg>', render_page("home", latest=None, recent=[], saved=[], flows_dir="", values={}, token="t"), re.S)
+    mark = re.search(r'<svg class="mark".*?</svg>', render_page("home", latest=None, recent=[], saved=[], flows_dir=Path("shop"), values={}, wrong={}, token="t"), re.S)
     assert mark and "mark-eyes" in mark.group(0)
     for html in (report, render_index(tmp_path)):
         assert mark.group(0) in html
@@ -142,6 +142,8 @@ def test_palette_meets_wcag_aa() -> None:
     for fg, bg in text_pairs:
         assert contrast(t[fg], t[bg]) >= 4.5, f"--{fg} on --{bg} is {contrast(t[fg], t[bg]):.2f}"
     assert contrast(t["signal-fill"], t["paper"]) >= 3, "flag marks must stand out from the page"
+    for mark in ("mark-pass", "mark-fail", "mark-hold"):
+        assert contrast(t[mark], t["paper-low"]) >= 3, f"--{mark} must be visible beside its word"
     assert contrast(t["rule-strong"], t["paper-low"]) >= 3, "input borders must be visible"
 
 

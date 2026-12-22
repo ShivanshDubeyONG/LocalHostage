@@ -7,11 +7,14 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+from localhostage.dashboard.check_form import recorded_check
 from localhostage.dashboard.run_lanes import lanes_for
 from localhostage.dashboard.run_requests import group_rows, state_label
 from localhostage.export_cmd import ExportError, build_export
 from localhostage.recovery import NOT_VERIFIED
+from localhostage.demo_catalog import demo_title
 from localhostage.report_html import SIDES, load_side, request_rows, sorted_findings, variant_runs
+from localhostage.run_label import blocked_reason
 from localhostage.run_scope import browser_errors
 from localhostage.startup_recovery import RECOVERED, startup_view
 from localhostage.report_view import cited_by, headline, report_scope, nice_time, row_state
@@ -134,6 +137,11 @@ def _lanes(variants: list[dict[str, Any]], findings: list[dict[str, Any]], start
     return [lanes_for(v, findings, first, step_anchor, attempts.get(v["name"]), planned) for v in variants]
 
 
+def _headline(report: dict[str, Any], findings: list[dict[str, Any]]) -> str:
+    reason = blocked_reason(report) if report.get("status") == "blocked" else ""
+    return f"Not compared. {reason}." if reason else headline(findings, str(report.get("status", "complete")), report_scope(report))
+
+
 def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, Any]:
     findings = sorted_findings(report.get("findings", []))
     variants = _variants(report, run_dir)
@@ -150,12 +158,14 @@ def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, An
         "run_state": report.get("status", "complete"),
         "findings": findings,
         "strongest": findings[0] if findings else None,
-        "headline": headline(findings, str(report.get("status", "complete")), report_scope(report)),
+        "headline": _headline(report, findings),
+        "targets": [(side, str(report["config"].get(f"{side}_url") or "")) for side in SIDES],
+        "reusable": recorded_check(report) is not None,
         "scope": report.get("scope") if isinstance(report.get("scope"), dict) else None,
         "startup": startup_view(report),
         "browser_errors": browser_errors(variant_runs(report, run_dir), (report.get("config") or {}).get("masks")),
         "created": nice_time(report.get("created", "")),
-        "demo": demo.get("broken", ""),
+        "demo": demo_title(str(demo["broken"])) if demo.get("broken") else "",
         "compared": report.get("status") != "blocked",
         "lanes": _lanes(variants, findings, startup_view(report), report_scope(report)),
         "next_action": next_action(report, findings, run_dir.name),

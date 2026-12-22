@@ -2,28 +2,34 @@
 {% from "dash/_runs.html.j2" import run_list %}
 {% from "dash/_artwork.html.j2" import artwork %}
 {% set section = "new" %}
+{% set heading = "Compare one route, local against live" %}
 {% block title %}New check{% endblock %}
 {% block description %}Compare one route on localhost with the same route on the deployed site.{% endblock %}
-{% block body_class %} page-new{% endblock %}
+{% block body_class %} page-new{% if not (error or wrong or source) %} page-enters{% endif %}{% endblock %}
+{# one cell of the form. A message belongs to its field and the first one takes the focus #}
+{% macro field(name, label, type="text", dot=False) -%}
+<div class="field field-{{ name }}{% if wrong[name] %} field-wrong{% endif %}"><label for="{{ name }}">{% if dot %}<span class="lane-dot lane-dot-{{ name }}" aria-hidden="true"></span>{% endif %}{{ label }}</label>
+        <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ values[name] or '' }}" {{ caller() }}
+          {%- if wrong[name] %} aria-invalid="true" aria-describedby="{{ name }}-wrong"{% if name == wrong|first %} autofocus{% endif %}{% endif %}>
+        {% if wrong[name] %}<p class="field-message" id="{{ name }}-wrong">{{ wrong[name] }}</p>{% endif %}</div>
+{%- endmacro %}
 {% block main %}
 <div class="poster">
   <header class="poster-head">
-    <h1>Compare one route, local against live</h1>
+    <h1>{{ heading }}</h1>
   </header>
   <div class="poster-form">
     {% if error %}<div class="form-error" role="alert"><p>{{ error }}</p></div>{% endif %}
     <form method="post" action="/check" class="check-form" aria-label="Quick check">
       <input type="hidden" name="token" value="{{ token }}">
-      <div class="field field-local"><label for="local"><span class="lane-dot lane-dot-local" aria-hidden="true"></span>Local URL</label>
-        <input id="local" name="local" type="url" required placeholder="http://localhost:5173" value="{{ values.local or '' }}" autocomplete="off" spellcheck="false"></div>
-      <div class="field field-live"><label for="live"><span class="lane-dot lane-dot-live" aria-hidden="true"></span>Live URL</label>
-        <input id="live" name="live" type="url" required placeholder="https://your-app.onrender.com" value="{{ values.live or '' }}" autocomplete="off" spellcheck="false"></div>
-      <div class="field field-route"><label for="path">Route</label>
-        <input id="path" name="path" type="text" value="{{ values.path or '/' }}" placeholder="/search" autocomplete="off" spellcheck="false"></div>
-      <div class="field field-timeout"><label for="timeout">Timeout (s)</label>
-        <input id="timeout" name="timeout" type="number" min="1" max="300" step="any" value="{{ values.timeout or '30' }}"></div>
-      <button type="submit" class="run-button"><span class="run-face">Run comparison</span></button>
+      {% set url = 'inputmode="url" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"'|safe %}
+      {% call field("local", "Local URL", dot=True) %}required placeholder="e.g. localhost:5173" {{ url }}{% endcall %}
+      {% call field("live", "Live URL", dot=True) %}required placeholder="e.g. my-app.example.com" {{ url }}{% endcall %}
+      {% call field("path", "Route") %}placeholder="e.g. /search" {{ url }}{% endcall %}
+      {% call field("timeout", "Timeout (s)", "number") %}min="1" max="300" step="any"{% endcall %}
+      <button type="submit" class="run-button"><span class="run-face">Run comparison<svg class="run-arrow" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 10H16M10.5 4.5 16 10l-5.5 5.5"/></svg></span></button>
     </form>
+    {% if source %}<p class="run-note" role="status">Filled in from run <a class="mono" href="/runs/{{ source }}/overview">{{ source }}</a>. Nothing has started yet.</p>{% endif %}
     <div class="form-foot">
       <details class="after-deploy">
         <summary>After deploying</summary>
@@ -45,39 +51,46 @@
       <a class="form-demo go" href="/demos">Try a demo</a>
     </div>
   </div>
-  {{ artwork() }}
+  {{ artwork(heading, slip=True) }}
 </div>
 
 <div class="ledger">
+  {% if recent %}
   <section aria-labelledby="recent">
     <div class="ledger-head"><h2 id="recent">Recent runs</h2>{% if total_runs and total_runs > recent|length %} <a class="go" href="/history">All {{ total_runs }} runs</a>{% endif %}</div>
-    {% if recent %}{{ run_list(recent, "recent", when="day") }}
-    {% else %}<p class="empty">No runs yet. <a href="/demos">Try a demo</a></p>{% endif %}
+    {{ run_list(recent, when="day") }}
   </section>
+  {% else %}
+  <section aria-labelledby="recent">
+    <div class="ledger-head"><h2 id="recent">Recent runs</h2></div>
+    <p class="ledger-line empty">No runs yet.</p>
+  </section>
+  {% endif %}
 
+  {% if saved %}
   <section aria-labelledby="saved">
-    <div class="ledger-head"><h2 id="saved">Saved flows</h2></div>
-    {% if saved %}
+    <div class="ledger-head"><h2 id="saved">Saved flows</h2>{% if flows_dir.name %} <p class="row-note">in {{ flows_dir.name }}</p>{% endif %}</div>
     <ul class="rows saved-list">
       {% for f in saved %}
       <li class="row">
         <div class="row-what">
-          {% if f.error %}<h3 class="row-title">{{ f.file }}</h3> <span class="row-note row-problem">Cannot use it</span>
-          {% else %}<h3 class="row-title">{{ f.name }}</h3>{% if f.route not in ("", "/") %} <span class="row-note url">{{ f.route }}</span>{% endif %}{% endif %}
-          <details class="row-more">
-            <summary>Details<span class="vh"> of {{ f.name or f.file }}</span></summary>
-            {% if f.error %}<p class="form-error-inline">{{ f.error }}</p>
-            {% else %}
-            <dl>
-              <dt>File</dt><dd class="url">{{ f.file }}</dd>
-              <dt>Local</dt><dd class="url">{{ f.local_url }}</dd>
-              <dt>Live</dt><dd class="url">{{ f.live_url }}</dd>
-              <dt><label for="timeout-{{ f.index }}">Timeout (s)</label></dt>
-              <dd><input id="timeout-{{ f.index }}" form="flow-{{ f.index }}" name="timeout" type="number" min="1" max="300" step="any" value="30"></dd>
-            </dl>
-            {% endif %}
-          </details>
+          <h3 class="row-title">{{ f.name or f.file }}</h3>
+          {% if f.error %}<p class="row-note row-problem">Cannot use it</p>
+          {% else %}<p class="row-note">{{ f.live_host }}{% if f.route not in ("", "/") %} · <span class="url">{{ f.route }}</span>{% endif %}</p>{% endif %}
         </div>
+        <details class="row-more">
+          <summary>Details<span class="vh"> of {{ f.name or f.file }}</span></summary>
+          {% if f.error %}<p class="form-error-inline">{{ f.error }}</p>{% endif %}
+          <dl>
+            <dt>File</dt><dd class="url">{{ flows_dir / f.file }}</dd>
+            {% if not f.error %}
+            <dt>Local</dt><dd class="url">{{ f.local_url }}</dd>
+            <dt>Live</dt><dd class="url">{{ f.live_url }}</dd>
+            <dt><label for="timeout-{{ f.index }}">Timeout (s)</label></dt>
+            <dd><input id="timeout-{{ f.index }}" form="flow-{{ f.index }}" name="timeout" type="number" min="1" max="300" step="any" value="30"></dd>
+            {% endif %}
+          </dl>
+        </details>
         {% if not f.error %}
         <form class="row-act" id="flow-{{ f.index }}" method="post" action="/flows/run">
           <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="index" value="{{ f.index }}"><input type="hidden" name="file" value="{{ f.file }}">
@@ -87,9 +100,12 @@
       </li>
       {% endfor %}
     </ul>
-    {% else %}
-    <p class="empty">No saved flows yet. Make one with <code>localhostage save-flow</code> in <span class="url">{{ flows_dir }}</span></p>
-    {% endif %}
   </section>
+  {% else %}
+  <section aria-labelledby="saved">
+    <div class="ledger-head"><h2 id="saved">Saved flows</h2></div>
+    <p class="ledger-line empty">None{% if flows_dir.name %} in {{ flows_dir.name }}{% endif %} yet. Make one with <code>localhostage save-flow</code></p>
+  </section>
+  {% endif %}
 </div>
 {% endblock %}

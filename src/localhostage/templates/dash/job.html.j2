@@ -4,7 +4,11 @@
 {% block title %}{{ job.label }}{% endblock %}
 {% block body_class %} page-new page-job{% endblock %}
 {% block main %}
-<div class="poster"{% if running %} style="--elapsed:-{{ '%.1f'|format(job.elapsed) }}s"{% endif %}>
+{# the side that is running now has the whole stage; the page reloads, so it moves only on the first load after a change #}
+{% set stage = {"local": "var(--all-local)", "live": "0px"} %}
+{% set at = job.progress if running else none %}
+<div class="poster{% if at and at.age < refresh_s %} poster-moves{% endif %}{% if at and at.phase in stage %} poster-one-side{% endif %}"{% if running %} style="--elapsed:-{{ '%.1f'|format(job.elapsed) }}s
+  {%- if at %};--at:{{ stage.get(at.phase, "var(--rest)") }};--from:{{ stage.get(at.before, "var(--rest)") }}{% endif %}"{% endif %}>
   <header class="poster-head">
     <h1>{{ job.label }}</h1>
   </header>
@@ -23,11 +27,11 @@
         <p class="run-face" role="status"><span>{{ now.label if now else "Running" }}</span><span class="run-elapsed">{{ job.elapsed|int }} s</span></p>
         <span class="run-track" role="progressbar" aria-label="Run in progress"></span>
       </div>
-      <p class="hint">Running. The result opens here. A sleeping live server can take close to a minute.</p>
       {% else %}
       <p class="run-stopped"><a class="run-face" href="/">Back to New check</a></p>
       {% endif %}
     </div>
+    {% if running %}<p class="run-note">Running. The result opens here. A sleeping live server can take close to a minute.</p>{% endif %}
     {% if not running %}<div class="form-error" role="alert"><p>The run could not finish: {{ job.error }}</p><p>No report was written.</p></div>{% endif %}
     {% if phases %}
     <ol class="phases" aria-label="Progress of this run">
@@ -38,6 +42,6 @@
     </ol>
     {% endif %}
   </div>
-  {{ artwork() }}
+  {{ artwork(job.label) }}
 </div>
 {% endblock %}

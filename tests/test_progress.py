@@ -29,6 +29,17 @@ def test_phase_rows() -> None:
     assert states(progress, failed=True) == ["done", "stopped", "waiting", "waiting"]
 
 
+def test_progress_knows_when_the_phase_changed_and_from_what() -> None:
+    progress = Progress()
+    progress("local")
+    progress("live", "first attempt")
+    progress.since -= 5
+    progress("live", "second attempt")  # still the same phase
+    assert (progress.before, progress.phase, progress.detail) == ("local", "live", "second attempt") and progress.age >= 5
+    progress("report")
+    assert progress.before == "live" and progress.age < 1
+
+
 @pytest.mark.parametrize("retry, order", [(False, ["scan", "local", "live", "report"]), (True, ["local", "live", "scan", "report"])])
 def test_pipeline_reports_each_phase_as_it_starts(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, retry: bool, order: list[str]) -> None:
     seen: list[str] = []
