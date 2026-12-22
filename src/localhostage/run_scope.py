@@ -92,6 +92,7 @@ def build_scope(flow: Flow, pairs: list[RunPair], quick_path: str | None = None)
                    "other routes and interactions were outside this run.")
     return {
         "kind": "quick" if quick_path is not None else "flow",
+        "flow": "" if quick_path is not None else flow.name,
         "routes": routes,
         "interactions": interactions,
         "variants": len(pairs),

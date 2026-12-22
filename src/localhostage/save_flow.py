@@ -22,6 +22,7 @@ from localhostage.runs import RunsError, load_report
 
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,40}$")
 SUBMIT_CHOICES = ("click", "enter", "none")
+EXAMPLE_CONFIG = "localhostage.example.yaml"  # ships with the project; the dashboard never offers it as a saved flow
 
 
 @dataclass
@@ -41,6 +42,8 @@ class FlowAnswers:
 def check_answers(a: FlowAnswers) -> FlowAnswers:
     if not NAME_RE.match(a.name):
         raise ConfigError(f"--name must be lowercase letters, digits, - or _ (up to 41), got {a.name!r}.")
+    if f"localhostage.{a.name}.yaml" == EXAMPLE_CONFIG:
+        raise ConfigError(f"--name {a.name} would be saved as {EXAMPLE_CONFIG}, the name of the shipped example. Pick another name.")
     a.local_url = check_target("--local", a.local_url)
     a.live_url = check_target("--live", a.live_url)
     a.path = check_path(a.path)

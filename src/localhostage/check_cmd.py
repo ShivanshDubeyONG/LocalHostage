@@ -29,7 +29,7 @@ from localhostage.scanner import ScanError, ScanResult, scan
 from localhostage.step_failures import CheckError, shared_failure_message, step_failure_findings
 
 
-def _flow_path(flow: str, config_path: str) -> Path:
+def flow_path(flow: str, config_path: str) -> Path:
     path = Path(flow)
     if path.is_absolute() or path.exists():
         return path
@@ -64,7 +64,7 @@ def run_pipeline(
     The report is written even when a side could not be opened; report["status"] says so.
     """
     if flow is None:
-        flow_file = _flow_path(cfg.flow, config_path)
+        flow_file = flow_path(cfg.flow, config_path)
         flow = load_flow(flow_file)
         # store an absolute flow path; runs from before replay.json still need it for retest
         cfg = replace(cfg, flow=str(flow_file.resolve()))
