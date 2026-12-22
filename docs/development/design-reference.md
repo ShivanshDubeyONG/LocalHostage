@@ -7,17 +7,27 @@ This section wins where it disagrees with the Phase 10 notes below, which are ke
 - Paper is pale sage, ink and actions are deep green, olive is only for the drawn name. Green that means "verified"
   has its own token (`--verified`). States are ink on tinted paper, never a loud fill: forest on pale sage for a pass, rust
   on clay for a fail, ochre with a dashed edge for blocked or incomplete. Each stamp also has its own small shape.
-- Local is always solid, live is always hollow: line, step marker and legend. The two lines run side by side and live
-  turns away only where a finding's evidence says so. On New check the same picture is an illustration and says so.
-- The name is composed: LOCAL with HOSTAGE stepped in under it, the lines passing over some letters and behind others, the
-  heading in the space the step leaves.
-- What can be opened answers the pointer with a lighter surface, a stronger edge or an underline, and does not move. Panels
-  that do nothing do not react.
+- Local is always solid, live is always hollow: line, step marker and legend. On a run's page two lines run side by side
+  and live turns away only where a finding's evidence says so.
+- The name is composed: LOCAL with HOSTAGE stepped in under it, the heading in the space the step leaves. Nothing lies
+  behind the letters or crosses them, and they keep one colour. It is decoration, hidden from the accessibility tree, and
+  has no caption.
+- There are two layouts for runs. Recent runs is compact: name and one line of context, then verdict and short time. History
+  has the columns Check, Result and When, the same on every day. On a phone the name and the verdict share the first line.
+  A bare "/" or "Example" is replaced as the row's name by the route or live site from the same report, and the context line
+  says what ran; the run itself is not renamed.
+- The verdict is always the same boxed label, in rows and on the run's page, and stays as it is on hover and focus. No row has
+  a drawing or an icon beside it. Ids, file names and full URLs are on the run's page or under Details.
+- A row that opens something is one link with a chevron at its end. Rows, navigation and tabs answer the pointer with a quiet
+  surface, never an underline, and do not move; the current page and tab keep that surface. Focus outlines the whole row.
+  Links inside a sentence are underlined.
 - Headlines are a light system sans, labels are sentence case, mono is for URLs, ids and code. No side stripes, no cards
   around every block, no uppercase labels.
 - The mark is a startled little terminal (`_brand.html.j2`). Its eyes follow the verdict in a run's header.
-- Motion explains a change once and stops: the lines draw, the markers glide in together, live sweeps away, the tab marker slides over. No bounce, no
-  scripts, and everything is in place at once under `prefers-reduced-motion: reduce`. Only a run in progress loops.
+- Motion happens once and stops: LOCAL rises out of its baseline, HOSTAGE follows 0.3 seconds later, and both slide the last
+  bit into place from opposite sides while text and form stay where they are. The page of a run in progress reloads, so there
+  the name just stands. The surface under the current tab slides over. No bounce, no scripts, and everything is in place at
+  once under `prefers-reduced-motion: reduce`. Only a run in progress loops.
 
 ## Phase 10 notes
 
