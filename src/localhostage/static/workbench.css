@@ -1,16 +1,15 @@
-/* New check and the page that waits for its result. One composition for both: LOCAL over HOSTAGE with two
-   lines running through the letters, the heading in the space the step leaves, then the form as a single strip.
+/* New check and the page that waits for its result. One composition for both: LOCAL over
+   HOSTAGE, the heading in the space the step leaves, then the form as a single strip.
    Tokens are in base.css. */
 
-.page-new { overflow-x: clip; --glide: cubic-bezier(0.6, 0, 0.15, 1); --cell: 4.25rem; }
+.page-new { overflow-x: clip; --settle: cubic-bezier(0.22, 1, 0.3, 1); --cell: 4.25rem; }
 
 .poster { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); padding: var(--s4) 0 var(--s7); }
 .artwork, .poster-head { grid-area: 1 / 1; min-width: 0; }
 .poster-form { grid-row: 2; min-width: 0; padding-top: var(--s5); }
-.page-job h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }  /* the full route is in the strip */
+.page-job h1 { padding-bottom: 0.14em; margin-bottom: -0.14em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }  /* the full route is in the strip */
 .poster-head { position: relative; align-self: end; width: 29.5%; }  /* HOSTAGE starts at 31.8% */
 .page-new h1 { margin: 0; max-width: none; font-size: clamp(1.75rem, 0.75rem + 1.8vw, 2.4rem); line-height: 1.08; overflow-wrap: anywhere; }
-.lede { max-width: 52ch; margin-top: var(--s2); color: var(--ink-2); font-size: var(--fs-1); }
 
 /* the strip: every field is one cell and the whole cell is the input */
 .page-new .check-form, .submitted-fields { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, 0.75fr) 7rem 13rem; }
@@ -35,6 +34,9 @@
 .page-new .run-button:active { transform: none; }
 .run-button:active .run-face { transform: scale(0.985, 0.92); transition-duration: 90ms; }
 .run-stopped, .run-progress { grid-column: 5; }
+/* a demo or a retest has no form fields to show, so the bar takes the whole strip */
+.submitted:not(:has(dl)) > :is(.run-stopped, .run-progress) { grid-column: 1 / -1; }
+.submitted:not(:has(dl)) .run-face { border-radius: var(--radius); }
 
 /* While the run is going there is no percentage to show, so the track only says "still working". */
 .run-progress { position: relative; }
@@ -44,66 +46,18 @@
 .run-track::before { content: ""; position: absolute; inset: 0 70% 0 0; background: var(--paper-2); animation: sweep 1.8s ease-in-out var(--elapsed) infinite alternate; }
 @keyframes sweep { to { transform: translateX(233.4%); } }
 
-/* artwork */
-.artwork { position: relative; }
+/* artwork: the name and nothing else */
 .artwork svg { display: block; width: 100%; height: auto; overflow: visible; }
 .artwork .art-tall { display: none; }
-.art-word { fill: var(--olive); }
-.flow-wide { --w: 1px; }
-.flow-tall { --w: 1.9px; }
-.line { fill: none; stroke: var(--ink); stroke-width: calc(4 * var(--w)); stroke-dasharray: 1; transition: stroke-width var(--t-mid) var(--ease); }
-.line-live-edge { stroke-width: calc(6.5 * var(--w)); }
-.line-live-core { stroke: var(--paper-2); stroke-width: calc(3 * var(--w)); }
-.bead { stroke: var(--ink); stroke-width: calc(3.5 * var(--w)); }
-.bead-local { fill: var(--ink); }
-.bead-live { fill: var(--paper-2); }
-/* --way is the stretch of line behind a marker, and it ends where the marker belongs */
-.bead-glide { offset-path: var(--way); offset-distance: 100%; offset-rotate: 0deg; }
-.tethers { fill: none; stroke: var(--ink); stroke-width: calc(1.5 * var(--w)); stroke-dasharray: calc(1.5 * var(--w)) calc(6 * var(--w)); }
-
-/* The entrance plays once, in three beats, while the name slides together:
-   1. both lines draw in   2. the markers glide in along them, local and live together   3. live sweeps away and settles */
-.art-word { animation: word-in 0.9s var(--ease) backwards; --from: -4rem; }
-.art-word-2 { --from: 7rem; animation-delay: 0.22s; }
-@keyframes word-in { from { fill: color-mix(in srgb, var(--paper) 85%, var(--paper-low)); transform: translateX(var(--from)); } }
-.line { animation: draw 1.15s 0.15s cubic-bezier(0.45, 0, 0.25, 1) backwards; }
-.line-live { animation-delay: 0.27s; }
-@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.bead-glide { animation: glide 1.15s calc(1s - var(--i) * 80ms) cubic-bezier(0.3, 0.1, 0.15, 1) backwards; }
-@keyframes glide { from { offset-distance: 0%; } }
-.line-parts { animation: draw 1.15s 0.27s cubic-bezier(0.45, 0, 0.25, 1) backwards, part-wide 1.5s 1.65s var(--glide) backwards; }
-.flow-tall .line-parts { animation-name: draw, part-tall; }
-@keyframes part-wide { from { d: path("M-500 66C-260 30 -60 90 140 100C340 110 400 298 600 314C800 330 960 268 1100 274C1240 280 1500 348 1900 298"); } }
-@keyframes part-tall { from { d: path("M-260 84C-160 44 20 104 180 124C380 149 380 404 600 428C740 443 800 378 900 384C1000 390 1120 454 1400 394"); } }
-.bead-parts { animation: bead-part 1.5s 1.65s var(--glide) backwards; }
-@keyframes bead-part { from { transform: translate(var(--dx), var(--dy)); } }
-.tethers { animation: appear 600ms 2.55s ease-out backwards; }
-@keyframes appear { from { opacity: 0; } }
-/* the line you are filling in answers: focus a URL and its line gets heavier */
-.poster:has(#local:focus) .line-local { stroke-width: calc(7.5 * var(--w)); }
-.poster:has(#live:focus) .line-live-edge { stroke-width: calc(10.5 * var(--w)); }
-.poster:has(#live:focus) .line-live-core { stroke-width: calc(6 * var(--w)); }
-@media (hover: hover) and (pointer: fine) {
-  .poster:has(#local:hover) .line-local { stroke-width: calc(7.5 * var(--w)); }
-  .poster:has(#live:hover) .line-live-edge { stroke-width: calc(10.5 * var(--w)); }
-  .poster:has(#live:hover) .line-live-core { stroke-width: calc(6 * var(--w)); }
-}
-
-.artwork figcaption { position: absolute; right: 0; top: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--s4); color: var(--ink-2); font-size: var(--fs-0); }
-
-/* waiting: no entrance, the ends stay open, and a light travels along both lines. When the run starts live first
-   comes back beside local, because nothing is known about it yet. */
-.artwork-waiting :is(.art-word, .line, .bead-glide, .bead-parts) { animation: none; }
-.page-fresh .artwork-waiting .line-live { animation: rejoin-wide 1.1s var(--glide) backwards; }
-.page-fresh .artwork-waiting .flow-tall .line-live { animation-name: rejoin-tall; }
-.page-fresh .artwork-waiting .bead-parts { animation: bead-part 1.1s var(--glide) backwards; }
-@keyframes rejoin-wide { from { d: path("M-500 66C-260 30 -60 90 140 100C340 110 420 262 600 252C780 242 760 52 920 60C1080 68 1240 220 1900 120"); } }
-@keyframes rejoin-tall { from { d: path("M-260 84C-160 44 20 104 180 124C380 149 420 350 600 340C780 330 740 70 860 74C980 78 1100 230 1400 150"); } }
-.artwork-waiting .flow { mask: linear-gradient(90deg, var(--ink) 58%, transparent 88%); }
-.artwork-waiting .pulse { stroke: var(--paper-2); stroke-width: calc(4 * var(--w)); stroke-linecap: round; stroke-dasharray: 0.03 0.97; stroke-dashoffset: 0; opacity: 0; }
-.page-running .artwork-waiting .pulse { opacity: 1; animation: travel 3.2s linear var(--elapsed) infinite; }
-.page-running .artwork-waiting .pulse-live { stroke: var(--ink); stroke-width: calc(3 * var(--w)); }
-@keyframes travel { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.art-type { fill: var(--olive); }
+/* The entrance plays once, in two beats: LOCAL rises out of its baseline, HOSTAGE follows, and both slide the last bit
+   into place from opposite sides. The page of a run in progress reloads, so there the name just stands. */
+.art-word { --beat: 0.1s; --from: -40px; }
+.art-word-2 { --beat: 0.4s; --from: 40px; }
+body:not(.page-job) .art-word { animation: slide-in 1.7s var(--beat) var(--settle) backwards; }
+body:not(.page-job) .art-type { animation: rise 1.1s var(--beat) var(--settle) backwards; }
+@keyframes slide-in { from { transform: translateX(var(--from)); } }
+@keyframes rise { from { transform: translateY(312px); } }
 
 /* phases of a real run */
 .phases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); margin: var(--s5) 0 0; padding: 0; list-style: none; }
@@ -116,13 +70,23 @@
 .phase-waiting { color: var(--ink-3); }
 .phase-stopped .phase-mark { border-radius: 0; background: var(--signal-fill); border-color: var(--signal-fill); }
 
+/* under the form: how to use it after a deploy, folded away */
+.form-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; margin-top: var(--s2); font-size: var(--fs-1); }
+.after-deploy { grid-area: 1 / 1 / 2 / 3; }
+.after-deploy > summary { width: fit-content; margin-left: -0.35rem; padding-left: 0.2rem; padding-right: var(--s3); border-radius: var(--radius); font-weight: 600; }
+.form-demo { grid-area: 1 / 2; display: inline-flex; align-items: center; min-height: var(--target); }
+.after-body { display: grid; gap: var(--s4); margin-top: var(--s2); padding: var(--s4) 0 var(--s5); border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule); }
+.after-steps { display: grid; grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 1.5fr); gap: var(--s2) clamp(2rem, 4vw, 3.5rem); padding-left: 1.2rem; }
+.after-steps li::marker { color: var(--ink-2); font-weight: 600; }
+.after-commands dt { color: var(--ink-2); font-size: var(--fs-0); }
+.after-commands dd { margin: 0; }
+.after-commands dd + dt { margin-top: var(--s2); }
+.after-note { max-width: 88ch; color: var(--ink-2); }
+
 /* below the poster */
-.ledger { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--s6) clamp(2rem, 6vw, 6rem); }
-.ledger h2 { margin-top: 0; }
-.ledger .empty { max-width: 56ch; color: var(--ink-2); font-size: var(--fs-1); }
-.ledger .empty + .empty { margin-top: var(--s2); }
-.ledger .saved-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--s2) var(--s4); }
-.ledger .saved-about { min-width: 0; }
+.ledger { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--s6) clamp(2rem, 5vw, 5rem); }
+.ledger h2 { margin: 0; }
+.ledger-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s2); }
 
 @media (max-width: 75rem) {
   .page-new .check-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.7fr) 6.5rem 10.5rem; }
@@ -138,7 +102,7 @@
   .field-local, .field-live, .run-button, .run-progress, .run-stopped { grid-column: 1 / -1; }
   .page-new .check-form .field { margin-right: 0; }
   .page-new .check-form .field input, .submitted .field dd, .run-face { border-radius: var(--radius); }
-  .phases, .ledger { grid-template-columns: minmax(0, 1fr); }
+  .phases, .ledger, .after-steps { grid-template-columns: minmax(0, 1fr); }
   .phases { gap: var(--s3); }
 }
 @media (max-width: 40rem) {
@@ -146,10 +110,9 @@
   .poster { padding-top: var(--s3); }
   /* controls first, and room for two lines so nothing moves when the form becomes the waiting page */
   .poster-head { grid-row: 1; padding-top: 0; }
-  .page-new h1, .lede { min-height: 2lh; }
+  .page-new h1 { min-height: 2lh; }
   .poster-form { grid-row: 2; }
   .artwork { grid-row: 3; margin-top: var(--s6); }
   .artwork .art-wide { display: none; }
   .artwork .art-tall { display: block; }
-  .artwork figcaption { position: static; justify-content: flex-start; margin-top: var(--s3); }
 }

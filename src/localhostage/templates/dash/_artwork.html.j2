@@ -1,7 +1,6 @@
-{# The name, drawn as vector letters: LOCAL with HOSTAGE stepped in under it. One flow runs through both words twice,
-   over some letters and behind others. Local is the solid line, live the hollow one beside it, until live sweeps up
-   into the space next to LOCAL. While a run is going (parted=False) live stays in line and both ends fade out, because
-   the result is not known. No statuses, counts or findings in here.
+{# The name, drawn as vector letters: LOCAL with HOSTAGE stepped in under it. On New check each word rises out of its
+   own baseline and slides into place, LOCAL first; workbench.css has the motion. The page of a run in progress shows
+   the same drawing standing still. Decoration only: it is hidden from the accessibility tree.
    There is one drawing for wide screens and one for narrow ones; CSS shows one of them. #}
 
 {% set glyphs = {
@@ -18,96 +17,24 @@
 {# gaps after a letter are even except where a slanted or open side leaves a hole #}
 {% set gaps = {"CA": 1, "AL": 7, "TA": -20, "AG": 3, "LH": 20} %}
 
-{% macro letters(text, only="") -%}
+{% macro letters(text) -%}
 {%- set pen = namespace(x=0) -%}
-{%- for ch in text %}{% if not only or ch in only %}<path transform="translate({{ pen.x }})" fill-rule="evenodd" d="{{ glyphs[ch][1] }}"/>{% endif %}
+{%- for ch in text %}<path transform="translate({{ pen.x }})" fill-rule="evenodd" d="{{ glyphs[ch][1] }}"/>
 {%- set pen.x = pen.x + glyphs[ch][0] + gaps.get(text[loop.index0:loop.index0 + 2], 10) -%}
 {%- endfor -%}
 {%- endmacro %}
 
-{# LOCAL arrives first, HOSTAGE second #}
-{% macro name(at, on_top=False) -%}
-{% for text, x, y, scale, over in at %}<g class="art-word art-word-{{ loop.index }}"><g class="{{ 'art-over' if on_top else 'art-type' }}" transform="translate({{ x }} {{ y }}) scale({{ scale }})">{{ letters(text, over if on_top else "") }}</g></g>{% endfor %}
-{%- endmacro %}
-
-{# each step: local x y, live x y while in line, live x y once it has swept away, then the way each marker comes in #}
-{% set wide = [
-  (50.0, 122.6, 50.0, 92.6, 50.0, 92.6,
-   'M-550 -27C-346 -57 -171 -18 0 0',
-   'M-550 -27C-346 -57 -171 -18 0 0'),
-  (252.0, 157.7, 252.0, 127.5, 254.2, 123.0,
-   'M-752 -62C-512 -98 -312 -38 -112 -28C-69 -26 -33 -15 0 0',
-   'M-752 -61C-512 -97 -312 -37 -112 -27C-69 -25 -33 -15 0 0'),
-  (560.0, 340.2, 560.0, 308.2, 563.6, 251.8,
-   'M-1060 -244C-820 -280 -620 -220 -420 -210C-234 -201 -169 -36 0 0',
-   'M-1060 -242C-820 -278 -620 -218 -420 -208C-234 -199 -169 -36 0 0'),
-  (800.0, 339.9, 800.0, 307.9, 733.7, 189.6,
-   'M-1300 -244C-1060 -280 -860 -220 -660 -210C-460 -200 -400 -10 -200 6C-129 12 -62 8 0 0',
-   'M-1300 -242C-1060 -278 -860 -218 -660 -208C-460 -198 -400 -10 -200 6C-129 12 -62 8 0 0'),
-  (905.0, 324.6, 905.0, 292.6, 782.4, 130.4,
-   'M-1405 -229C-1165 -265 -965 -205 -765 -195C-565 -185 -505 5 -305 21C-192 30 -91 14 0 0',
-   'M-1405 -227C-1165 -263 -965 -203 -765 -193C-565 -183 -505 5 -305 21C-192 30 -91 14 0 0'),
-  (1137.0, 308.6, 1137.0, 276.6, 959.8, 64.7,
-   'M-1637 -213C-1397 -249 -1197 -189 -997 -179C-797 -169 -737 21 -537 37C-337 53 -177 -9 -37 -3C-25 -2 -13 -1 0 0',
-   'M-1637 -211C-1397 -247 -1197 -187 -997 -177C-797 -167 -737 21 -537 37C-337 53 -177 -9 -37 -3C-25 -2 -13 -1 0 0')] %}
-{% set tall = [
-  (62.0, 150.5, 62.0, 104.5, 62.0, 104.5,
-   'M-322 -20C-246 -51 -124 -24 0 0',
-   'M-322 -20C-246 -51 -124 -24 0 0'),
-  (385.0, 325.7, 385.0, 279.7, 400.2, 247.6,
-   'M-645 -196C-545 -236 -365 -176 -205 -156C-103 -143 -53 -71 0 0',
-   'M-645 -196C-545 -236 -365 -176 -205 -156C-103 -143 -53 -71 0 0'),
-  (600.0, 474.0, 600.0, 428.0, 600.0, 340.0,
-   'M-860 -344C-760 -384 -580 -324 -420 -304C-220 -279 -220 -24 0 0',
-   'M-860 -344C-760 -384 -580 -324 -420 -304C-220 -279 -220 -24 0 0'),
-  (800.0, 444.7, 800.0, 398.7, 773.7, 151.0,
-   'M-1060 -315C-960 -355 -780 -295 -620 -275C-420 -250 -420 5 -200 29C-111 39 -55 16 0 0',
-   'M-1060 -315C-960 -355 -780 -295 -620 -275C-420 -250 -420 5 -200 29C-111 39 -55 16 0 0'),
-  (1035.0, 452.8, 1035.0, 406.8, 1011.7, 123.9,
-   'M-1295 -323C-1195 -363 -1015 -303 -855 -283C-655 -258 -655 -3 -435 21C-295 36 -235 -29 -135 -23C-96 -20 -54 -9 0 0',
-   'M-1295 -323C-1195 -363 -1015 -303 -855 -283C-655 -258 -655 -3 -435 21C-295 36 -235 -29 -135 -23C-96 -20 -54 -9 0 0')] %}
-{# local, live in line, live swept away: the same number of curves, so one can turn into the other #}
-{% set wide_lines = ("M-500 96C-260 60 -60 120 140 130C340 140 400 330 600 346C800 362 960 300 1100 306C1240 312 1500 380 1900 330",
-  "M-500 66C-260 30 -60 90 140 100C340 110 400 298 600 314C800 330 960 268 1100 274C1240 280 1500 348 1900 298",
-  "M-500 66C-260 30 -60 90 140 100C340 110 420 262 600 252C780 242 760 52 920 60C1080 68 1240 220 1900 120") %}
-{% set tall_lines = ("M-260 130C-160 90 20 150 180 170C380 195 380 450 600 474C740 489 800 424 900 430C1000 436 1120 500 1400 440",
-  "M-260 84C-160 44 20 104 180 124C380 149 380 404 600 428C740 443 800 378 900 384C1000 390 1120 454 1400 394",
-  "M-260 84C-160 44 20 104 180 124C380 149 420 350 600 340C780 330 740 70 860 74C980 78 1100 230 1400 150") %}
-
-{% macro marker(side, way, i, r) -%}
-<g class="bead-glide" style="--i:{{ i }};--way:path('{{ way }}')"><circle class="bead bead-{{ side }}" r="{{ r }}"/></g>
-{%- endmacro %}
-
-{% macro flow(steps, lines, r, parted) -%}
-{% set live = lines[2] if parted else lines[1] %}
-<path class="line line-local" pathLength="1" d="{{ lines[0] }}"/>
-{% if parted %}<g class="tethers">{% for lx, ly, ax, ay, fx, fy, w1, w2 in steps %}<path d="M{{ lx }} {{ ly }}L{{ fx }} {{ fy }}"/>{% endfor %}</g>{% endif %}
-<path class="line line-live line-live-edge{% if parted %} line-parts{% endif %}" pathLength="1" d="{{ live }}"/>
-<path class="line line-live line-live-core{% if parted %} line-parts{% endif %}" pathLength="1" d="{{ live }}"/>
-{% if not parted %}<path class="line pulse pulse-local" pathLength="1" d="{{ lines[0] }}"/><path class="line pulse pulse-live" pathLength="1" d="{{ lines[1] }}"/>{% endif %}
-{% for lx, ly, ax, ay, fx, fy, way_local, way_live in steps %}{% set to = 1 if parted else -1 %}
-<g transform="translate({{ lx }} {{ ly }})">{{ marker("local", way_local, loop.index0, r) }}</g>
-<g transform="translate({{ fx if parted else ax }} {{ fy if parted else ay }})"><g class="bead-parts" style="--dx:{{ ((ax - fx) * to)|round(1) }}px;--dy:{{ ((ay - fy) * to)|round(1) }}px">{{ marker("live", way_live, loop.index0, r - 0.5) }}</g></g>
-{% endfor %}
-{%- endmacro %}
-
-{% macro artwork(parted=True, pending=False) -%}
-{% set about = "Illustration: the name LocalHostage with two lines running through it past the same steps. " ~ ("The live line keeps to the local one at first, then sweeps away." if parted else "Both lines run side by side and fade out before the end.") %}
-<figure class="artwork{% if not parted %} artwork-waiting{% endif %}">
-  {% for size, box, at, steps, lines, r in [
-    ("wide", "0 0 1184 456", [("LOCAL", 0, 0, 0.7, "OA"), ("HOSTAGE", 377, 226, 0.7667, "SG")], wide, wide_lines, 8),
-    ("tall", "0 0 1090 610", [("LOCAL", 0, 0, 1, "OA"), ("HOSTAGE", 90, 322, 0.95, "SG")], tall, tall_lines, 15)] %}
-  <svg class="art-{{ size }}" viewBox="{{ box }}" role="img" aria-label="{{ about }}">
-    {{ name(at) }}
-    <g class="flow flow-{{ size }}">
-      {{ flow(steps, lines, r, parted) }}
-    </g>
-    {# drawn again on top, so the lines pass behind these letters #}
-    {{ name(at, on_top=True) }}
+{% macro artwork() -%}
+<div class="artwork" aria-hidden="true">
+  {% for size, w, h, words in [
+    ("wide", 1184, 456, [("LOCAL", 0, 0, 0.7), ("HOSTAGE", 377, 226, 0.7667)]),
+    ("tall", 1090, 610, [("LOCAL", 0, 0, 1), ("HOSTAGE", 90, 322, 0.95)])] %}
+  <svg class="art-{{ size }}" viewBox="0 0 {{ w }} {{ h }}" focusable="false">
+    {# letters are 300 high; the slot is a little larger so a resting letter is never cut #}
+    <clipPath id="slot-{{ size }}"><path d="M-20 -4H1300V304H-20Z"/></clipPath>
+    {% for text, x, y, scale in words %}<g class="art-word art-word-{{ loop.index }}"><g clip-path="url(#slot-{{ size }})" transform="translate({{ x }} {{ y }}) scale({{ scale }})"><g class="art-type">{{ letters(text) }}</g></g></g>
+    {% endfor %}
   </svg>
   {% endfor %}
-  <figcaption><span class="art-key"><span class="lane-dot lane-dot-local" aria-hidden="true"></span>Local</span>
-    <span class="art-key"><span class="lane-dot lane-dot-live" aria-hidden="true"></span>Live</span>
-    <span class="art-note">{% if pending %}Illustrative drawing. The result is not known yet.{% else %}Illustrative drawing, not data from a run.{% endif %}</span></figcaption>
-</figure>
+</div>
 {%- endmacro %}

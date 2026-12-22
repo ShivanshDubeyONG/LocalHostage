@@ -1,14 +1,12 @@
 {% extends "dash/base.html.j2" %}
 {% from "dash/_artwork.html.j2" import artwork %}
 {% set running = job.state == "running" %}
-{% set fresh = running and job.elapsed < 1.5 %}
 {% block title %}{{ job.label }}{% endblock %}
-{% block body_class %} page-new page-job{% if running %} page-running{% endif %}{% if fresh %} page-fresh{% endif %}{% endblock %}
+{% block body_class %} page-new page-job{% endblock %}
 {% block main %}
 <div class="poster"{% if running %} style="--elapsed:-{{ '%.1f'|format(job.elapsed) }}s"{% endif %}>
   <header class="poster-head">
     <h1>{{ job.label }}</h1>
-    <p class="lede">{% if running %}The result opens here when it is ready. A sleeping server can take close to a minute.{% else %}No report was written for this run.{% endif %}</p>
   </header>
   <div class="poster-form">
     <div class="check-form submitted">
@@ -25,12 +23,12 @@
         <p class="run-face" role="status"><span>{{ now.label if now else "Running" }}</span><span class="run-elapsed">{{ job.elapsed|int }} s</span></p>
         <span class="run-track" role="progressbar" aria-label="Run in progress"></span>
       </div>
-      <p class="hint">Running. This page reloads every 2 seconds.</p>
+      <p class="hint">Running. The result opens here. A sleeping live server can take close to a minute.</p>
       {% else %}
       <p class="run-stopped"><a class="run-face" href="/">Back to New check</a></p>
       {% endif %}
     </div>
-    {% if not running %}<div class="form-error" role="alert"><p>The run could not finish: {{ job.error }}</p></div>{% endif %}
+    {% if not running %}<div class="form-error" role="alert"><p>The run could not finish: {{ job.error }}</p><p>No report was written.</p></div>{% endif %}
     {% if phases %}
     <ol class="phases" aria-label="Progress of this run">
       {% for p in phases %}
@@ -40,6 +38,6 @@
     </ol>
     {% endif %}
   </div>
-  {{ artwork(parted=False, pending=running) }}
+  {{ artwork() }}
 </div>
 {% endblock %}
