@@ -15,10 +15,10 @@
 
 /* The panel is a tray that lies across both sides of the stage. Its cells stand on a darker ground, and the gaps between
    them are the dividers, so they hold in every arrangement. Every field is one cell and the whole cell is the input. */
-.check-form { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.7fr) minmax(0, 0.8fr) 6.25rem 14.25rem; gap: 1px; border: var(--tray) solid var(--paper-up); border-radius: var(--radius-sheet); background: var(--rule); box-shadow: var(--above-page); }
+.check-form { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1.9fr) minmax(0, 0.8fr) 6.25rem minmax(14.25rem, max-content); gap: 1px; border: var(--tray) solid var(--paper-up); border-radius: var(--radius-sheet); background: var(--rule); box-shadow: var(--above-page); }
 .check-form .field { position: relative; min-width: 0; background: var(--paper-2); }
 .field label, .field dt { position: absolute; z-index: 1; top: 0.7rem; left: 1rem; pointer-events: none; color: var(--ink-2); font: 600 var(--fs-0)/1.3 var(--sans); }
-.check-form .field input, .submitted dd { width: 100%; height: var(--cell); margin: 0; padding: 1.7rem 1rem 0.35rem; border: 0; border-radius: 0; background: linear-gradient(rgb(37 43 34 / 0.05), transparent 0.5rem) var(--paper-2); color: var(--ink); font: 400 1.0625rem/1.4 var(--mono); transition: background-color var(--t-fast); }
+.check-form .field input, .submitted dd { width: 100%; height: var(--cell); margin: 0; padding: 1.7rem 0.625rem 0.35rem 1rem; border: 0; border-radius: 0; background: linear-gradient(rgb(37 43 34 / 0.05), transparent 0.5rem) var(--paper-2); color: var(--ink); font: 400 1.0625rem/1.4 var(--mono); transition: background-color var(--t-fast); }
 .page-new input::placeholder { color: var(--ink-3); opacity: 1; font: 400 0.9375rem/1.4 var(--sans); }  /* an example is sans and says e.g., a value is mono */
 /* a field that needs a change: the message stands under the value, and the focus ring goes around both */
 .field-wrong { box-shadow: inset 0 -2px 0 var(--signal); }
@@ -38,7 +38,7 @@
 /* The button is the hit target and never moves; the face inside it gives a little under the finger. */
 .page-new .run-button { display: grid; align-content: start; justify-content: stretch; min-height: 0; border: 0; border-radius: 0; -webkit-tap-highlight-color: transparent; }
 .page-new .run-button { padding: var(--air, 0 0 0 6px); background: var(--paper-up); }  /* the tray shows around the button */
-.run-face { display: flex; align-items: center; justify-content: center; gap: 0.7rem; white-space: nowrap; height: calc(var(--cell) - var(--less, 0px)); padding: 0 var(--s4); border-radius: var(--radius); background: linear-gradient(var(--action-up), var(--action)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(27 36 23 / 0.4); color: var(--paper-up); text-decoration: none;
+.run-face { display: flex; align-items: center; justify-content: center; gap: 0.7rem; white-space: nowrap; height: calc(var(--cell) - var(--less, 0px)); padding: 0 1.25rem; border-radius: var(--radius); background: linear-gradient(var(--action-up), var(--action)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(27 36 23 / 0.4); color: var(--paper-up); text-decoration: none;
   font: 650 1.1875rem/1.2 var(--sans); view-transition-name: run-face; transition: transform 320ms var(--ease), filter var(--t-fast); }
 .run-button:hover .run-face { filter: brightness(1.14); }
 .run-button:active .run-face { transform: scale(0.98, 0.94); filter: brightness(0.85); transition-duration: 90ms; }

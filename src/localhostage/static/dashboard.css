@@ -9,7 +9,7 @@
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
 
 html:has(.dash) { overflow-y: scroll; }  /* short and long tabs keep the same width */
-.dash { --page: 90rem; --margin: 12rem; min-height: 100vh; background: var(--grain), linear-gradient(var(--paper) 24rem, var(--paper-low) 64rem) var(--paper);
+.dash { --page: 90rem; --margin: clamp(10rem, 20vw - 6rem, 12rem); min-height: 100vh; background: var(--grain), linear-gradient(var(--paper) 24rem, var(--paper-low) 64rem) var(--paper);
   /* a little tooth in the paper, drawn by the browser */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.16 0 0 0 0 0.1 0 0 0 0.55 -0.2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
   font-size: var(--fs-1); line-height: 1.5; }
@@ -99,7 +99,7 @@ html:has(.dash) { overflow-y: scroll; }  /* short and long tabs keep the same wi
 /* Every list of runs is one grid with two lines to a row. The first line is what one scans: the check, its verdict, what
    happened, when. Under it, smaller, the address, the next fact and "Use targets". An address or a fact that is too long is
    cut at the end, where the least particular part is; the run's own page has all of it. */
-.runs .row, .run-heads p, .saved-list .row { grid-template-columns: minmax(0, 1.15fr) 6.75rem minmax(0, 1fr) 8.25rem; }
+.runs .row, .run-heads p, .saved-list .row { grid-template-columns: minmax(0, 1fr) 6.75rem minmax(0, 1fr) 9.75rem; }  /* wide enough for "Browser blocked a live request (CORS)" and a time with its year in the system font of Linux */
 .runs .row { align-content: center; row-gap: 0.1rem; }
 .runs :is(.row-title, .row-verdict, .row-result, .row-when) { grid-row: 1; }
 .runs :is(.row-note, .row-detail, .row-use) { grid-row: 2; min-width: 0; line-height: 1.4; }
