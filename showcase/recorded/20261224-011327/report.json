@@ -1,0 +1,86 @@
+{
+  "created": "2026-12-24T01:13:27",
+  "verdict": "fail",
+  "config": {
+    "local_url": "http://localhost:5173",
+    "live_url": "http://trail-finder.example",
+    "flow": "trail-search.flow.yaml",
+    "expected_api_host": null,
+    "live_is_remote": true,
+    "slow_ms": 5000,
+    "masks": [],
+    "fallback_signal": null
+  },
+  "findings": [
+    {
+      "check_id": "page_error_live",
+      "title": "The live page throws a JavaScript error that local does not",
+      "severity": "medium",
+      "confidence": "medium",
+      "summary": "Variant 'default': 1 uncaught error(s) on live only, first: Cannot read properties of undefined (reading 'join')",
+      "evidence": [
+        {
+          "kind": "console",
+          "detail": "Cannot read properties of undefined (reading 'join')",
+          "side": "live",
+          "ref": "http://trail-finder.example"
+        }
+      ],
+      "suggested_fix": "Open the live page with the browser console open. Missing env vars in the build often show up this way."
+    }
+  ],
+  "runs": [
+    {
+      "variant": "default",
+      "local": {
+        "url": "http://localhost:5173",
+        "ok": true,
+        "steps": 5,
+        "failed_step": "",
+        "requests": 4,
+        "console_messages": 0,
+        "page_errors": 0,
+        "captures": {}
+      },
+      "live": {
+        "url": "http://trail-finder.example",
+        "ok": false,
+        "steps": 4,
+        "failed_step": "step 4 (wait_for): Page.wait_for_selector: Timeout 5000ms exceeded.",
+        "requests": 4,
+        "console_messages": 0,
+        "page_errors": 1,
+        "captures": {}
+      }
+    }
+  ],
+  "status": "complete",
+  "problems": [],
+  "checks": [
+    {
+      "name": "browser comparison",
+      "state": "ran",
+      "detail": "Opened the flow in Chromium on both sides."
+    },
+    {
+      "name": "static scan",
+      "state": "ran",
+      "detail": "Fetched http://trail-finder.example and its scripts."
+    }
+  ],
+  "scope": {
+    "kind": "flow",
+    "flow": "trail search",
+    "routes": [
+      "/trails"
+    ],
+    "interactions": 2,
+    "variants": 1,
+    "planned_steps": 5,
+    "summary": "1 route checked \u00b7 2 interactions executed",
+    "outside": "Only the 5 steps of the flow 'trail search' were run; other routes and interactions were outside this run.",
+    "skipped": [
+      "variant 'default': step 5 not run on live (it stopped at step 4, wait_for: Page.wait_for_selector: Timeout 5000ms exceeded.)"
+    ]
+  }
+}

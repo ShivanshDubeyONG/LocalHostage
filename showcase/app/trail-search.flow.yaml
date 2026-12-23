@@ -1,0 +1,7 @@
+name: trail search
+steps:
+  - goto: /trails
+  - fill: {selector: "#region", value: "Highlands"}
+  - click: "#find"
+  - wait_for: ".trail"
+  - expect_text: {selector: "#results", text: "Glen loop"}

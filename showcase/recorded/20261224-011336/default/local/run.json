@@ -1,0 +1,143 @@
+{
+  "url": "http://localhost:5173",
+  "variant": "default",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "goto",
+      "args": {
+        "value": "/trails"
+      },
+      "ok": true,
+      "error": "",
+      "status": 200,
+      "final_url": "http://localhost:5173/trails",
+      "responded_at": "2026-12-23T19:43:37.179Z",
+      "request_id": "",
+      "redirects": []
+    },
+    {
+      "index": 1,
+      "kind": "fill",
+      "args": {
+        "selector": "#region",
+        "value": "Highlands"
+      },
+      "ok": true,
+      "error": "",
+      "status": null,
+      "final_url": "",
+      "responded_at": "",
+      "request_id": "",
+      "redirects": []
+    },
+    {
+      "index": 2,
+      "kind": "click",
+      "args": {
+        "value": "#find"
+      },
+      "ok": true,
+      "error": "",
+      "status": null,
+      "final_url": "",
+      "responded_at": "",
+      "request_id": "",
+      "redirects": []
+    },
+    {
+      "index": 3,
+      "kind": "wait_for",
+      "args": {
+        "value": ".trail"
+      },
+      "ok": true,
+      "error": "",
+      "status": null,
+      "final_url": "",
+      "responded_at": "",
+      "request_id": "",
+      "redirects": []
+    },
+    {
+      "index": 4,
+      "kind": "expect_text",
+      "args": {
+        "selector": "#results",
+        "text": "Glen loop"
+      },
+      "ok": true,
+      "error": "",
+      "status": null,
+      "final_url": "",
+      "responded_at": "",
+      "request_id": "",
+      "redirects": []
+    }
+  ],
+  "captures": {},
+  "requests": [
+    {
+      "method": "GET",
+      "url": "http://localhost:5173/trails",
+      "resource_type": "document",
+      "status": 200,
+      "duration_ms": 16.0,
+      "failure": "",
+      "headers": {
+        "content-length": "495",
+        "content-type": "text/html; charset=utf-8"
+      },
+      "body_preview": "",
+      "body_truncated": false
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5173/style.css",
+      "resource_type": "stylesheet",
+      "status": 200,
+      "duration_ms": 0.0,
+      "failure": "",
+      "headers": {
+        "content-length": "677",
+        "content-type": "text/css; charset=utf-8"
+      },
+      "body_preview": "",
+      "body_truncated": false
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5173/app.js",
+      "resource_type": "script",
+      "status": 200,
+      "duration_ms": 15.0,
+      "failure": "",
+      "headers": {
+        "content-length": "693",
+        "content-type": "text/javascript; charset=utf-8"
+      },
+      "body_preview": "",
+      "body_truncated": false
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5173/api/trails?region=Highlands",
+      "resource_type": "fetch",
+      "status": 200,
+      "duration_ms": 0.0,
+      "failure": "",
+      "headers": {
+        "content-length": "186",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body_preview": "[{\"name\": \"Glen loop\", \"km\": 9, \"tags\": [\"easy\", \"river\"]}, {\"name\": \"Ridge path\", \"km\": 14, \"tags\": [\"steep\", \"views\"]}, {\"name\": \"Pine wood round\", \"km\": 6, \"tags\": [\"easy\", \"shade\"]}]",
+      "body_truncated": false
+    }
+  ],
+  "console": [],
+  "page_errors": [],
+  "screenshots": {
+    "final": "final.png"
+  },
+  "attempts": []
+}

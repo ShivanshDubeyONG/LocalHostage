@@ -1,0 +1,26 @@
+{
+  "compared_to": "20261224-011327",
+  "diff": {
+    "fixed": [
+      {
+        "check_id": "page_error_live",
+        "title": "The live page throws a JavaScript error that local does not",
+        "severity": "medium",
+        "confidence": "medium",
+        "summary": "Variant 'default': 1 uncaught error(s) on live only, first: Cannot read properties of undefined (reading 'join')",
+        "evidence": [
+          {
+            "kind": "console",
+            "detail": "Cannot read properties of undefined (reading 'join')",
+            "side": "live",
+            "ref": "http://trail-finder.example"
+          }
+        ],
+        "suggested_fix": "Open the live page with the browser console open. Missing env vars in the build often show up this way."
+      }
+    ],
+    "not verified": [],
+    "still present": [],
+    "new": []
+  }
+}

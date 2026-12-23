@@ -1,0 +1,67 @@
+{
+  "created": "2026-12-24T01:13:36",
+  "verdict": "pass",
+  "config": {
+    "local_url": "http://localhost:5173",
+    "live_url": "http://trail-finder.example",
+    "flow": "trail-search.flow.yaml",
+    "expected_api_host": null,
+    "live_is_remote": true,
+    "slow_ms": 5000,
+    "masks": [],
+    "fallback_signal": null
+  },
+  "findings": [],
+  "runs": [
+    {
+      "variant": "default",
+      "local": {
+        "url": "http://localhost:5173",
+        "ok": true,
+        "steps": 5,
+        "failed_step": "",
+        "requests": 4,
+        "console_messages": 0,
+        "page_errors": 0,
+        "captures": {}
+      },
+      "live": {
+        "url": "http://trail-finder.example",
+        "ok": true,
+        "steps": 5,
+        "failed_step": "",
+        "requests": 4,
+        "console_messages": 0,
+        "page_errors": 0,
+        "captures": {}
+      }
+    }
+  ],
+  "status": "complete",
+  "problems": [],
+  "checks": [
+    {
+      "name": "browser comparison",
+      "state": "ran",
+      "detail": "Opened the flow in Chromium on both sides."
+    },
+    {
+      "name": "static scan",
+      "state": "ran",
+      "detail": "Fetched http://trail-finder.example and its scripts."
+    }
+  ],
+  "scope": {
+    "kind": "flow",
+    "flow": "trail search",
+    "routes": [
+      "/trails"
+    ],
+    "interactions": 4,
+    "variants": 1,
+    "planned_steps": 5,
+    "summary": "1 route checked \u00b7 4 interactions executed",
+    "outside": "Only the 5 steps of the flow 'trail search' were run; other routes and interactions were outside this run.",
+    "skipped": []
+  }
+}
