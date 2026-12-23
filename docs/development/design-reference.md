@@ -13,7 +13,12 @@ This section wins where it disagrees with the Phase 10 notes below, which are ke
   is only sometimes needed. Everything starts at the same left edge.
 - The result says what happened in the words of the evidence: "Live returned HTTP 500", the exact browser error, "Local did not
   open: connection refused", or what a pass covered. One filled button goes to the step, request or console it was recorded
-  in. Next to it is one next action, and never a cause. Full URLs, query values, times and request ids are under Evidence.
+  in. Under it are up to three short lines: "Look first" (one place to open, with the method, path, time and request id a log can be
+  searched for), "Not known" (what the evidence cannot tell) and "Verify the fix". A blocked or incomplete run says what is
+  missing, a Quick Check that passed says what it did not check. A value that was not recorded is left out with its label. A
+  cause is never named, and a check that could only list guesses gets no "Look first". Full URLs and query values are under Evidence.
+- Two records are called the same event only when the run allows one reading: the same request, the same host, or the only answer
+  with that status. Everything else stays its own finding. A browser error is "On both sides", "Only on live" or "Cannot be compared".
 - The table has a row per step and one per browser error, with Local and Live side by side in the same type. Only the row the
   result is about is tinted: clay for a fail, ochre for blocked or incomplete. "Not logged" and "Cannot be compared" are different
   words, because a side that stopped at step 1 never ran the page's scripts. Quiet stretches of a long flow and quiet variants are
@@ -35,11 +40,14 @@ This section wins where it disagrees with the Phase 10 notes below, which are ke
   goes to the side that is running, once per phase, and no letter is loose, because there is no result yet.
 - The comparison form is one raised tray: four cells and the button, the URLs widest. Below 78rem it has two rows, URLs first.
   On a phone the form comes before the name. The waiting page uses the same panel, so the fields stay where they were.
-- Every list of runs has the same columns, on New check and in History: what was checked with the live host under it, verdict,
-  what happened, when, Use targets. The day or the name of the list stands in the margin, so the columns of both pages match.
-  On a phone the name and the verdict share the first line. The route or the name of the flow is always the title, "/" is written
-  "/ (front page)", and a flow nobody named is "Example flow" or "Unnamed flow". Seconds only appear where two rows would
-  read the same.
+- Every list of runs is one grid, on New check, in History and for the demo runs: two lines to a row, all rows equally high, what
+  stands on one line shares a baseline. First line: the check, its verdict, what happened, when. Second line, small: the address,
+  the next fact, Use targets. The day or the name of the list stands in the margin, so the columns of both pages match. On a phone
+  the check and its verdict come first, then what happened and when.
+- A title is a name, never a link: "Hotels" for /hotels/?location=Goa&guests=2, "Rooms / Deluxe suite" for a deeper page, "Front page"
+  for "/", or the name of the flow. The address under it has the path, the first query value, "+3" for the rest and the live host,
+  on one line that may be cut at the host. A flow nobody named is "Example flow" or "Unnamed flow". What happened is said the way
+  the run's own page says it. Seconds only appear where two rows would read the same, and a year only when it is not this one.
 - A window that is wide but not high (up to 46rem) gets a lower drawing of the same name, so the whole form is on the first screen.
 - An example in an empty field is sans and starts with "e.g."; a value is mono. A message about a field stands in its cell.
 - In a list the verdict is a plain word with a small coloured mark (`.outcome`), a different shape for each verdict. The boxed
