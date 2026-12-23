@@ -108,7 +108,7 @@ def _errors(run: Run) -> list[tuple[str, str]]:
             + [("console error", c.text) for c in run.console if c.type == "error"])
 
 
-def _key(kind: str, text: str, masks: list[str]) -> tuple[str, str]:
+def error_key(kind: str, text: str, masks: list[str]) -> tuple[str, str]:
     # local and live differ in host and port, so the origin is left out, as page_error_live does
     return kind, mask_text(ORIGIN_RE.sub("<origin>", text), masks)
 
@@ -137,7 +137,7 @@ def browser_errors(variants: list[tuple[str, Run | None, Run | None]], masks: li
         seen: dict[tuple[str, str], dict[str, Any]] = {}
         for side, run in (("local", local), ("live", live)):
             for kind, text in _errors(run) if run else []:
-                entry = seen.setdefault(_key(kind, text, masks or []), {"variant": name, "kind": kind, "text": text[:MAX_TEXT], "sides": []})
+                entry = seen.setdefault(error_key(kind, text, masks or []), {"variant": name, "kind": kind, "text": text[:MAX_TEXT], "sides": []})
                 if side not in entry["sides"]:
                     entry["sides"].append(side)
         for entry in seen.values():

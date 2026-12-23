@@ -123,6 +123,24 @@ def blocked_reason(report: dict[str, Any]) -> str:
     return ", ".join(f"{side.capitalize()} · {why}" for side, why in blocked_sides(report))
 
 
+# What can go wrong with a request that went to the wrong host. The host is what needs fixing then, not this.
+HOST_SYMPTOMS = {"cors_blocked", "request_failed", "http_error_status", "mixed_content"}
+
+
+def _request_refs(finding: dict[str, Any]) -> set[str]:
+    return {e["ref"] for e in finding.get("evidence", []) if e.get("ref") and e.get("kind") == "request"}
+
+
+def lead_finding(findings: list[dict[str, Any]]) -> dict[str, Any]:
+    """The finding to lead with: the strongest, or the wrong host behind it when both are about the same request and as serious."""
+    first = findings[0]
+    if first.get("check_id") in HOST_SYMPTOMS:
+        for f in findings[1:]:
+            if f.get("check_id") == "wrong_api_host" and f.get("severity") == first.get("severity") and _request_refs(f) & _request_refs(first):
+                return f
+    return first
+
+
 def result(report: dict[str, Any]) -> str:
     """The outcome beside the verdict word: why there is none, or the strongest finding."""
     if report.get("verdict") == "blocked":
@@ -132,5 +150,6 @@ def result(report: dict[str, Any]) -> str:
     findings = sorted_findings([f for f in report["findings"] if isinstance(f, dict)])
     if not findings:
         return "No differences found"
-    title = str(findings[0].get("title") or findings[0].get("check_id") or "Finding")
+    lead = lead_finding(findings)
+    title = str(lead.get("title") or lead.get("check_id") or "Finding")
     return title if len(findings) == 1 else f"{title}, and {len(findings) - 1} more"
