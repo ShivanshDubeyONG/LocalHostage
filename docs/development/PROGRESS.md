@@ -722,3 +722,10 @@ Tests: whole suite, 70 files, six at a time: 1068 passed, 1 failed (test_startup
 Verified by: the 7 tests that failed on GitHub failed the same way here once a scratch copy of the last commit got Verdana and Courier New, which are as wide as the fonts of the runner (button 234.11 px here, 234.19 px there). All 313 browser tests pass with those widths on the final code.
 Problems: the pending project list had the same fault in its time column and would have failed next; fixed too.
 Next-risk: a layout that only just fits in Segoe UI will not fit on Linux; leave about 15 % of room.
+
+## Wheel smoke test looked for markup that was renamed (author asked for green workflows) — DONE
+Changed: smoke_installed.py looks for the current comparison table, opens all four tabs of a run instead of only Overview, and its file list has the templates and modules added since; new tests/test_smoke_script.py holds both lists against the current pages without a browser.
+Tests: python -m pytest -q -m "not browser": 760 passed. The browser tests were not repeated, no product code changed; they passed on GitHub for ebbfcea (1069 passed).
+Verified by: wheel built from a copy of this tree, installed in a fresh venv, smoke_installed.py run from outside the checkout on Windows: PASS. The old marker and a missing template were each put back once: the new test failed both times.
+Problems: the smoke test was not run before the last push, so the renamed class was only noticed on GitHub.
+Next-risk: a new template has to be added to ASSETS in smoke_installed.py; the new test fails until it is.

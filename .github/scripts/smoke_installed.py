@@ -28,9 +28,20 @@ ASSETS = [
     "templates/dash/_overview.html.j2", "templates/dash/_requests.html.j2",
     "templates/dash/_steps.html.j2", "templates/dash/_retest.html.j2", "templates/dash/_compare.html.j2",
     "templates/dash/_artwork.html.j2", "templates/dash/history.html.j2", "templates/dash/demos.html.j2",
+    "templates/dash/_runs.html.j2", "templates/dash/job.html.j2", "templates/dash/message.html.j2",
     "startup_retry.py", "startup_recovery.py", "run_label.py", "demo_catalog.py", "dashboard/saved_flows.py",
     "static/base.css", "static/workbench.css", "static/report.css", "static/index.css", "static/dashboard.css", "static/run.css", "demo_apps/demo.flow.yaml",
+    "bundle_refs.py", "site_name.py", "dashboard/projects.py", "dashboard/waiting.py",
 ]
+
+# markup and CSS each dashboard page must have; tests/test_smoke_script.py holds this against the current pages
+HOME_HAS = ["page-new", "Run comparison", ".poster"]
+RUN_HAS = {
+    "overview": ['class="compare"', 'data-side="Local"', 'data-side="Live"'],
+    "requests": ['aria-labelledby="h-req-1"'],
+    "steps": ['aria-labelledby="h-steps-1"'],
+    "retest": ['aria-labelledby="h-diff"', 'aria-labelledby="h-retest"'],
+}
 
 
 def fail(message: str) -> None:
@@ -196,6 +207,14 @@ def get(url: str) -> str:
         return response.read().decode("utf-8")
 
 
+def check_page(name: str, html: str, expected: list[str]) -> None:
+    missing = [text for text in expected if text not in html]
+    if missing:
+        fail(f"the installed {name} page does not have {missing}")
+    if "<script" in html:
+        fail(f"the installed {name} page contains a script")
+
+
 def check_dashboard(runs: Path) -> None:
     """Start the installed `localhostage serve` on a free port and fetch real pages from it."""
     exe = Path(sys.executable).parent / ("localhostage.exe" if sys.platform == "win32" else "localhostage")
@@ -214,13 +233,11 @@ def check_dashboard(runs: Path) -> None:
                 time.sleep(0.2)
         else:
             fail("the installed dashboard did not answer on " + base)
-        if "page-new" not in home or "Run comparison" not in home or ".poster" not in home:
-            fail("the installed New Check page is missing its markup or workbench.css")
+        check_page("New check", home, HOME_HAS)
         run = sorted(p.name for p in runs.iterdir() if (p / "report.json").is_file())[-1]
-        overview = get(f"{base}/runs/{run}/overview")
-        if "compare-sheet" not in overview or "<script" in overview:
-            fail("the installed run overview has no comparison, or it contains a script")
-        print(f"ok: installed dashboard served New Check and the overview of {run}")
+        for tab, expected in RUN_HAS.items():
+            check_page(tab, get(f"{base}/runs/{run}/{tab}"), expected)
+        print(f"ok: installed dashboard served New check and the {len(RUN_HAS)} tabs of {run}")
     finally:
         proc.terminate()
         proc.wait(timeout=10)
