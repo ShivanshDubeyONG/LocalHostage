@@ -18,6 +18,7 @@ from localhostage.dashboard import pages
 from localhostage.dashboard.check_form import DEFAULT_TIMEOUT_S, FormError, parse_timeout, read_check, refill
 from localhostage.dashboard.jobs import DONE, FAILED, RUNNING, JobBusy, JobRunner, demo_work, quick_check_work, retest_work, saved_flow_work
 from localhostage.dashboard.progress import Progress, phase_rows
+from localhostage.dashboard.projects import by_project
 from localhostage.dashboard.run_view import TABS, run_context
 from localhostage.dashboard.saved_flows import find_saved_flows, pick_saved_flow
 from localhostage.dashboard.summary import SUMMARY_PATH, summary_download
@@ -29,6 +30,7 @@ from localhostage.runs import RUN_NAME, RunsError, list_run_dirs, load_report
 
 HOST = "127.0.0.1"
 MAX_FORM_BYTES = 8 * 1024
+RECENT = 5  # projects listed on New check
 DRAIN_BYTES = 64 * 1024  # bodies up to this size are read and refused politely; larger ones get the connection closed
 FILE_TYPES = {".png": "image/png", ".html": "text/html; charset=utf-8"}
 CSP = ("default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; "
@@ -134,7 +136,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return self._home_from(wanted[0]) if wanted else self._home()
         if parts == ["history"]:
             project, demo = pages.split_runs(self.server.out_dir)
-            return self._page("history", days=pages.by_day(project, date.today()), demo_runs=demo)
+            return self._page("history", projects=by_project(pages.short_days(project, date.today())), demo_runs=demo)
         if parts == ["demos"]:
             _, demo = pages.split_runs(self.server.out_dir)
             return self._page("demos", demos=pages.demo_choices(), demo_runs=pages.short_days(demo, date.today()))
@@ -148,7 +150,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
               wrong: dict[str, str] | None = None, source: str = "") -> None:
         project, _ = pages.split_runs(self.server.out_dir)
         self._page("home", status, error=error, wrong=wrong or {}, source=source, values=values or {"path": DEFAULT_PATH, "timeout": f"{DEFAULT_TIMEOUT_S:g}"},
-                   recent=pages.short_days(project[:5], date.today()), total_runs=len(project),
+                   projects=by_project(pages.short_days(project, date.today()))[:RECENT], total_runs=len(project),
                    saved=find_saved_flows(self.server.flows_dir), flows_dir=self.server.flows_dir.resolve())
 
     def _home_from(self, name: str) -> None:

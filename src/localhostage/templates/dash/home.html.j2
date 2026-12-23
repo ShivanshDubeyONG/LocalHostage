@@ -1,5 +1,5 @@
 {% extends "dash/base.html.j2" %}
-{% from "dash/_runs.html.j2" import run_list %}
+{% from "dash/_runs.html.j2" import project_list %}
 {% from "dash/_artwork.html.j2" import artwork %}
 {% set section = "new" %}
 {% set heading = "Compare one route, local against live" %}
@@ -55,14 +55,14 @@
 </div>
 
 <div class="ledger">
-  {% if recent %}
-  <section aria-labelledby="recent">
-    <div class="ledger-head"><h2 id="recent">Recent runs</h2>{% if total_runs and total_runs > recent|length %} <a class="go" href="/history">All {{ total_runs }} runs</a>{% endif %}</div>
-    {{ run_list(recent, when="day") }}
+  {% if projects %}
+  <section aria-labelledby="projects">
+    <div class="ledger-head"><h2 id="projects">Projects</h2>{% if total_runs > projects|length %} <a class="go" href="/history">All {{ total_runs }} runs</a>{% endif %}</div>
+    {{ project_list(projects) }}
   </section>
   {% else %}
-  <section aria-labelledby="recent">
-    <div class="ledger-head"><h2 id="recent">Recent runs</h2></div>
+  <section aria-labelledby="projects">
+    <div class="ledger-head"><h2 id="projects">Projects</h2></div>
     <p class="ledger-line empty">No runs yet.</p>
   </section>
   {% endif %}

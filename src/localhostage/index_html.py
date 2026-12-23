@@ -11,9 +11,10 @@ from localhostage import __version__
 from localhostage.models import Severity
 from localhostage.report_html import HTML_FILE, PACKAGE_DIR, page_css
 from localhostage.report_view import nice_time
-from localhostage.run_label import blocked_sides, describe, kind, when
+from localhostage.run_label import blocked_sides, checked, describe, host, kind, when
 from localhostage.run_outcome import outcome
 from localhostage.runs import RunsError, list_run_dirs, load_report
+from localhostage.site_name import site_name
 
 INDEX_FILE = "index.html"
 
@@ -31,6 +32,7 @@ def _row(run_dir: Path) -> dict[str, Any]:
     day, clock = when(report.get("created", "?"))
     title, context = describe(report)
     what, detail = outcome(report)
+    site = host(config.get("live_url"))
     row.update(
         readable=True,
         created=str(report.get("created", "?")).replace("T", " "),
@@ -43,6 +45,9 @@ def _row(run_dir: Path) -> dict[str, Any]:
         demo=str(demo.get("broken", "")),
         title=title,
         context=context,
+        checked=checked(report),
+        site=site,
+        project=site_name(site),
         kind=kind(report),
         day=day,
         clock=clock,

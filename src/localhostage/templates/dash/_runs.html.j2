@@ -1,9 +1,7 @@
-{# Runs, newest first. Every list of them is the same grid, two lines to a row: what was checked over its address, the verdict,
+{# Runs, newest first. Every list of them is the same grid, two lines to a row: what was checked over how, the verdict,
    what happened over the next fact, the time over "Use targets". All of a row opens the run; "Use targets" fills New check
    with a Quick Check's targets and starts nothing. #}
-{% macro run_list(rows, when="clock") -%}
-<ol class="rows runs">
-  {% for r in rows %}
+{% macro run_row(r) -%}
   <li class="row row-opens">
     <a class="row-title" href="/runs/{{ r.name }}/overview">{{ r.title }}</a>
     {% if r.context %}<p class="row-note">{{ r.context }}</p>{% endif %}
@@ -11,9 +9,38 @@
     <p class="row-result">{{ r.result }}</p>
     {% if r.unexplained %}<p class="row-detail"><a class="row-link" href="/runs/{{ r.name }}/steps">See its steps</a></p>
     {% elif r.detail %}<p class="row-detail">{{ r.detail }}</p>{% endif %}
-    <p class="row-when">{% if when == "day" %}{{ r.short_day }}, {% endif %}{{ r.clock }}</p>
+    <p class="row-when">{{ r.short_day }}{% if r.clock %}, {{ r.clock }}{% endif %}</p>
     {% if r.reusable %}<p class="row-use"><a class="row-link" href="/?from={{ r.name }}">Use targets<span class="vh"> of {{ r.title }}, {{ r.day }} {{ r.clock }}</span></a></p>{% endif %}
   </li>
+{%- endmacro %}
+{% macro run_list(rows) -%}
+<ol class="rows runs">
+  {% for r in rows %}{{ run_row(r) }}
+  {% endfor %}
+</ol>
+{%- endmacro %}
+
+{# One row per project, on the same grid. A project with several checks opens to the newest run of each; one with a single check is that run. #}
+{% macro project_list(projects) -%}
+<ol class="rows runs projects">
+  {% for p in projects %}
+  {% if p.checks|length == 1 %}{{ run_row(p.row) }}
+  {% else %}
+  <li class="project">
+    <details>
+      <summary class="row row-unfolds">
+        <span class="row-title">{{ p.name }}</span>
+        {% if p.sites %}<span class="row-note">{{ p.sites|join(" · ") }}</span>{% endif %}
+        <span class="row-verdict"><span class="outcome verdict-{{ p.lead.verdict }}">{{ p.lead.verdict|capitalize }}</span></span>
+        <span class="row-result">{{ p.lead.result }}</span>
+        <span class="row-detail">{{ p.detail }}</span>
+        <span class="row-when">{{ p.runs[0].short_day }}{% if p.runs[0].clock %}, {{ p.runs[0].clock }}{% endif %}</span>
+      </summary>
+      {{ run_list(p.checks) }}
+      {% if p.runs|length > p.checks|length %}<p class="project-more"><a class="go" href="/history#{{ p.slug }}">All {{ p.runs|length }} runs of {{ p.name }}</a></p>{% endif %}
+    </details>
+  </li>
+  {% endif %}
   {% endfor %}
 </ol>
 {%- endmacro %}

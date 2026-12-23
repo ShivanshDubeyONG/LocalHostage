@@ -31,6 +31,7 @@ def env(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict]:
     write(out, "20260102-100000", verdict="pass", config=SHOP, quick_check={"path": "/"})
     for minute in range(30):  # enough to scroll
         write(out, f"20260101-10{minute:02}00", verdict=("pass", "fail")[minute % 2], config=SHOP, quick_check={"path": f"/page-{minute}"})
+    write(out, "20251231-120000", verdict="pass", config={"live_url": "https://other-a1b2.onrender.com"}, quick_check={"path": "/"})
     write(out, "20251231-100000", verdict="fail", findings=[HIGH], demo={"broken": "cors_missing"})
     add_flow(root, "localhostage.search.yaml", "search")
     old = os.getcwd()
@@ -76,11 +77,12 @@ def assert_readable(row: Locator, width: int, state: str) -> None:
     assert look == ["1", "rgba(0, 0, 0, 0)", True], f"{state}: a plain word with its mark"
 
 
-@pytest.mark.parametrize("path", ["/", "/history"])
+@pytest.mark.parametrize("path", ["/", "/history"])  # on New check inside the project, which is opened first
 @pytest.mark.parametrize("width", WIDTHS)
 def test_every_verdict_is_readable_at_rest_on_hover_and_with_focus(env: dict, page: Page, width: int, path: str) -> None:
     page.set_viewport_size({"width": width, "height": 800})
     page.goto(env["base"] + path)
+    unfold(page)
     rows = page.locator(".row-opens")
     assert [r.locator(".outcome").inner_text().lower() for r in rows.all()[:4]] == ["fail", "incomplete", "blocked", "pass"]
     for row in rows.all()[:4]:
@@ -93,15 +95,21 @@ def test_every_verdict_is_readable_at_rest_on_hover_and_with_focus(env: dict, pa
     assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0
 
 
+def unfold(page: Page) -> None:
+    for summary in page.locator(".row-unfolds").all():
+        summary.click()
+    page.mouse.move(0, 0)
+
+
 def edges(page: Page, selector: str, side: str) -> set[int]:
     return set(page.evaluate("([s, side]) => [...document.querySelectorAll(s)].map(e => Math.round(e.getBoundingClientRect()[side]))", [selector, side]))
 
 
 @pytest.mark.parametrize("width", WIDTHS)
-def test_history_columns_line_up_across_days(env: dict, page: Page, width: int) -> None:
+def test_history_columns_line_up_across_projects(env: dict, page: Page, width: int) -> None:
     page.set_viewport_size({"width": width, "height": 800})
     page.goto(f"{env['base']}/history")
-    assert page.locator(".day").count() == 4
+    assert page.locator(".project-runs h2").all_inner_texts() == ["shop.example", "Other"]
     assert len(edges(page, ".row-title", "left")) == 1 and len(edges(page, ".row-when", "right" if width <= 900 else "left")) == 1
     if width <= 900:  # name and verdict on the first line, the rest under them
         assert edges(page, ".row .outcome", "right") == edges(page, ".row-when", "right"), "verdict and time share the right edge"
@@ -128,7 +136,8 @@ def test_history_columns_line_up_across_days(env: dict, page: Page, width: int) 
 def test_a_long_link_is_a_name_and_one_line_not_a_paragraph(env: dict, page: Page, width: int) -> None:
     page.set_viewport_size({"width": width, "height": 800})
     page.goto(f"{env['base']}/")
-    row = page.locator(".runs .row").first
+    unfold(page)
+    row = page.locator(".project .rows .row").first
     assert row.locator(".row-title").inner_text() == "Waterproof insulated jackets"
     note = row.locator(".row-note")
     assert "sort=price-ascending +2" in note.text_content() and "size=medium" not in row.text_content()
@@ -154,12 +163,13 @@ def test_verdicts_are_painted_at_every_scroll_position(env: dict, page: Page, wi
             break
         page.mouse.wheel(0, 500)
         page.wait_for_timeout(60)
-    assert len(seen) == page.locator(".row").count() == 34
+    assert len(seen) == page.locator(".row").count() == 35
 
 
 @pytest.mark.parametrize("path", ["/", "/history", "/demos"])
 def test_rows_and_navigation_answer_the_pointer_without_an_underline(env: dict, page: Page, path: str) -> None:
     page.goto(env["base"] + path)
+    unfold(page)
     for link in page.locator(".row-title, .dash-nav a, .go, .brand").all():
         for act in (lambda: page.mouse.move(0, 0), link.hover, lambda: link.evaluate("e => e.focus()")):
             act()
@@ -215,3 +225,22 @@ def test_nothing_covers_details_and_run(env: dict, page: Page, width: int) -> No
     box = first.bounding_box()
     page.mouse.click(box["x"] + box["width"] - 4, box["y"] + box["height"] - 4)
     page.wait_for_url("**/runs/20260104-100000/overview")
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_a_project_unfolds_to_its_checks_on_the_same_columns(env: dict, page: Page, width: int) -> None:
+    page.set_viewport_size({"width": width, "height": 800})
+    page.goto(f"{env['base']}/")
+    assert page.locator(".projects > li").count() == 2 and page.locator(".row:visible").count() == 3, "two projects and a saved flow"
+    shop = page.locator(".row-unfolds")
+    assert_readable(shop, width, "folded")
+    shop.focus()
+    assert shop.evaluate("e => getComputedStyle(e, '::before').outlineStyle") == "solid"
+    page.keyboard.press("Enter")
+    checks = page.locator(".project .rows .row")
+    assert checks.count() == 34 and checks.first.is_visible()
+    side = "right" if width <= 900 else "left"
+    assert len(edges(page, ".projects .outcome", side) if side == "left" else edges(page, ".projects .row-when", side)) == 1
+    assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0
+    shop.click(position={"x": 8, "y": 8})
+    assert not checks.first.is_visible() and page.url == f"{env['base']}/"

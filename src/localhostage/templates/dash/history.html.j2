@@ -5,11 +5,15 @@
 {% block main %}
 <header class="page-head"><h1>History</h1></header>
 {# every row says its own check, result and time, so the headings are only for the eye #}
-{% if days %}<div class="run-heads" aria-hidden="true"><p><span>Check</span><span>Verdict</span><span>Result</span><span>Time</span></p></div>{% endif %}
-{% for day, rows in days %}
-<section class="day" aria-labelledby="day-{{ loop.index }}">
-  <h2 id="day-{{ loop.index }}"><span class="day-name">{{ day[0] }}</span>{% if day[1] %} <span class="day-year">{{ day[1] }}</span>{% endif %}</h2>
-  {{ run_list(rows) }}
+{% if projects %}<div class="run-heads" aria-hidden="true"><p><span>Check</span><span>Verdict</span><span>Result</span><span>Time</span></p></div>{% endif %}
+{% for p in projects %}
+<section class="project-runs" id="{{ p.slug }}" aria-labelledby="{{ p.slug }}-name">
+  <header class="project-head">
+    <h2 id="{{ p.slug }}-name"{% if "." in p.name %} class="is-address"{% endif %}>{{ p.name }}</h2>
+    {% for site in p.sites %}<p>{{ site }}</p>{% endfor %}
+    <p>{{ p.runs|length }} run{{ "" if p.runs|length == 1 else "s" }}</p>
+  </header>
+  {{ run_list(p.runs) }}
 </section>
 {% else %}
 <div class="empty-state">
@@ -17,5 +21,5 @@
   <a class="action action-main" href="/">Run your first comparison</a>
 </div>
 {% endfor %}
-{% if days and demo_runs %}<p class="after-rows">Demo runs are in the <a href="/demos#demo-runs">Demo gallery</a>.</p>{% endif %}
+{% if projects and demo_runs %}<p class="after-rows">Demo runs are in the <a href="/demos#demo-runs">Demo gallery</a>.</p>{% endif %}
 {% endblock %}

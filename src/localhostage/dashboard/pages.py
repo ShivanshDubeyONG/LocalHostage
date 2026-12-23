@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import date, datetime
-from itertools import groupby
 from pathlib import Path
 from typing import Any
 
@@ -37,7 +36,7 @@ def split_runs(out_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]
 def tell_apart(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Rows that would read the same get their seconds, and the end of their run id if that is not enough."""
     def alike(rows: list[dict[str, Any]]) -> list[bool]:
-        keys = [(r["title"], r["context"], r["day"], r["clock"]) for r in rows]
+        keys = [(r["project"], r["site"], r["title"], r["context"], r["day"], r["clock"]) for r in rows]
         seen = Counter(keys)
         return [seen[key] > 1 for key in keys]
 
@@ -50,16 +49,8 @@ def tell_apart(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def short_days(rows: list[dict[str, Any]], today: date) -> list[dict[str, Any]]:
-    """'22 Dec' for lists that are not grouped by day, with the year only when it is not this one."""
+    """'22 Dec', with the year only when it is not this one."""
     return [{**r, "short_day": r["day"].removesuffix(f" {today.year}")} for r in rows]
-
-
-def by_day(rows: list[dict[str, Any]], today: date) -> list[tuple[tuple[str, str], list[dict[str, Any]]]]:
-    """[(("22 Dec", ""), rows), (("3 Jan", "2025"), rows)]: the year is small print, and left out when it is this one."""
-    def split(day: str) -> tuple[str, str]:
-        name, _, year = day.rpartition(" ")
-        return (name, "" if year == str(today.year) else year) if name else (day, "")
-    return [(split(day), list(group)) for day, group in groupby(rows, key=lambda r: r["day"])]
 
 
 def demo_choices() -> list[dict[str, str]]:

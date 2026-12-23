@@ -140,7 +140,7 @@ def test_keyboard_focus_is_visible_on_every_form_control(env: dict) -> None:  # 
 
 def test_qa_screenshots_of_the_page_with_a_fixture_run(env: dict) -> None:  # noqa: F811
     page: Page = env["page"]
-    run_form(page, env["dash"], env["local"], env["live"])  # a real fixture run so "Recent runs" is not empty
+    run_form(page, env["dash"], env["local"], env["live"])  # a real fixture run so "Projects" is not empty
     for name, width, height in (("desktop", 1280, 800), ("mobile", 390, 844)):
         page.set_viewport_size({"width": width, "height": height})
         page.goto(f"{env['dash']}/")

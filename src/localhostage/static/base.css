@@ -146,7 +146,7 @@ body {
 }
 h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.2; text-wrap: balance; }
 h2 { font-size: var(--fs-3); font-weight: 650; letter-spacing: -0.015em; }
-h1, .art-heading, .brand-name, .day-name { font-family: var(--display); font-stretch: 75%; font-weight: 700; letter-spacing: -0.012em; line-height: 1; color: var(--action); }
+h1, .art-heading, .brand-name { font-family: var(--display); font-stretch: 75%; font-weight: 700; letter-spacing: -0.012em; line-height: 1; color: var(--action); }
 p, ul, ol, dl, figure { margin: 0; }
 code, .mono, .url, .ref, .detail { font-family: var(--mono); font-size: 0.88em; overflow-wrap: anywhere; }
 a { color: var(--action); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }

@@ -64,14 +64,13 @@ def named(report: dict[str, Any]) -> tuple[str, str]:
 
 
 def describe(report: dict[str, Any]) -> tuple[str, str]:
-    """(title, one line under it) for a list of runs: 'Hotels' over '/hotels/ · location=Goa +3 · shop.example'."""
+    """(title, one line under it) for a list of runs: 'Hotels' over 'Quick Check · /hotels/ · location=Goa +3'.
+    Which project it was stands above the list, not in every row."""
     what, ran = named(report)
     if kind(report) == "demo":
         return what, ran if what != ran else "Which one was not recorded"
-    site = host(report["config"].get("live_url"))
     is_route = what.startswith(("/", "http://", "https://"))
-    # a route already says that it was a Quick Check; every other kind says what it was
-    return (route_title(what), _joined(route_note(what), "" if ran == "Quick Check" else ran, site)) if is_route else (what, _joined(ran, site))
+    return (route_title(what), _joined(ran, route_note(what))) if is_route else (what, ran)
 
 
 def _joined(*parts: str) -> str:
