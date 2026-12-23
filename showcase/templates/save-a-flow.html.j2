@@ -1,0 +1,33 @@
+{% extends "dash/base.html.j2" %}
+{% from "show.html.j2" import policy %}
+{% block head %}{{ policy() }}{% endblock %}
+{% block title %}Save a flow{% endblock %}
+{% block description %}How to compare typing and clicking with LocalHostage, not only opening a page.{% endblock %}
+{% block body_class %} page-show page-guide{% endblock %}
+{% block nav %}{% endblock %}
+{% block main %}
+<h1>Save a flow</h1>
+<p>Quick Check opens one route and does not touch the page. When the bug only shows after typing or a click, save those steps once and run them on both sides.</p>
+
+<h2>Make one</h2>
+<ol class="show-steps">
+  <li>In the folder you extracted, double-click <strong>Save a flow</strong>.</li>
+  <li>Answer its questions. For a search page that could be:
+    <dl class="show-example">
+      {% for ask, answer in [("Name", "search"), ("Local base URL", "http://localhost:5173"), ("Live base URL", "https://your-app.example.com"), ("Page to open", "/search"), ("Input to type into", "#query"), ("Text to type", "pine"), ("Then", "click"), ("Button to click", "#go"), ("Element that shows the result", "#results"), ("Text it must contain", "Pine Ridge")] %}
+      <div><dt>{{ ask }}</dt><dd>{{ answer }}</dd></div>
+      {% endfor %}
+    </dl>
+  </li>
+  <li>Reload the dashboard. The flow is on New Check under Saved flows. Choose Run.</li>
+</ol>
+<p><code>#query</code>, <code>#go</code> and <code>#results</code> are CSS selectors. To find yours, right-click the element in your app, choose Inspect and read its <code>id</code>.</p>
+<p>A flow types and clicks for real on both sides, so use test data and avoid steps that buy, send or delete something.</p>
+
+<h2>Use the flow of a project</h2>
+<p>If a project already has a <code>localhostage.yaml</code>, close LocalHostage and drag the project folder onto LocalHostage.exe. The flows of that project are listed under Saved flows.</p>
+
+<h2>Where they are kept</h2>
+<p>Saved flows are text files in <code>%USERPROFILE%\LocalHostage</code>, and runs are in its <code>runs</code> folder. Paste the path into the address bar of File Explorer to open it.</p>
+<p><a href="/#use">Back to the setup steps</a></p>
+{% endblock %}

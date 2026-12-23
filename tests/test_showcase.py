@@ -9,9 +9,9 @@ from pathlib import Path
 import pytest
 
 from localhostage.dashboard.run_view import TABS
-from showcase.build import DIST, RECORDED, SOURCE, BuildError, Site, page_problems
+from showcase.build import DIST, DOWNLOAD, RECORDED, SOURCE, BuildError, Site, page_problems
 
-PAGES = ["index.html", *(f"{slug}/{tab}.html" for slug in ("crash", "fixed") for tab, _ in TABS)]
+PAGES = ["index.html", "save-a-flow.html", *(f"{slug}/{tab}.html" for slug in ("crash", "fixed") for tab, _ in TABS)]
 SHOTS = ["crash/live-failure.png", "crash/live-final.png", "crash/local-final.png", "fixed/live-final.png", "fixed/local-final.png"]
 
 
@@ -32,7 +32,7 @@ def test_only_the_pages_and_their_screenshots_are_written(site: Path) -> None:
 
 @pytest.mark.parametrize("page", PAGES)
 def test_every_link_is_relative_and_leads_to_a_file_and_an_anchor_that_exist(site: Path, page: str) -> None:
-    targets = [t for t in re.findall(r'\b(?:href|src)="([^"]*)"', read(site, page)) if not t.startswith("data:") and t != SOURCE]
+    targets = [t for t in re.findall(r'\b(?:href|src)="([^"]*)"', read(site, page)) if not t.startswith("data:") and t not in (SOURCE, DOWNLOAD.url)]
     assert targets
     for target in targets:
         path, _, anchor = target.partition("#")
@@ -46,15 +46,38 @@ def test_every_link_is_relative_and_leads_to_a_file_and_an_anchor_that_exist(sit
 @pytest.mark.parametrize("page", PAGES)
 def test_every_page_says_it_is_recorded_and_has_no_part_that_needs_the_server(site: Path, page: str) -> None:
     html = read(site, page)
-    assert "Recorded demo" in html and page_problems(html) == []
+    assert ("Recorded demo" in html or page == "save-a-flow.html") and page_problems(html) == []
     assert "Private evidence" not in html and "summary.json" not in html and "default-src 'none'" in html
 
 
-def test_the_front_page_has_one_sentence_and_one_primary_action(site: Path) -> None:
+def test_the_front_page_has_the_demo_and_the_download_in_one_group(site: Path) -> None:
     html = read(site, "index.html")
-    assert html.count('class="run-face"') == 1
-    assert re.search(r'<a class="run-button" href="crash/overview.html"><span class="run-face">Try the demo<', html)
-    assert re.findall(r'class="show-says">([^<]*)<', html) == ["Trail search", "HTTP 200, no errors", "HTTP 200, JavaScript error"]
+    tray = html.split('show-tray">')[1].split("</div>")[0]
+    assert re.search(r'href="crash/overview.html"><span class="run-face"><span>Try the demo <small>Recorded', tray)
+    assert re.search(re.escape(f'href="{DOWNLOAD.url}"') + r'><span class="run-face"><span>Download for Windows <small>' + re.escape(DOWNLOAD.version), tray)
+    assert re.findall(r'class="show-says">([^<]*)<', html) == ["HTTP 200, search worked", "HTTP 200, search crashed"]
+
+
+def test_the_front_page_leaves_times_and_exception_text_to_the_reports(site: Path) -> None:
+    html = read(site, "index.html").split("</style>")[1]
+    assert "Cannot read" not in html and not re.search(r"\b\d{1,2}:\d{2}\b|\b20\d\d\b", html)
+    assert 'href="crash/overview.html">Before the fix' in html and 'href="fixed/retest.html">After the fix' in html
+
+
+def test_the_download_is_one_versioned_file_with_its_checksum() -> None:
+    assert re.fullmatch(r"\d+\.\d+\.\d+", DOWNLOAD.version) and re.fullmatch(r"[0-9a-f]{64}", DOWNLOAD.sha256) and re.fullmatch(r"\d+ MB", DOWNLOAD.size)
+    assert DOWNLOAD.url == f"{SOURCE}/releases/download/v{DOWNLOAD.version}/LocalHostage-{DOWNLOAD.version}-windows-x64.zip"
+
+
+def test_the_setup_steps_have_an_example_and_lead_to_the_flow_page(site: Path) -> None:
+    use = read(site, "index.html").split('id="use"')[1]
+    assert all(f"<dd>{value}</dd>" in use for value in ("http://localhost:5173", "https://your-app.example.com", "/search"))
+    assert "Quick Check opens one route" in use and 'href="save-a-flow.html"' in use
+
+
+def test_only_the_failing_overview_leads_straight_to_the_passing_retest(site: Path) -> None:
+    link = 'href="../fixed/retest.html">See the passing retest<'
+    assert [page for page in PAGES if link in read(site, page)] == ["crash/overview.html"]
 
 
 def test_the_two_runs_are_a_live_only_crash_with_200_on_both_sides_and_its_passing_retest(site: Path) -> None:
@@ -85,6 +108,14 @@ def test_a_recording_that_names_another_site_stops_the_build(tmp_path: Path) -> 
         file.write_text(file.read_text(encoding="utf-8").replace("trail-finder.example", "real-app.example.com"), encoding="utf-8")
     with pytest.raises(BuildError, match="names the address real-app.example.com"):
         Site(tmp_path / "recorded", tmp_path / "dist").build()
+
+
+def test_a_recording_that_tells_another_story_stops_the_build(tmp_path: Path) -> None:
+    shutil.copytree(RECORDED, tmp_path / "recorded")
+    first, second = sorted((tmp_path / "recorded").iterdir())
+    second.rename(tmp_path / "recorded" / "0")  # now the passing run comes first
+    with pytest.raises(BuildError, match="front page does not describe"):
+        Site(tmp_path / "recorded", tmp_path / "dist")._check_story()
 
 
 def test_a_link_without_a_public_page_stops_the_build(tmp_path: Path) -> None:

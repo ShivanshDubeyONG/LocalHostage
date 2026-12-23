@@ -1,11 +1,10 @@
 {% extends "dash/base.html.j2" %}
 {% from "show.html.j2" import policy %}
-{% from "dash/_runs.html.j2" import run_list %}
 {% from "dash/_artwork.html.j2" import artwork %}
-{% set heading = "Runs the same steps on localhost and your live site, and shows where they differ" %}
+{% set heading = "See why your app works locally but breaks after deploy" %}
 {% block head %}{{ policy() }}{% endblock %}
 {% block title %}Local against live{% endblock %}
-{% block description %}{{ heading }}.{% endblock %}
+{% block description %}LocalHostage runs the same steps on localhost and on your live site, and shows where they differ.{% endblock %}
 {% block body_class %} page-new page-enters page-show{% endblock %}
 {% block nav %}{% endblock %}
 {% block main %}
@@ -13,11 +12,11 @@
   <header class="poster-head"><h1>{{ heading }}</h1></header>
   <div class="poster-form">
     <div class="check-form show-tray">
-      <p class="field show-what"><span class="show-label">Recorded demo</span> <span class="show-says">{{ checked }}</span></p>
-      {% for side, says in sides %}
+      {% for side, says in [("local", "HTTP 200, search worked"), ("live", "HTTP 200, search crashed")] %}
       <p class="field"><span class="show-label"><span class="lane-dot lane-dot-{{ side }}" aria-hidden="true"></span>{{ side|capitalize }}</span> <span class="show-says">{{ says }}</span></p>
       {% endfor %}
-      <a class="run-button" href="/runs/{{ runs[0].name }}/overview"><span class="run-face">Try the demo<svg class="run-arrow" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 10H16M10.5 4.5 16 10l-5.5 5.5"/></svg></span></a>
+      <a class="run-button show-demo" href="/runs/{{ crash }}/overview"><span class="run-face"><span>Try the demo <small>Recorded run, nothing to install</small></span></span></a>
+      <a class="run-button show-download" href="{{ download.url }}"><span class="run-face"><span>Download for Windows <small>{{ download.version }}, x64 ZIP, {{ download.size }}</small></span></span></a>
     </div>
   </div>
   {{ artwork(heading, slip=True) }}
@@ -25,8 +24,39 @@
 
 <div class="ledger">
   <section aria-labelledby="recorded">
-    <div class="ledger-head"><h2 id="recorded">Recorded runs</h2></div>
-    {{ run_list(runs) }}
+    <div class="ledger-head"><h2 id="recorded">Recorded demo</h2></div>
+    <ol class="rows runs show-runs">
+      {% for href, title, verdict, result in [("/runs/" ~ crash ~ "/overview", "Before the fix", "fail", "Live search crashed"), ("/runs/" ~ fixed ~ "/retest", "After the fix", "pass", "The retest passed")] %}
+      <li class="row row-opens">
+        <a class="row-title" href="{{ href }}">{{ title }}</a>
+        <p class="row-verdict"><span class="outcome verdict-{{ verdict }}">{{ verdict|capitalize }}</span></p>
+        <p class="row-result">{{ result }}</p>
+        <p class="row-detail">Both pages returned HTTP 200</p>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <section aria-labelledby="use">
+    <div class="ledger-head"><h2 id="use">Use on your app</h2></div>
+    <div class="show-use">
+      <ol class="show-steps">
+        <li><a href="{{ download.url }}">Download the ZIP</a> and extract all of it.</li>
+        <li>Open the extracted folder and double-click LocalHostage. The dashboard opens in your browser, which can take half a minute the first time.</li>
+        <li>Start your own app.</li>
+        <li>Under New Check, enter its Local URL, Live URL and Route, then run the comparison.</li>
+      </ol>
+      <dl class="show-example" aria-label="Example">
+        <div><dt>Local URL</dt><dd>http://localhost:5173</dd></div>
+        <div><dt>Live URL</dt><dd>https://your-app.example.com</dd></div>
+        <div><dt>Route</dt><dd>/search</dd></div>
+      </dl>
+      <div class="show-notes">
+        <p>Quick Check opens one route. If the bug needs typing or a click, <a href="/save-a-flow">save a flow</a>.</p>
+        <p>The program is not code-signed. If Windows shows "Windows protected your PC", choose More info, then Run anyway. A PC with Smart App Control on may block it.</p>
+        <details><summary>Check the file you downloaded</summary><p>SHA-256 of {{ download.file }}</p><p><code>{{ download.sha256 }}</code></p><p>In PowerShell, in your Downloads folder: <code>Get-FileHash {{ download.file }}</code></p></details>
+      </div>
+    </div>
   </section>
 </div>
 {% endblock %}

@@ -9,13 +9,13 @@ from __future__ import annotations
 
 import re
 import shutil
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
 from jinja2 import ChoiceLoader, Environment, FileSystemLoader
 
-from localhostage.dashboard.pages import split_runs
 from localhostage.dashboard.run_view import TABS, run_context
 from localhostage.report_html import PACKAGE_DIR, load_side, page_css
 from localhostage.runs import load_report
@@ -24,9 +24,29 @@ HERE = Path(__file__).resolve().parent
 RECORDED, DIST = HERE / "recorded", HERE / "dist"
 SLUGS = [("crash", "Before the fix"), ("fixed", "After the fix")]  # in the order they ran
 SOURCE = "https://github.com/ShivanshDubeyONG/LocalHostage"
+GUIDE = "/save-a-flow"
 # the only addresses a page may name: the two recorded sides, the source, and the namespace of inline SVG
-HOSTS = {"localhost:5173", "trail-finder.example", "github.com", "www.w3.org"}
+HOSTS = {"localhost:5173", "trail-finder.example", "your-app.example.com", "github.com", "www.w3.org"}
 MACHINE = [r"\b[A-Za-z]:[\\/](?!/)", r"/(?:home|Users|tmp|mnt)/", r"127\.0\.0\.1", r"\bonrender\.com", r"\b(?:replay|report|retest|run)\.json", r"report\.html"]
+
+
+@dataclass
+class Download:
+    """The published Windows package. Publish the release first, then change this: the page links straight to the file."""
+    version: str
+    size: str
+    sha256: str
+
+    @property
+    def file(self) -> str:
+        return f"LocalHostage-{self.version}-windows-x64.zip"
+
+    @property
+    def url(self) -> str:
+        return f"{SOURCE}/releases/download/v{self.version}/{self.file}"
+
+
+DOWNLOAD = Download("0.1.0", "204 MB", "17ef6fea25278b74bcca2d3aae68e84c2430c37adba92401c131f51a8305eb3c")
 
 
 class BuildError(Exception):
@@ -55,11 +75,13 @@ class Site:
 
     def _link(self, target: str, run: str) -> str:
         """The address of one link as seen from the pages of a run, or from the front page when run is ''."""
-        if target.startswith(("#", "data:")) or target == SOURCE:
+        if target.startswith(("#", "data:")) or target in (SOURCE, DOWNLOAD.url):
             return target
         up, (path, mark, part) = "../" if run else "", target.partition("#")
         if path == "/":
-            return f"{up}index.html"
+            return f"{up}index.html{mark}{part}"
+        if path == GUIDE:
+            return f"{up}save-a-flow.html"
         parts = [p for p in path.split("/") if p]
         if path in dict(TABS):  # written as steps#step-default-live-3 on a run's own pages
             return f"{path}.html{mark}{part}"
@@ -89,17 +111,18 @@ class Site:
         (self.out / to).write_text(html, encoding="utf-8", newline="\n")
 
     def _front(self) -> None:
-        rows, _ = split_runs(self.dirs[0].parent)
-        by_name = {r["name"]: r for r in rows}
-        runs = [{**by_name[d.name], "title": label, "context": f"{by_name[d.name]['title']} · {by_name[d.name]['context']}", "short_day": by_name[d.name]["day"]} for d, (_, label) in zip(self.dirs, SLUGS)]
-        self._write("index.html", "home.html.j2", "workbench.css", runs=runs, checked=rows[0]["title"], sides=[(side, self._says(side)) for side in ("local", "live")])
+        self._check_story()
+        crash, fixed = (d.name for d in self.dirs)
+        self._write("index.html", "home.html.j2", "workbench.css", crash=crash, fixed=fixed, download=DOWNLOAD)
+        self._write("save-a-flow.html", "save-a-flow.html.j2", "run.css")
 
-    def _says(self, side: str) -> str:
-        """'HTTP 200, JavaScript error' for one side of the first run."""
-        run = load_side(self.dirs[0], "default", side)
-        if run is None:
-            raise BuildError(f"the recorded {side} side of {self.dirs[0].name} cannot be read. Run: python showcase/record.py")
-        return f"HTTP {run.steps[0].status}, {'JavaScript error' if run.page_errors else 'no errors'}"
+    def _check_story(self) -> None:
+        """The front page tells the recording in words of its own, so stop when a new recording says something else."""
+        for run_dir, verdict, live_errors in zip(self.dirs, ("fail", "pass"), (True, False)):
+            local, live = (load_side(run_dir, "default", side) for side in ("local", "live"))
+            told = local and live and [s.steps[0].status for s in (local, live)] == [200, 200] and not local.page_errors
+            if not told or bool(live.page_errors) != live_errors or load_report(run_dir)["verdict"] != verdict:
+                raise BuildError(f"the front page does not describe what {run_dir.name} recorded. Change showcase/templates/home.html.j2 or run: python showcase/record.py")
 
     def build(self) -> list[Path]:
         if self.out.exists():
@@ -109,7 +132,8 @@ class Site:
             (self.out / slug).mkdir(parents=True)
             for tab, _ in TABS:
                 context = run_context(load_report(run_dir), run_dir, tab)
-                self._write(f"{slug}/{tab}.html", "run.html.j2", "run.css", run_dir.name, recorded=recorded, this_run=label, evidence_name="Evidence", **context)
+                after_fix = "" if run_dir == self.dirs[-1] else f"/runs/{self.dirs[-1].name}/retest"
+                self._write(f"{slug}/{tab}.html", "run.html.j2", "run.css", run_dir.name, recorded=recorded, after_fix=after_fix, this_run=label, evidence_name="Evidence", **context)
         self._front()
         return sorted(p for p in self.out.rglob("*") if p.is_file())
 
