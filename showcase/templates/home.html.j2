@@ -1,0 +1,32 @@
+{% extends "dash/base.html.j2" %}
+{% from "show.html.j2" import policy %}
+{% from "dash/_runs.html.j2" import run_list %}
+{% from "dash/_artwork.html.j2" import artwork %}
+{% set heading = "Runs the same steps on localhost and your live site, and shows where they differ" %}
+{% block head %}{{ policy() }}{% endblock %}
+{% block title %}Local against live{% endblock %}
+{% block description %}{{ heading }}.{% endblock %}
+{% block body_class %} page-new page-enters page-show{% endblock %}
+{% block nav %}{% endblock %}
+{% block main %}
+<div class="poster">
+  <header class="poster-head"><h1>{{ heading }}</h1></header>
+  <div class="poster-form">
+    <div class="check-form show-tray">
+      <p class="field show-what"><span class="show-label">Recorded demo</span> <span class="show-says">{{ checked }}</span></p>
+      {% for side, says in sides %}
+      <p class="field"><span class="show-label"><span class="lane-dot lane-dot-{{ side }}" aria-hidden="true"></span>{{ side|capitalize }}</span> <span class="show-says">{{ says }}</span></p>
+      {% endfor %}
+      <a class="run-button" href="/runs/{{ runs[0].name }}/overview"><span class="run-face">Try the demo<svg class="run-arrow" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 10H16M10.5 4.5 16 10l-5.5 5.5"/></svg></span></a>
+    </div>
+  </div>
+  {{ artwork(heading, slip=True) }}
+</div>
+
+<div class="ledger">
+  <section aria-labelledby="recorded">
+    <div class="ledger-head"><h2 id="recorded">Recorded runs</h2></div>
+    {{ run_list(runs) }}
+  </section>
+</div>
+{% endblock %}

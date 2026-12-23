@@ -1,0 +1,21 @@
+/* The public showcase only, inlined after the dashboard's own sheets. */
+.show-tray { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(14.25rem, max-content); }
+.show-tray .field { display: grid; align-content: center; gap: 0.1rem; min-height: var(--cell); padding: 0 1rem; }
+.show-label { color: var(--ink-2); font: 600 var(--fs-0)/1.3 var(--sans); }
+.show-says { font: 400 1.0625rem/1.4 var(--mono); overflow-wrap: anywhere; }
+.show-what .show-says { font-family: var(--sans); }
+.page-show .run-button { text-decoration: none; }
+
+/* the sentence is longer than the heading of New check, and a low window leaves it less height under LOCAL */
+@media (min-width: 62.01rem) and (max-height: 46rem) {
+  .page-show :is(h1, .art-heading) { font-size: clamp(1.5rem, 2.5vw, 2.5rem); }
+}
+@media (max-width: 78rem) {
+  .show-tray { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .show-tray :is(.show-what, .run-button) { order: 1; }
+}
+@media (max-width: 40rem) {
+  .show-tray { --cell: 3.5rem; grid-template-columns: minmax(0, 1fr); }
+  .show-tray .show-what { order: 0; }
+  .show-says { font-size: 1rem; }
+}

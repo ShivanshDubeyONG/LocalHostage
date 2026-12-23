@@ -1,0 +1,8 @@
+{# Takes the place of the form that starts a retest: a recorded page cannot start one, but the first run has its retest. #}
+{% if not retest %}
+<section class="retest-run" aria-labelledby="h-retest">
+  <h2 id="h-retest">Retested after the fix</h2>
+  <p class="lead-facts">Same targets, flow and timeout.</p>
+  <p class="result-next"><a class="action action-main" href="/runs/{{ recorded[-1][0] }}/retest">Open the retest</a></p>
+</section>
+{% endif %}

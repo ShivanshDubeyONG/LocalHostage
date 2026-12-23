@@ -1,0 +1,14 @@
+{% extends "dash/run.html.j2" %}
+{% from "show.html.j2" import policy %}
+{% block head %}{{ policy() }}{% endblock %}
+{% block title %}Recorded demo, {{ this_run|lower }}: {{ dict(tabs)[tab] }}{% endblock %}
+{% block description %}A recorded LocalHostage run of a small test site.{% endblock %}
+{% block body_class %} page-show{% endblock %}
+{% block nav %}
+<nav class="dash-nav" aria-label="Recorded runs">
+    <ul>{% for name, label in recorded %}
+      <li><a href="/runs/{{ name }}/{{ tab }}"{% if name == run_name %} aria-current="page"{% endif %}>{{ label }}</a>{% if name == run_name %}<span class="nav-mark" aria-hidden="true"></span>{% endif %}</li>{% endfor %}
+    </ul>
+  </nav>
+{% endblock %}
+{% block exports %}<p class="run-exports"><span class="private-tag">Recorded demo</span></p>{% endblock %}
