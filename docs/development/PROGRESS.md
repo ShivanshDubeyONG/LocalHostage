@@ -736,3 +736,10 @@ Tests: whole suite, 74 files, six at a time: 1119 passed. After the last edit (C
 Verified by: every link of the 9 pages clicked at 1366x768 and 390x844 behind a plain file server, and opened from disk, with no LocalHostage running. All saved runs render the same bytes in the local dashboard as before (117 pages). `pip install . && python showcase/build.py` from a clean copy on Ubuntu, Python 3.14, no Chromium: the same 14 files as on Windows, Python 3.11. Installed wheel: smoke_installed.py PASS. Own search of the output for paths, addresses, run files and PNG metadata: only the two fixture hosts, the repo link and the SVG namespace.
 Problems: not deployed. Render's docs do not say which Python a static site build has or how it resolves /foo, so the links name .html files. The first recording was refused because the browser started cold and took over 5 s; running it again worked.
 Next-risk: a new link or form in the run templates stops the showcase build until build.py knows where it goes.
+
+## Showcase heading in the wider heading font of Linux — DONE
+Changed: the sentence on the front page of the showcase is smaller (showcase.css), so it stays under LOCAL when no condensed font is installed.
+Tests: GitHub, commit 51a2440: 1117 passed, 2 failed (the sentence ran into LOCAL at 1920 and 1366 px). After the fix: the showcase browser tests, now also with Verdana as the heading font: 19 passed.
+Verified by: the same fault made here by setting --display to Verdana, then 13 window sizes in three fonts with the fix: none overlaps.
+Problems: my local copy with Linux widths changed --sans and --mono but not --display, so it did not show this.
+Next-risk: a longer sentence on the front page needs the same check; the test has it.

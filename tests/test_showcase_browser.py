@@ -85,10 +85,14 @@ def test_every_link_of_every_page_can_be_clicked_and_shows_its_target(browser: B
     assert clicked > 60 and wrong == []
 
 
+# the second is as wide as a heading gets where no condensed font is installed
+@pytest.mark.parametrize("font", ["", "Verdana, 'DejaVu Sans'"], ids=["own font", "wide font"])
 @pytest.mark.parametrize("width, height", [(1920, 1080), (1366, 768), (1280, 600), (1024, 768), (768, 1024), (390, 844), (320, 640)])
-def test_the_first_screen_has_the_sentence_and_the_action_and_nothing_lies_over_them(browser: Browser, base: str, width: int, height: int) -> None:
+def test_the_first_screen_has_the_sentence_and_the_action_and_nothing_lies_over_them(browser: Browser, base: str, width: int, height: int, font: str) -> None:
     page, _ = open_page(browser, (width, height))
     page.goto(base)
+    if font:
+        page.add_style_tag(content=f":root {{ --display: {font} }}")
     head, action = page.locator("h1").bounding_box(), page.get_by_role("link", name="Try the demo").bounding_box()
     assert head and action and head["y"] + head["height"] <= action["y"] and action["y"] + action["height"] <= height
     assert 0 <= action["x"] and action["x"] + action["width"] <= width

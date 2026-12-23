@@ -6,9 +6,13 @@
 .show-what .show-says { font-family: var(--sans); }
 .page-show .run-button { text-decoration: none; }
 
-/* the sentence is longer than the heading of New check, and a low window leaves it less height under LOCAL */
+/* The sentence is longer than the heading of New check. It has to stay under LOCAL in any heading font: where there is no
+   condensed one, as on most Linux machines, it takes up to six lines. */
+@media (min-width: 62.01rem) {
+  .page-show :is(h1, .art-heading) { font-size: clamp(1.5rem, 2.6vw, 2.5rem); }
+}
 @media (min-width: 62.01rem) and (max-height: 46rem) {
-  .page-show :is(h1, .art-heading) { font-size: clamp(1.5rem, 2.5vw, 2.5rem); }
+  .page-show :is(h1, .art-heading) { font-size: clamp(1.25rem, 2.15vw, 2.25rem); }
 }
 @media (max-width: 78rem) {
   .show-tray { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
