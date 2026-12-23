@@ -102,16 +102,25 @@ OPEN_ERRORS = [
 ]
 
 
-def blocked_reason(report: dict[str, Any]) -> str:
-    """'Live · timed out', from the problems a blocked run recorded. Empty when they do not say which side it was."""
+def open_error(error: str) -> str:
+    """'connection refused' from what the browser said when a page did not open, or '' when it is not a known one."""
+    return next((words for pattern, words in OPEN_ERRORS if re.search(pattern, error)), "")
+
+
+def blocked_sides(report: dict[str, Any]) -> list[tuple[str, str]]:
+    """[('live', 'timed out')] from the problems a blocked run recorded. Empty when they do not say which side it was."""
     problems = report.get("problems")
-    reasons = []
+    sides = []
     for problem in problems if isinstance(problems, list) else []:
         found = re.match(r"Could not open the (local|live) URL (.*)", str(problem), re.S)
         if found:
-            why = next((words for pattern, words in OPEN_ERRORS if re.search(pattern, found[2])), "could not be opened")
-            reasons.append(f"{found[1].capitalize()} · {why}")
-    return ", ".join(reasons)
+            sides.append((found[1], open_error(found[2]) or "could not be opened"))
+    return sides
+
+
+def blocked_reason(report: dict[str, Any]) -> str:
+    """'Live · timed out' for a list of runs."""
+    return ", ".join(f"{side.capitalize()} · {why}" for side, why in blocked_sides(report))
 
 
 def result(report: dict[str, Any]) -> str:
