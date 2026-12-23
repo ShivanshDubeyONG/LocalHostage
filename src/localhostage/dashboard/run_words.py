@@ -7,6 +7,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 from localhostage.capture import RequestRecord
 from localhostage.dashboard.evidence_links import failed_step, step_anchor
+from localhostage.route_name import cut
 from localhostage.run_label import open_error
 from localhostage.runner import Run, StepResult
 
@@ -29,10 +30,6 @@ class Link(str):
 
 
 Phrase = tuple[str, ...]  # plain text, Code and Link, in reading order
-
-
-def cut(text: str, n: int) -> str:
-    return text if len(text) <= n else text[: n - 1] + "…"
 
 
 def count(n: int, word: str) -> str:
