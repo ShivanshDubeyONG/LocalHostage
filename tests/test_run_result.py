@@ -135,11 +135,20 @@ def test_a_failed_api_request_gets_its_own_marked_row(tmp_path: Path) -> None:
 
 def test_a_finding_without_its_own_wording_uses_its_title_and_summary(tmp_path: Path) -> None:
     made_up = {"check_id": "localhost_in_bundle", "severity": "high", "title": "Deployed JavaScript points at localhost", "summary": "app.js has it.",
-               "suggested_fix": "Set the URL. Then rebuild.", "evidence": [{"kind": "bundle", "side": "live", "detail": "x", "ref": "https://shop.example/app.js"}]}
+               "suggested_fix": "Set the URL. Then rebuild.", "evidence": [{"kind": "bundle", "side": "live", "detail": 'api="http://localhost:8000"', "ref": "https://shop.example/app.js"}]}
     p = pair([goto("local")], [goto("live")])
     result = run_with(tmp_path, p, made_up)
     assert "".join(result.title) == "Deployed JavaScript points at localhost"
     assert (result.detail, result.look, result.link) == ("app.js has it.", ("Set the URL.",), "")
+
+
+def test_an_old_finding_that_only_quotes_the_word_localhost_gets_no_advice_to_change_settings(tmp_path: Path) -> None:
+    old = {"check_id": "localhost_in_bundle", "severity": "high", "title": "Deployed JavaScript points at localhost", "summary": "2 reference(s).",
+           "suggested_fix": "Check the production environment variable. Then rebuild.",
+           "evidence": [{"kind": "bundle", "side": "live", "detail": 'e.indexOf("localhost")>=0', "ref": "https://cdn.example/ui.js"}]}
+    result = run_with(tmp_path, pair([goto("local")], [goto("live")]), old)
+    look = "".join(result.look)
+    assert look.startswith("Retest this run.") and "only mentions the word localhost" in look and "environment variable" not in look
 
 
 def run_with(folder: Path, p: RunPair, finding: dict[str, Any]) -> Any:
@@ -175,7 +184,8 @@ def test_blocked_says_which_side_did_not_open_and_why(tmp_path: Path) -> None:
     problems = [message for _, message in blocked_sides(p)]
     page = view(tmp_path, [p], verdict="blocked", status="blocked", problems=problems, quick_check={"path": "/"})
     assert said(page) == ("Local did not open: connection refused", ["Live returned HTTP 200", "Nothing was compared"])
-    assert page["result"].detail == REFUSED and page["result"].link == "steps#step-default-local-0"
+    assert page["result"].detail == "" and REFUSED in page["html"].partition('class="run-evidence"')[2]
+    assert page["result"].link == "steps#step-default-local-0"
     assert table(page) == [("1 goto /", "Did not open · connection refused", "HTTP 200", True), ("Browser errors", "Cannot be compared · stopped at step 1", "None logged", False)]
 
 
@@ -223,7 +233,7 @@ def test_no_retry_section_when_no_retry_ran(tmp_path: Path) -> None:
     p.live.attempts = [Attempt(1, "http_error", 500, 12.0)]
     html = view(tmp_path, [p], [document_status_finding(p)], quick_check={"path": "/"}, startup_retry=startup_report([p]))["html"]
     assert 'class="startup-retry"' not in html and "Attempt 1" not in html
-    assert "Not retried. Only a timeout or HTTP 502, 503 and 504 are tried again." in html.split('id="h-checks"')[1]
+    assert "Not retried. Only a timeout or HTTP 502, 503 and 504 are tried again." in html.partition('class="run-evidence"')[2]
 
 
 # ---- pass, long flows, old reports ----
@@ -232,10 +242,11 @@ def test_a_pass_says_what_it_checked(tmp_path: Path) -> None:
     p = pair([goto("local")], [goto("live")], errors=(["shared"], ["shared"]))
     scope = {"summary": "1 route checked · 0 interactions executed", "outside": "Other routes and flows were outside this run.", "planned_steps": 1}
     page = view(tmp_path / "a", [p], verdict="pass", quick_check={"path": "/"}, scope=scope)
-    assert said(page) == ("No findings on /", ["1 route checked", "0 interactions executed"]) and page["result"].detail == scope["outside"]
+    assert said(page) == ("No differences found on /", ["Local 200", "Live 200"])
+    assert ["".join(part) for part in page["covered"]] == ["1 route checked", "0 interactions"]
     assert page["result"].link == "" and table(page)[1] == ("page error shared", "Logged", "Logged", False)
     old = view(tmp_path / "b", [p], verdict="pass", quick_check={"path": "/"})
-    assert said(old)[1] == ["This run is from before the checked scope was recorded"]
+    assert said(old) == said(page), "what an older report did record reads the same"
 
 
 def test_uneventful_stretches_of_a_long_flow_are_folded(tmp_path: Path) -> None:

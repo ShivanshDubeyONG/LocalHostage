@@ -156,7 +156,7 @@ def test_the_steps_page_gives_each_side_its_own_record(runs: dict) -> None:
 def test_a_crash_on_a_200_leads_to_the_step_without_a_result(runs: dict) -> None:
     page = open_tab(runs, "crash")
     assert "reading 'price'" in page.inner_text(".result h2")
-    assert "Both sides returned HTTP 200 · Live stopped at step 4, before #results:not(:empty) appeared" in page.inner_text(".result-facts")
+    assert "Both sides returned HTTP 200 · Live stopped at step 4, before #results:not(:empty) appeared" in page.inner_text(".lead-facts")
     assert answer(page, "Look first").startswith("Repeat steps 1–4 on live")
     assert "HTTP 200 alone is not enough" in answer(page, "Verify the fix")
     assert every_link_lands(page) >= 3
@@ -166,7 +166,7 @@ def test_a_wrong_api_host_is_named_with_the_file_that_holds_it(runs: dict) -> No
     right, wrong = runs["hosts"]
     page = open_tab(runs, "wrong-host")
     assert page.inner_text(".result h2") == f"Live called {wrong}, not {right}"
-    assert "The browser blocked the answer (CORS)" in page.inner_text(".result-facts")
+    assert "The browser blocked the answer (CORS)" in page.inner_text(".lead-facts")
     assert answer(page, "Look first") == f"Set the frontend's API URL to {right} for the live build, then rebuild and redeploy. {wrong} is written in /app.js."
     assert f"send GET /api/search to {right}" in answer(page, "Verify the fix")
     assert "cors_blocked" in page.inner_text("main"), "the blocked answer is still listed"
@@ -183,9 +183,9 @@ def test_a_form_that_failed_is_named_instead_of_the_wait_after_it(runs: dict) ->
 
 def test_a_route_only_pass_names_what_is_left(runs: dict) -> None:
     page = open_tab(runs, "pass")
-    assert "expect_text" in answer(page, "Not checked") and page.locator(".answers dt").count() == 1
+    assert "signing in, anything behind a click" in answer(page, "Not checked") and page.locator(".answers dt").count() == 1
     page = open_tab(runs, "pass", "steps")
-    assert "1 route checked · 0 interactions executed" in page.inner_text(".steps-note") and page.locator(".failed-steps").count() == 0
+    assert page.inner_text(".tab-panel h2") == "The step completed on both sides" and page.locator(".failed-steps").count() == 0
 
 
 def test_the_shareable_summary_has_none_of_the_log_details(runs: dict) -> None:

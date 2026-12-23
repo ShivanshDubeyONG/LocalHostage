@@ -1,22 +1,23 @@
 {% if retest %}
 <section aria-labelledby="h-diff">
-  <h2 id="h-diff">Compared with <a class="mono" href="/runs/{{ retest.compared_to }}/overview">{{ retest.compared_to }}</a></h2>
+  <h2 id="h-diff">{{ retest.title }}</h2>
+  <p class="lead-facts">Compared with the run of <a href="/runs/{{ retest.compared_to }}/overview">{{ retest.before }}</a></p>
   <ul class="diff-summary">{% for group, items in retest.groups %}<li class="diff-chip diff-{{ group|replace(' ', '-') }}{% if not items %} diff-none{% endif %}">{{ group|capitalize }} <strong>{{ items|length }}</strong></li>{% endfor %}</ul>
   {% for group, items in retest.groups if items %}
   <div class="diff-group diff-group-{{ group|replace(' ', '-') }}">
-    <h3>{{ group|capitalize }} ({{ items|length }})</h3>
-    <ul class="diff-list">{% for f in items %}<li><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> <span class="mono">{{ f.check_id }}</span> {{ f.title }}{% if f.reason %}<br><span class="hint">Why: {{ f.reason }}</span>{% endif %}</li>{% endfor %}</ul>
+    <h3>{{ group|capitalize }} ({{ items|length }}){% if group == "not verified" %} <span class="hint">Gone from this run, but this run does not show that it is fixed.</span>{% endif %}</h3>
+    <ul class="diff-list">{% for f in items %}<li><strong>{{ f.title }}</strong> <span class="hint">{{ f.severity }} · <span class="mono">{{ f.check_id }}</span></span>{% if f.reason %}<p class="diff-why">Why: {{ f.reason }}</p>{% endif %}</li>{% endfor %}</ul>
   </div>
   {% endfor %}
 </section>
 {% endif %}
 
 <section class="retest-run" aria-labelledby="h-retest">
-  <h2 id="h-retest">Retest this run</h2>
-  <p>Runs the same targets, flow and timeout again{% if demo %} (starts the demo again){% endif %} and shows which findings are fixed, still present or new, and which could not be confirmed.</p>
+  <{{ "h3" if retest else "h2" }} id="h-retest">Retest this run</{{ "h3" if retest else "h2" }}>
+  <p class="lead-facts">Same targets, flow and timeout{% if demo %}, with the demo started again{% endif %}.{% if not retest %} Every finding is then listed as fixed, still present, new or not verified.{% endif %}</p>
   <form method="post" action="/runs/{{ run_name }}/retest">
     <input type="hidden" name="token" value="{{ token }}">
-    <button type="submit" class="primary">Retest {{ run_name }}</button>
+    <button type="submit" class="primary">Retest</button>
+    {% if reusable %}<a href="/?from={{ run_name }}">Change the targets first</a>{% endif %}
   </form>
-  {% if reusable %}<p class="retest-other">To change something first, <a href="/?from={{ run_name }}">use these targets</a> in New check.</p>{% endif %}
 </section>

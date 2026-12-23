@@ -45,6 +45,11 @@ def short_route(url: str) -> str:
     return cut(f"{parts.netloc}{parts.path or '/'}", 80)
 
 
+def short_urls(text: str) -> str:
+    """A sentence with every full URL in it cut to host and path. The whole address is on Steps & Console."""
+    return re.sub(r"https?://[^\s,;)]+", lambda m: short_route(m[0]), text)
+
+
 def query_values(url: str) -> list[tuple[str, str]]:
     try:
         return parse_qsl(urlsplit(url).query, keep_blank_values=True)
@@ -89,6 +94,11 @@ def step_error(step: StepResult) -> str:
 
 def steps_text(first: int, last: int) -> str:
     return f"Step {first}" if first == last else f"Steps {first}–{last}"
+
+
+def completed_text(sides: str, steps: int) -> str:
+    """'All 3 steps completed on both sides'."""
+    return f"{'The step' if steps == 1 else f'All {steps} steps'} completed on {sides}"
 
 
 def stopped_text(side: str, run: Run | None) -> str:

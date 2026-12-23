@@ -6,7 +6,7 @@ from localhostage.dashboard.next_steps import RETEST, first_load_advice
 from localhostage.dashboard.run_data import OTHER, SIDES, Result, RunData, step_link
 from localhostage.dashboard.run_requests import failed_request
 from localhostage.dashboard.run_words import Code, Phrase, not_run_text, step_error, step_text, steps_text
-from localhostage.run_label import blocked_sides
+from localhostage.run_label import blocked_sides, open_error
 from localhostage.runner import Run
 from localhostage.startup_recovery import RECOVERED
 
@@ -40,7 +40,8 @@ def _not_open(name: str, reasons: list[tuple[str, str]], data: RunData) -> Resul
             facts.append((f"{OTHER[side].capitalize()} returned ", Code(f"HTTP {first.status}")))
     facts.append(("Nothing was compared",))
     closed = "both sides" if len(reasons) > 1 else side
-    return Result(title, facts, detail=error.error if error else "", detail_is_code=True,
+    known = open_error(error.error) if error else ""  # then the title has it, and the exact text is in the evidence
+    return Result(title, facts, detail=error.error if error and not known else "", detail_is_code=True,
                   look=(FIXES.get(why, "Check the {side} URL.").format(side=side),),
                   missing=(f"Every step, request and browser error of the page on {closed}. This is not a pass.",),
                   verify=(RETEST, f": {closed} should open, and then the comparison runs."),

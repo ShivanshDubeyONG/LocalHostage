@@ -78,7 +78,9 @@ def test_bare_hosts_run_and_the_run_shows_the_full_targets(env: dict) -> None:  
     page.click(".run-button")
     page.wait_for_url(re.compile(r"/jobs/|/overview$"))
     page.wait_for_url("**/overview", timeout=30_000)
-    assert page.locator(".run-targets dd").all_inner_texts() == [env["local"], env["live"]]
+    assert page.locator(".run-host .mono").all_inner_texts() == [env[side].removeprefix("http://") for side in ("local", "live")]
+    page.click(".run-evidence summary")
+    assert page.locator(".what-ran .url").all_inner_texts() == [env["local"], env["live"]]
     assert page.inner_text(".verdict-line .verdict") == "Pass" and env["errors"] == []
 
 
@@ -148,6 +150,8 @@ def test_a_live_side_that_never_answers_is_named_in_the_list(env: dict) -> None:
             page.wait_for_url("**/overview", timeout=30_000)
         assert page.inner_text(".result h2") == "Live did not open: timed out"
         page.goto(f"{env['dash']}/")
+        assert page.locator(".runs .row-result").all_inner_texts() == ["Live did not open"], "the same check twice is one row here"
+        page.goto(f"{env['dash']}/history")
         assert page.locator(".runs .row-result").all_inner_texts() == ["Live did not open"] * 2 and page.locator(".runs .row-detail").all_inner_texts() == ["Timed out"] * 2
         rows = [r.inner_text() for r in page.locator(".runs .row").all()]
         assert len(set(rows)) == 2, "two runs of the same check can be told apart"

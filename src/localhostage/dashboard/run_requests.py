@@ -29,6 +29,17 @@ def state_label(row: dict[str, Any]) -> str:
     return "Failed on both" if is_flagged(row) else "Matched"
 
 
+def requests_lead(groups: dict[str, list[dict[str, Any]]]) -> tuple[str, list[str]]:
+    """(what the Requests tab says first, how the rest divides)."""
+    flagged, one_side, matched = (len(groups[k]) for k in ("flagged", "one_side", "matched"))
+    total = flagged + one_side + matched
+    if not total:
+        return "No requests recorded", []
+    title = f"{flagged} request{'' if flagged == 1 else 's'} to look at" if flagged else "No failed requests"
+    facts = [f"{total} in all", f"{one_side} on one side only" if one_side else "", f"{matched} matched" if matched else ""]
+    return title, [f for f in facts if f]
+
+
 def group_rows(rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     """Every row in exactly one group: flagged or failed, made on one side only, or matched."""
     calm = [r for r in rows if not is_flagged(r)]

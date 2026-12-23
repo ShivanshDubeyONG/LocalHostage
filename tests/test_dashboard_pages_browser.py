@@ -214,8 +214,8 @@ def test_request_and_step_anchors_resolve_and_failed_things_come_first(env: dict
         page.close()
     page = open_page(env, run_path(env, "fail", "requests"))
     try:
-        headings = page.locator("h3.group-h").all_inner_texts()
-        assert headings[0].lower().startswith("flagged or failed")  # before "Only on one side" and "Matched"
+        headings = page.locator(".tab-panel h3").all_inner_texts()
+        assert [h.split(" (")[0] for h in headings] == ["Matched"], "the page crashed, but no request failed"
         row = page.get_attribute("table.req-table tbody tr", "id")
         page.goto(f"{env['base']}{run_path(env, 'fail', 'requests')}#{row}")
         assert page.evaluate("document.querySelector(':target').id") == row
@@ -239,7 +239,7 @@ def test_retest_categories_are_unchanged(env: dict) -> None:
             # still present comes before fixed whenever both exist
             order = [c.lower() for c in page.locator(".diff-group h3").all_inner_texts()]
             assert len(order) == sum(bool(items) for items in data["diff"].values()), "an empty group is only a count"
-            assert order == sorted(order, key=lambda t: ["still present", "new", "not verified", "fixed"].index(re.sub(r" \(\d+\)", "", t)))
+            assert order == sorted(order, key=lambda t: ["still present", "new", "not verified", "fixed"].index(t.split(" (")[0]))
             assert page.locator("form[action$='/retest'] button.primary").is_visible()
         finally:
             page.close()

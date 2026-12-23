@@ -104,7 +104,7 @@ def test_run_without_a_known_verdict_has_no_summary_link_and_the_route_refuses(d
 def test_overview_reads_result_then_comparison_then_the_rest(dash: Dash, tmp_path: Path) -> None:
     write_run(tmp_path / "runs", "20260101-100000")
     page = dash.get("/runs/20260101-100000/overview").text
-    order = [page.index(s) for s in ('class="verdict verdict-fail"', 'class="tabs"', 'id="h-result"', 'class="compare"', "Other findings (1)", 'id="h-checks"')]
+    order = [page.index(s) for s in ('class="verdict verdict-fail"', 'class="tabs"', 'id="h-result"', 'class="compare"', "Other findings (1)")]
     assert order == sorted(order)
     assert '<h2 id="h-result">Live returned <span class="mono">HTTP 500</span> for <span class="mono">GET /api</span></h2>' in page
     assert 'class="action action-main" href="requests#req-PLANTED-VARIANT-2">View failed request</a>' in page
@@ -145,7 +145,7 @@ def test_requests_tab_lists_flagged_rows_first(dash: Dash, tmp_path: Path) -> No
 def test_steps_tab_puts_failed_steps_and_errors_before_every_step(dash: Dash, tmp_path: Path) -> None:
     write_run(tmp_path / "runs", "20260101-100000")
     page = dash.get("/runs/20260101-100000/steps").text
-    failed, errors, every = page.index("Failed steps (1)"), page.index("Console and page errors"), page.index("Every step")
+    failed, errors, every = page.index("Failed steps (1)"), page.index("Page errors and console"), page.index("Every step")
     assert failed < errors < every
     assert 'href="#step-PLANTED-VARIANT-live-1"' in page and 'id="step-PLANTED-VARIANT-live-1"' in page
     assert 'id="console-PLANTED-VARIANT-live"' in page and "PLANTED-PAGE-ERROR" in page

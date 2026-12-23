@@ -4,10 +4,10 @@ from __future__ import annotations
 from typing import Any
 
 from localhostage.dashboard.next_steps import advice
-from localhostage.dashboard.run_data import Result, RunData, facts
+from localhostage.dashboard.run_data import SIDES, Result, RunData, facts
 from localhostage.dashboard.run_events import BROWSER_CHECKS
 from localhostage.dashboard.run_findings import BUILDERS
-from localhostage.dashboard.run_words import Code, Phrase, short_route
+from localhostage.dashboard.run_words import Code, Link, Phrase, count, completed_text, short_route
 from localhostage.report_view import SERIOUS
 
 
@@ -31,16 +31,41 @@ def finding_result(f: dict[str, Any], data: RunData) -> Result:
     return made
 
 
+def _answers(data: RunData) -> list[Phrase]:
+    """'Local 200' and 'Live 200' for a Quick Check, from the page each side ended on. Nothing for a run without that record."""
+    said: list[Phrase] = []
+    for side in SIDES:
+        run = data.variants[0]["runs"][side] if data.variants else None
+        status = next((s.status for s in reversed(run.steps) if s.status is not None), None) if run else None
+        if status is None:
+            return []
+        said.append((f"{side.capitalize()} ", Code(str(status))))
+    return said
+
+
+def _skipped_scan(data: RunData) -> str:
+    skipped = any(c.get("name") == "static scan" and c.get("state") == "skipped" for c in data.report.get("checks") or [] if isinstance(c, dict))
+    return " The static scan did not run either." if skipped else ""
+
+
 def clean_result(findings: list[dict[str, Any]], data: RunData, scope: dict[str, Any] | None) -> Result:
-    """A pass says what it is a pass of, and no more."""
-    where: Phrase = (" on ", Code(short_route(str(data.report["quick_check"]["path"])))) if data.quick else (" on this flow",)
-    summary = str(scope.get("summary") or "") if scope else ""
-    said = facts(*summary.split(" · ")) if summary else facts("This run is from before the checked scope was recorded")
-    unchecked: Phrase = ()
+    """A pass says what it is a pass of, and what nobody looked at."""
+    title: Phrase = ("No serious findings" if findings else "No differences found",)
     if data.quick:
-        unchecked = ("Whether the page shows the right content, such as search results. A flow with an ", Code("expect_text"), " step checks that.")
-    return Result(("No serious findings" if findings else "No findings", *where), said,
-                  detail=str(scope.get("outside") or "") if scope else "", unchecked=unchecked)
+        where = Code(short_route(str(data.report["quick_check"]["path"])))
+        unchecked = "Other pages, signing in, anything behind a click, and whether this page shows the right content."
+        return Result((*title, " on ", where), _answers(data), unchecked=(unchecked + _skipped_scan(data),))
+    said = facts(completed_text("both sides", data.planned)) if data.planned else []
+    unchecked = f"Anything outside the {count(data.planned, 'step')} of this flow." if data.planned else ""
+    return Result((*title, " in this flow"), said, unchecked=(unchecked + _skipped_scan(data),) if unchecked else ())
+
+
+def scope_line(scope: dict[str, Any] | None, variants: list[dict[str, Any]], passed: bool) -> list[Phrase]:
+    """How much was looked at: '1 route checked', '0 interactions', and requests that have no partner on the other side."""
+    if not scope or not scope.get("summary"):
+        return facts("This run is from before the checked scope was recorded")
+    alone = sum(len(v["one_side"]) for v in variants) if passed else 0  # after a failure they are only its consequence
+    return [*facts(*(str(scope["summary"]).replace(" executed", "").split(" · "))), *([(Link(f"{count(alone, 'request')} on one side only", "requests"),)] if alone else [])]
 
 
 def is_serious(finding: dict[str, Any]) -> bool:

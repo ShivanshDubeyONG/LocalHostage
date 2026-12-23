@@ -16,12 +16,14 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from localhostage.config import ConfigError
 from localhostage.dashboard import pages
 from localhostage.dashboard.check_form import DEFAULT_TIMEOUT_S, FormError, parse_timeout, read_check, refill
-from localhostage.dashboard.jobs import DONE, FAILED, RUNNING, JobBusy, JobRunner, demo_work, quick_check_work, retest_work, saved_flow_work
-from localhostage.dashboard.progress import Progress, phase_rows
+from localhostage.dashboard.jobs import DONE, JobBusy, JobRunner, demo_work, quick_check_work, retest_work, saved_flow_work
+from localhostage.dashboard.posted import posted_fields
+from localhostage.dashboard.progress import Progress
 from localhostage.dashboard.projects import by_project
 from localhostage.dashboard.run_view import TABS, run_context
 from localhostage.dashboard.saved_flows import find_saved_flows, pick_saved_flow
 from localhostage.dashboard.summary import SUMMARY_PATH, summary_download
+from localhostage.dashboard.waiting import job_view, retest_details
 from localhostage.demo import valid_name
 from localhostage.demo_catalog import demo_title
 from localhostage.export_cmd import ExportError
@@ -29,13 +31,11 @@ from localhostage.quick_check import DEFAULT_PATH
 from localhostage.runs import RUN_NAME, RunsError, list_run_dirs, load_report
 
 HOST = "127.0.0.1"
-MAX_FORM_BYTES = 8 * 1024
-RECENT = 5  # projects listed on New check
-DRAIN_BYTES = 64 * 1024  # bodies up to this size are read and refused politely; larger ones get the connection closed
 FILE_TYPES = {".png": "image/png", ".html": "text/html; charset=utf-8"}
 CSP = ("default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; "
        "frame-ancestors 'none'; base-uri 'none'")
 TAB_NAMES = [t for t, _ in TABS]
+RECENT = 5  # projects listed on New check
 REFRESH_S = 2  # how often the page of a running job loads itself again
 
 
@@ -107,23 +107,6 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return False
         return hmac.compare_digest(form.get("token", ""), self.server.token)
 
-    def _form(self) -> dict[str, str] | None:
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-        except ValueError:
-            length = -1
-        if not 0 <= length <= DRAIN_BYTES:
-            self.close_connection = True  # the unread body must not be parsed as the next request
-            return None
-        # read the body even when it is refused: answering first can reset the connection on Windows
-        body = self.rfile.read(length)
-        if length > MAX_FORM_BYTES:
-            return None
-        if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/x-www-form-urlencoded":
-            return None
-        fields = parse_qs(body.decode("utf-8", "replace"), max_num_fields=20)
-        return {k: v[0].strip() for k, v in fields.items()}
-
     # GET
 
     def do_GET(self) -> None:
@@ -167,8 +150,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return self._error(404, "No such run in progress. It may be from before the server restarted.")
         if job.state == DONE:
             return self._redirect(f"/runs/{job.run_name}/overview")
-        phases = phase_rows(job.progress, job.state == FAILED) if job.progress else []
-        self._page("job", job=job, phases=phases, refresh=job.state == RUNNING, refresh_s=REFRESH_S)
+        self._page("job", refresh_s=REFRESH_S, **job_view(job))
 
     def _run(self, name: str, rest: list[str]) -> None:
         run_dir = self.server.run_dir(name)
@@ -206,7 +188,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         if not self._host_ok():
             return self._send(400, b"Unknown Host header.", "text/plain")
-        form = self._form()
+        form = posted_fields(self)
         if form is None or not self._post_ok(form):
             return self._send(403, b"Refused: this form did not come from the dashboard page.", "text/plain")
         parts = [p for p in urlsplit(self.path).path.split("/") if p]
@@ -220,18 +202,23 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 if not valid_name(name):
                     return self._error(400, f"Unknown demo app {name!r}.")
                 progress = Progress()
-                return self._started(f"Demo: {demo_title(name)}", demo_work(str(self.server.out_dir), name, progress), None, progress)
+                return self._started(f"Demo: {demo_title(name)}", demo_work(str(self.server.out_dir), name, progress),
+                                     {"demo": demo_title(name)}, progress, "Built-in demo")
             if len(parts) == 3 and parts[0] == "runs" and parts[2] == "retest":
                 run_dir = self.server.run_dir(parts[1])
                 if run_dir is None:
                     return self._error(404, "No such run to retest.")
-                return self._started(f"Retest of {run_dir.name}", retest_work(str(self.server.out_dir), run_dir))
+                progress = Progress()
+                return self._started(f"Retest of {run_dir.name}", retest_work(str(self.server.out_dir), run_dir, progress),
+                                     retest_details(run_dir), progress, "Retest")
         except JobBusy as e:
             return self._error(409, str(e))
+        except RunsError as e:
+            return self._error(500, str(e))
         self._error(404, "There is no action at this address.")
 
-    def _started(self, label: str, work: Any, details: dict[str, str] | None = None, progress: Progress | None = None) -> None:
-        job = self.server.jobs.start(label, work, details, progress)
+    def _started(self, label: str, work: Any, details: dict[str, str], progress: Progress, ran: str) -> None:
+        job = self.server.jobs.start(label, work, details, progress, ran)
         self._redirect(f"/jobs/{job.id}")
 
     def _start_quick(self, form: dict[str, str]) -> None:
@@ -245,7 +232,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         except ConfigError as e:
             return self._home(400, str(e), values)
         details = {"local": check.local, "live": check.live, "path": check.path, "timeout": f"{check.timeout:g}"}
-        self._started(f"Quick Check {check.path}", work, details, progress)
+        self._started(f"Quick Check {check.path}", work, details, progress, "Quick Check")
 
     def _start_saved(self, form: dict[str, str]) -> None:
         chosen = pick_saved_flow(self.server.flows_dir, form.get("index", ""), form.get("file", ""))
@@ -260,4 +247,4 @@ class DashboardHandler(BaseHTTPRequestHandler):
         except ConfigError as e:
             return self._home(400, str(e))
         details = {"local": chosen.local_url, "live": chosen.live_url, "flow": chosen.name, "timeout": f"{timeout:g}"}
-        self._started(f"Saved flow: {chosen.name}", work, details, progress)
+        self._started(f"Saved flow: {chosen.name}", work, details, progress, "Saved flow")

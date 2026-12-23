@@ -33,7 +33,7 @@
   ("short", 1184, 302, [("LOCAL", 0, 0, 0.62), ("HOSTAGE", 489, 104, 0.66)]),
   ("tall", 1090, 610, [("LOCAL", 0, 0, 1), ("HOSTAGE", 90, 322, 0.95)])] %}
 
-{% macro artwork(heading, slip=False) -%}
+{% macro artwork(heading, slip=False, about="") -%}
 <div class="artwork" aria-hidden="true">
   {% for size, w, h, words in drawings %}
   <svg class="art-{{ size }} art-local" viewBox="0 0 {{ w }} {{ h }}" focusable="false">
@@ -53,7 +53,7 @@
       {% endfor %}
     </svg>
     {% endfor %}
-    <p class="art-heading">{{ heading }}</p>
+    <p class="art-heading">{% if about %}<span class="poster-about">{{ about }}</span> {% endif %}{{ heading }}</p>
   </div></div></div>
   <div class="art-divider"><span class="art-side art-side-local"><i class="lane-dot lane-dot-local"></i>Local</span><span class="art-side art-side-live"><i class="lane-dot lane-dot-live"></i>Live</span></div>
 </div>

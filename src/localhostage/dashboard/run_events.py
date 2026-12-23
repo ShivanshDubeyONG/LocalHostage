@@ -9,6 +9,7 @@ import re
 from typing import Any
 from urllib.parse import urlsplit
 
+from localhostage.bundle_refs import names_address
 from localhostage.capture import RequestRecord
 from localhostage.dashboard.run_requests import failed_request
 from localhostage.runner import Run
@@ -104,7 +105,7 @@ def _live_refs(finding: dict[str, Any]) -> set[str]:
 def named_hosts(finding: dict[str, Any]) -> set[str]:
     """The hosts a finding about the API host saw, in requests or in built files."""
     of, hosts = finding.get("check_id"), set()
-    if of == "wrong_api_host":
+    if of in ("wrong_api_host", "live_requests_localhost"):
         hosts = {urlsplit(r).netloc.lower() for r in _live_refs(finding)}
     for e in finding.get("evidence", []):
         detail = str(e.get("detail", ""))
@@ -113,6 +114,11 @@ def named_hosts(finding: dict[str, Any]) -> set[str]:
         elif of == "localhost_in_bundle":
             hosts |= set(LOCAL_HOST.findall(detail))
     return hosts - {""}
+
+
+def quotes_a_local_url(finding: dict[str, Any]) -> bool:
+    """False for a finding of an older scan, which also counted the bare word, as in s.indexOf("localhost")."""
+    return any(names_address(str(e.get("detail", ""))) for e in finding.get("evidence", []))
 
 
 def same_event(finding: dict[str, Any], lead: dict[str, Any], run: Run | None) -> str:

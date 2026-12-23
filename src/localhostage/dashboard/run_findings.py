@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from localhostage.capture import RequestRecord
 from localhostage.dashboard.evidence_links import failed_step, request_row
-from localhostage.dashboard.next_steps import built_file
+from localhostage.dashboard.host_steps import built_file
 from localhostage.dashboard.run_data import OTHER, Result, RunData, facts, step_link
 from localhostage.dashboard.run_events import BROWSER_CHECKS, failed_page, named_hosts
 from localhostage.dashboard.run_words import (Code, Phrase, cut, not_run_text, request_text, step_error, step_target, step_text, stop_fact, stopped_text,
@@ -138,13 +139,28 @@ def _wrong_host(f: Finding, data: RunData) -> Result | None:
         return None
     variant, row, link = found
     live = row["live"]
-    cors = any(o.get("check_id") == "cors_blocked" and live.url in {e.get("ref") for e in o.get("evidence", [])} for o in data.report["findings"])
-    answer: Phrase = ("It answered ", Code(f"HTTP {live.status}"))
-    if not live.status:
-        answer = ("The browser blocked the answer (CORS)",) if cors else ("It got no answer: ", Code(live.failure))
     return Result(("Live called ", Code(" and ".join(hosts)), ", not ", Code(expected)),
-                  facts(("The request was ", Code(f"{live.method} {url_text(live.url, live.url)}")), answer, stop_fact(variant["name"], "live", variant["runs"]["live"])),
+                  facts(("The request was ", Code(f"{live.method} {url_text(live.url, live.url)}")), _answer(live, data), stop_fact(variant["name"], "live", variant["runs"]["live"])),
                   row=row, link=link, link_text="View request")
+
+
+def _localhost_request(f: Finding, data: RunData) -> Result | None:
+    """The live page asked for an address on this machine, as the browser recorded it."""
+    hosts, found = sorted(named_hosts(f)), _cited_row(f, data)
+    if not hosts or found is None:
+        return None
+    variant, row, link = found
+    live = row["live"]
+    return Result(("Live called ", Code(" and ".join(hosts))),
+                  facts(("The request was ", Code(f"{live.method} {url_text(live.url, live.url)}")), _answer(live, data), stop_fact(variant["name"], "live", variant["runs"]["live"])),
+                  detail="For every other visitor that address is their own computer.", row=row, link=link, link_text="View request")
+
+
+def _answer(live: RequestRecord, data: RunData) -> Phrase:
+    cors = any(o.get("check_id") == "cors_blocked" and live.url in {e.get("ref") for e in o.get("evidence", [])} for o in data.report["findings"])
+    if live.status:
+        return "It answered ", Code(f"HTTP {live.status}")
+    return ("The browser blocked the answer (CORS)",) if cors else ("It got no answer: ", Code(live.failure))
 
 
 def _built_host(f: Finding, data: RunData) -> Result | None:
@@ -159,5 +175,5 @@ BUILDERS: dict[str, Callable[[Finding, RunData], Result | None]] = {
     "document_http_error": _page_status, "document_http_error_both": _page_status, "document_status_differs": _page_status,
     "page_error_live": _browser_error, "console_error_live": _browser_error, "flow_step_failed": _step_failed,
     "live_first_load_failed": _first_load, "http_error_status": _request_error, "resource_failed_live": _request_error, "request_failed": _request_error,
-    "wrong_api_host": _wrong_host, "unexpected_api_host": _built_host, "localhost_in_bundle": _built_host,
+    "wrong_api_host": _wrong_host, "live_requests_localhost": _localhost_request, "unexpected_api_host": _built_host, "localhost_in_bundle": _built_host,
 }

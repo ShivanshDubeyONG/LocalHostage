@@ -1,47 +1,57 @@
 {% extends "dash/base.html.j2" %}
 {% from "dash/_artwork.html.j2" import artwork %}
 {% set running = job.state == "running" %}
-{% block title %}{{ job.label }}{% endblock %}
+{% block title %}{{ "Running" if running else "Stopped" }}: {{ what }}{% endblock %}
 {% block body_class %} page-new page-job{% endblock %}
 {% block main %}
 {# the side that is running now has the whole stage; the page reloads, so it moves only on the first load after a change #}
 {% set stage = {"local": "var(--all-local)", "live": "0px"} %}
 {% set at = job.progress if running else none %}
-<div class="poster{% if at and at.age < refresh_s %} poster-moves{% endif %}{% if at and at.phase in stage %} poster-one-side{% endif %}"{% if running %} style="--elapsed:-{{ '%.1f'|format(job.elapsed) }}s
+<div class="poster{% if at and at.age < refresh_s %} poster-moves{% endif %}{% if at and at.phase in stage %} poster-one-side{% endif %}{% if not running %} poster-stopped{% endif %}"{% if running %} style="--elapsed:-{{ '%.1f'|format(job.elapsed) }}s
   {%- if at %};--at:{{ stage.get(at.phase, "var(--rest)") }};--from:{{ stage.get(at.before, "var(--rest)") }}{% endif %}"{% endif %}>
   <header class="poster-head">
-    <h1>{{ job.label }}</h1>
+    <h1>{% if about %}<span class="poster-about">{{ about }}</span> {% endif %}{{ what }}</h1>
   </header>
   <div class="poster-form">
-    <div class="check-form submitted">
-      {% if job.details %}
-      <dl class="submitted-fields">
-        {% for key, label, cell in [("local", "Local URL", "local"), ("live", "Live URL", "live"), ("path", "Route", "route"), ("flow", "Flow", "route"), ("timeout", "Timeout (s)", "timeout")] if job.details.get(key) %}
-        <div class="field field-{{ cell }}"><dt>{% if key in ("local", "live") %}<span class="lane-dot lane-dot-{{ key }}" aria-hidden="true"></span>{% endif %}{{ label }}</dt><dd>{{ job.details[key] }}</dd></div>
+    {% if fields %}
+    <dl class="check-form submitted">
+      {% for key, label, value in fields %}
+      <div class="field field-{{ key }}"><dt>{% if key in ("local", "live") %}<span class="lane-dot lane-dot-{{ key }}" aria-hidden="true"></span>{% endif %}{{ label }}</dt><dd>{{ value }}</dd></div>
+      {% endfor %}
+    </dl>
+    {% endif %}
+    {# the one place that says how the run is doing #}
+    <section class="run-status{% if not running %} run-stopped{% endif %}" aria-label="Status of this run">
+      {% if running %}
+      <p class="run-now" role="status"><strong>{{ now }}</strong> <span class="run-elapsed">{{ clock }}</span></p>
+      {% else %}
+      <p class="run-now" role="alert"><strong>{{ stopped }}</strong> <span class="run-elapsed">after {{ clock }}</span></p>
+      <p class="run-error">{{ job.error }}</p>
+      {% endif %}
+      {% if phases %}
+      <ol class="phases" aria-label="Stages">
+        {% for p in phases %}
+        <li class="phase phase-{{ p.state }}"{% if p.state == "now" %} aria-current="step"{% endif %}><span class="phase-bar" aria-hidden="true"></span>{{ p.label }}<span class="vh">, {{ {"done": "done", "now": "now", "stopped": "stopped here", "waiting": "not started"}[p.state] }}</span></li>
         {% endfor %}
-      </dl>
+      </ol>
       {% endif %}
       {% if running %}
-      {% set now = phases|selectattr("state", "equalto", "now")|first %}
-      <div class="run-progress">
-        <p class="run-face" role="status"><span>{{ now.label if now else "Running" }}</span><span class="run-elapsed">{{ job.elapsed|int }} s</span></p>
-        <span class="run-track" role="progressbar" aria-label="Run in progress"></span>
-      </div>
+      <p class="run-note">The result opens here.{% if sleepy %} A live server that was asleep can take close to a minute.{% endif %}</p>
       {% else %}
-      <p class="run-stopped"><a class="run-face" href="/">Back to New check</a></p>
+      <p class="run-note">This is not a result: nothing was compared and no report was written.</p>
+      <div class="run-after">
+        {% if again %}
+        <form method="post" action="/check">
+          <input type="hidden" name="token" value="{{ token }}">
+          {% for key in ("local", "live", "path", "timeout") %}<input type="hidden" name="{{ key }}" value="{{ again[key] }}">{% endfor %}
+          <button type="submit" class="primary">Run it again</button>
+        </form>
+        {% endif %}
+        <a href="/">Back to New check</a>
+      </div>
       {% endif %}
-    </div>
-    {% if running %}<p class="run-note">Running. The result opens here. A sleeping live server can take close to a minute.</p>{% endif %}
-    {% if not running %}<div class="form-error" role="alert"><p>The run could not finish: {{ job.error }}</p><p>No report was written.</p></div>{% endif %}
-    {% if phases %}
-    <ol class="phases" aria-label="Progress of this run">
-      {% for p in phases %}
-      <li class="phase phase-{{ p.state }}"{% if p.state == "now" %} aria-current="step"{% endif %}><span class="phase-mark" aria-hidden="true"></span><span><strong>{{ p.label }}</strong>
-        <span class="phase-note">{{ {"done": "Done", "now": "Now", "stopped": "Stopped here", "waiting": "Not started"}[p.state] }}{% if p.detail %}, {{ p.detail }}{% endif %}</span></span></li>
-      {% endfor %}
-    </ol>
-    {% endif %}
+    </section>
   </div>
-  {{ artwork(job.label) }}
+  {% if running %}{{ artwork(what, about=about) }}{% endif %}
 </div>
 {% endblock %}

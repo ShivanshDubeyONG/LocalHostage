@@ -41,10 +41,12 @@ class Job:
     started: float = field(default_factory=time.time)
     details: dict[str, str] = field(default_factory=dict)  # what was submitted, shown while it runs
     progress: Progress | None = None  # only for work that reports its phases
+    ran: str = ""  # Quick Check, Saved flow, Retest or Built-in demo
+    ended: float | None = None
 
     @property
     def elapsed(self) -> float:
-        return max(0.0, time.time() - self.started)
+        return max(0.0, (self.ended or time.time()) - self.started)
 
 
 def _finish(report: dict, report_path: Path) -> Path:
@@ -80,9 +82,9 @@ def demo_work(out_dir: str, name: str, progress: Progress) -> Callable[[], Path]
     return work
 
 
-def retest_work(out_dir: str, run_dir: Path) -> Callable[[], Path]:
+def retest_work(out_dir: str, run_dir: Path, progress: Progress) -> Callable[[], Path]:
     def work() -> Path:
-        return retest_once(str(run_dir), out_dir, note=lambda _: None)[2]
+        return retest_once(str(run_dir), out_dir, note=lambda _: None, on_phase=progress)[2]
     return work
 
 
@@ -95,12 +97,12 @@ class JobRunner:
         return next((j for j in self.jobs.values() if j.state == RUNNING), None)
 
     def start(self, label: str, work: Callable[[], Path], details: dict[str, str] | None = None,
-              progress: Progress | None = None) -> Job:
+              progress: Progress | None = None, ran: str = "") -> Job:
         with self._lock:
             busy = self.running()
             if busy is not None:
                 raise JobBusy(f"Another run is still going ({busy.label}). Wait for it to finish.")
-            job = Job(uuid.uuid4().hex[:12], label, details=details or {}, progress=progress)
+            job = Job(uuid.uuid4().hex[:12], label, details=details or {}, progress=progress, ran=ran)
             self.jobs[job.id] = job
             for old in list(self.jobs)[:-MAX_JOBS_KEPT]:
                 del self.jobs[old]
@@ -110,11 +112,11 @@ class JobRunner:
     def _run(self, job: Job, work: Callable[[], Path]) -> None:
         try:
             job.run_name = work().parent.name
-            job.state = DONE
+            job.ended, job.state = time.time(), DONE
         except PlaywrightError as e:
             first = (str(e).strip().splitlines() or ["browser error"])[0]
             job.error = f"The browser failed ({first}). Run `playwright install chromium` and try again."
-            job.state = FAILED
+            job.ended, job.state = time.time(), FAILED
         except Exception as e:  # shown on the job page instead of killing the server thread
             job.error = str(e) or type(e).__name__
-            job.state = FAILED
+            job.ended, job.state = time.time(), FAILED

@@ -6,9 +6,10 @@ from typing import Any
 from urllib.parse import quote, urljoin
 
 from localhostage.dashboard.evidence_links import failed_step, step_anchor
-from localhostage.dashboard.run_data import OTHER, SIDES, Result
-from localhostage.dashboard.run_events import BROWSER_CHECKS, answer_messages, on_error_page, repeated_errors
-from localhostage.dashboard.run_words import request_text, step_target
+from localhostage.dashboard.run_data import OTHER, SIDES
+from localhostage.dashboard.run_events import answer_messages, on_error_page, repeated_errors
+from localhostage.dashboard.run_words import not_run_text, completed_text, request_text, step_error, step_target, stopped_text
+from localhostage.run_label import open_error
 from localhostage.run_scope import error_key
 from localhostage.runner import Run, StepResult
 
@@ -67,39 +68,62 @@ def browser_messages(runs: dict[str, Run | None], masks: list[str]) -> dict[str,
     return out
 
 
-def _step(name: str, side: str, step: StepResult | None, index: int, run: Run | None) -> dict[str, Any]:
+def _word(step: StepResult) -> str:
+    if step.kind == "goto" and step.status is not None:
+        return f"HTTP {step.status}"
+    if step.ok:
+        return "Loaded" if step.kind == "goto" else "Passed"
+    return "Did not open" if step.kind == "goto" and open_error(step.error) else "Failed"
+
+
+def _cell(name: str, side: str, step: StepResult | None, index: int, run: Run | None) -> dict[str, Any]:
     anchor = step_anchor(name, side, step.index if step else index)
     if step is None or run is None:
         stop = failed_step(run)
-        return {"anchor": anchor, "step": None, "note": f"stopped at step {stop.index + 1}" if stop else ""}
+        return {"anchor": anchor, "step": None, "note": f"stopped at step {stop.index + 1}" if stop else "" if run else "no record"}
     is_page = step.kind == "goto"
-    return {"anchor": anchor, "step": step, "text": f"{step.kind} {step_target(step)}".strip(), "extra": step.args.get(EXTRA.get(step.kind, ""), ""),
+    return {"anchor": anchor, "step": step, "word": _word(step), "code": is_page and step.status is not None,
             "load": load_details(run, step) if is_page else None, "error": "" if is_page else step.error}
 
 
+def _row(name: str, runs: dict[str, Run | None], pair: tuple[StepResult | None, ...], index: int) -> dict[str, Any]:
+    made: StepResult = next(s for s in pair if s)
+    return {"n": made.index + 1, "text": f"{made.kind} {step_target(made)}".strip(), "extra": made.args.get(EXTRA.get(made.kind, ""), ""),
+            "failed": any(s and not s.ok for s in pair), "cells": {s: _cell(name, s, step, index, runs[s]) for s, step in zip(SIDES, pair)}}
+
+
 def _shots(run: Run | None, run_name: str, variant: str, side: str) -> list[dict[str, str]]:
-    return [{"name": n, "src": f"/runs/{quote(run_name)}/{quote(variant)}/{side}/{quote(f)}", "anchor": f"shot-{variant}-{side}-{n}"}
+    says = {"final": "at the end", "failure": "when the step failed"}
+    return [{"name": n, "says": says.get(n, n), "src": f"/runs/{quote(run_name)}/{quote(variant)}/{side}/{quote(f)}", "anchor": f"shot-{variant}-{side}-{n}"}
             for n, f in run.screenshots.items()] if run else []
 
 
-def steps_view(variant: dict[str, Any], run_name: str, result: Result, masks: list[str]) -> dict[str, Any]:
+def _lead(runs: dict[str, Run | None], planned: int) -> tuple[str, list[str]]:
+    """(what the Steps tab says first, what that left out)."""
+    if not any(r and r.steps for r in runs.values()):
+        return "No steps recorded", []
+    stops = {s: failed_step(r) for s, r in runs.items()}
+    down = [s for s in SIDES if stops[s]]
+    if not down:
+        there = [s for s in SIDES if runs[s]]
+        return completed_text("both sides" if len(there) == 2 else there[0], max(len(runs[s].steps) for s in there)), []
+    if len(down) == 2:
+        first, second = (stops[s].index + 1 for s in SIDES)
+        return (f"Both sides stopped at step {first}" if first == second else f"Local stopped at step {first}, live at step {second}"), []
+    side, other = down[0], OTHER[down[0]]
+    ran = runs[other]
+    return stopped_text(side, runs[side]), [f for f in (completed_text(other, len(ran.steps)) if ran else "", not_run_text(side, runs[side], planned)) if f]
+
+
+def steps_view(variant: dict[str, Any], run_name: str, planned: int, masks: list[str]) -> dict[str, Any]:
     name, runs = variant["name"], variant["runs"]
-    lead = result.finding if result.finding and name in result.finding["variants"][:1] else None
     pairs = zip_longest(*(runs[s].steps if runs[s] else [] for s in SIDES))
-    failed = []
-    for side in SIDES:
-        for s in runs[side].steps if runs[side] else []:
-            if not s.ok:
-                anchor = step_anchor(name, side, s.index)
-                leads = result.link == f"steps#{anchor}" or (lead is not None and lead.get("check_id") == "flow_step_failed")
-                failed.append({"side": side, "n": s.index + 1, "text": f"{s.kind} {step_target(s)}".strip(), "anchor": anchor,
-                               "reason": f"HTTP {s.status}" if s.status is not None else s.error, "look": result.look if leads else ()})
+    failed = [{"side": side, "n": s.index + 1, "text": f"{s.kind} {step_target(s)}".strip(), "anchor": step_anchor(name, side, s.index),
+               "reason": f"HTTP {s.status}" if s.status is not None else step_error(s)}
+              for side in SIDES for s in (runs[side].steps if runs[side] else []) if not s.ok]
     messages = browser_messages(runs, masks)
-    if lead is not None and lead.get("check_id") in BROWSER_CHECKS:
-        cited = lead["evidence"][0].get("detail") if lead.get("evidence") else None
-        first = next((m for m in messages["live"] if m["text"][:500] == cited), None)  # evidence keeps the first 500 characters
-        if first is not None:
-            first["look"] = result.look
-    return {"name": name, "failed": failed, "messages": messages, "shots": {s: _shots(runs[s], run_name, name, s) for s in SIDES},
-            "rows": [{s: _step(name, s, step, i, runs[s]) for s, step in zip(SIDES, pair)} for i, pair in enumerate(pairs)],
+    title, facts = _lead(runs, planned)
+    return {"name": name, "title": title, "facts": facts, "failed": failed, "messages": messages,
+            "shots": {s: _shots(runs[s], run_name, name, s) for s in SIDES},
+            "rows": [_row(name, runs, pair, i) for i, pair in enumerate(pairs)],
             "to_look_at": len(failed) + sum(m["state"] == "one-side" for m in messages["live"])}

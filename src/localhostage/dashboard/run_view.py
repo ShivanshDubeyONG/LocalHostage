@@ -1,9 +1,9 @@
 """Data for one run's dashboard tabs. It reads report.json, run.json and retest.json; nothing is measured here."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from localhostage.dashboard.check_form import recorded_check
 from localhostage.dashboard.evidence_links import link_evidence
@@ -11,23 +11,22 @@ from localhostage.dashboard.next_steps import advice
 from localhostage.dashboard.run_compare import compare
 from localhostage.dashboard.run_data import Result, RunData, run_data
 from localhostage.dashboard.run_events import not_compared, same_event
-from localhostage.dashboard.run_requests import group_rows, state_label
-from localhostage.dashboard.run_result import clean_result, finding_result, is_serious
+from localhostage.dashboard.run_requests import group_rows, requests_lead, state_label
+from localhostage.dashboard.run_result import clean_result, finding_result, is_serious, scope_line
+from localhostage.dashboard.run_retest import retest_view
 from localhostage.dashboard.run_steps import load_details, steps_view
 from localhostage.dashboard.run_stopped import blocked_result, incomplete_result
-from localhostage.dashboard.run_words import Code, Phrase, count, query_values, short_route
+from localhostage.dashboard.run_words import Code, Phrase, count, query_values, short_route, url_text
 from localhostage.export_cmd import ExportError, build_export
-from localhostage.recovery import NOT_VERIFIED
 from localhostage.report_html import SIDES, load_side, request_rows, sorted_findings
 from localhostage.report_view import cited_by, nice_time, row_state
-from localhostage.retest import RETEST_FILE
-from localhostage.run_label import checked, kind, lead_finding, named
+from localhostage.route_name import cut
+from localhostage.run_label import checked, host, kind, lead_finding, named, when
 from localhostage.run_scope import browser_errors
+from localhostage.site_name import project_name
 from localhostage.startup_recovery import FAILED_AGAIN, RECOVERED, startup_view
 
 TABS = [("overview", "Overview"), ("requests", "Requests"), ("steps", "Steps & Console"), ("retest", "Retest")]
-# Retest groups, the ones that still need work first. Only the groups a retest.json has are shown.
-RETEST_ORDER = ["still present", "new", NOT_VERIFIED, "fixed"]
 
 
 def _variants(report: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
@@ -41,21 +40,24 @@ def _variants(report: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
             row["state"], row["cited"] = row_state(row, refs)
             row["anchor"] = f"req-{name}-{i}"
             row["label"] = state_label(row)
-        variants.append({"name": name, "runs": runs, "rows": rows, **group_rows(rows),
-                         "summary": {s: entry[s] for s in SIDES}})
+            row["text"], row["query"] = _asked(row, runs)
+        groups = group_rows(rows)
+        title, facts = requests_lead(groups)
+        variants.append({"name": name, "runs": runs, "rows": rows, **groups, "title": title, "facts": facts})
     return variants
 
 
-def _retest(run_dir: Path) -> dict[str, Any] | None:
-    try:
-        data = json.loads((run_dir / RETEST_FILE).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    if not isinstance(data, dict) or not isinstance(data.get("diff"), dict):
-        return None
-    diff = data["diff"]
-    keys = [k for k in RETEST_ORDER if k in diff] + [k for k in diff if k not in RETEST_ORDER]
-    return {**data, "groups": [(k, diff[k] if isinstance(diff[k], list) else []) for k in keys]}
+def _asked(row: dict[str, Any], runs: dict[str, Any]) -> tuple[str, str]:
+    """('/api/search', 'q=rice') for a request: the short route, and its query because two requests can differ in nothing else."""
+    side = "live" if row["live"] else "local"
+    url = row[side].url
+    return url_text(url, runs[side].url), cut(urlsplit(url).query, 60)
+
+
+def _says_more(comparison: list[dict[str, Any]], planned: int) -> bool:
+    """False when the table would only repeat 'Local 200 · Live 200': one page, opened on both sides, nothing logged."""
+    cells = [c for g in comparison for r in g["rows"] for c in r["cells"].values()]
+    return planned != 1 or len(comparison) != 1 or any(c["state"] != "ok" or c["note"] for c in cells)
 
 
 def _summary_ok(report: dict[str, Any]) -> bool:
@@ -134,7 +136,9 @@ def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, An
     result = _result(findings, data, scope)
     masks = report["config"].get("masks") or []
     errors = browser_errors([(v["name"], v["runs"]["local"], v["runs"]["live"]) for v in variants], masks)
-    steps = [steps_view(v, run_dir.name, result, masks) for v in variants]
+    steps = [steps_view(v, run_dir.name, data.planned, masks) for v in variants]
+    comparison = compare(data, result, findings, errors)
+    live = host(report["config"].get("live_url")).rsplit("@", 1)[-1]
     return {
         "tab": tab,
         "tabs": TABS,
@@ -143,21 +147,26 @@ def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, An
         "run_state": report.get("status", "complete"),
         "findings": findings,
         "title": _title(report),
+        "project": "" if kind(report) == "demo" else project_name(live),
         "about": _about(report, variants),
         "result": result,
         "loads": _page_loads(result, variants),
-        "comparison": compare(data, result, findings, errors),
+        "comparison": comparison,
+        "compare_shown": report.get("verdict") != "pass" or _says_more(comparison, data.planned),
         "others": _others(findings, result, data),
         "targets": [(side, str(report["config"].get(f"{side}_url") or "")) for side in SIDES],
         "reusable": recorded_check(report) is not None,
         "scope": scope,
+        "covered": scope_line(scope, variants, report.get("verdict") == "pass"),
+        "hosts": [("local", host(report["config"].get("local_url")).rsplit("@", 1)[-1]), ("live", live)],
         "startup": startup,
         "retries": [v for v in startup or [] if v["result"] in (RECOVERED, FAILED_AGAIN)],
         "created": nice_time(report.get("created", "")),
+        "day": ", ".join(p for p in when(report.get("created", "")) if p),
         "demo": isinstance(report.get("demo"), dict) and bool(report["demo"].get("broken")),
         "variants": variants,
         "steps": sorted(steps, key=lambda s: (not s["failed"], s["name"] not in (result.variants or [s["name"]]))),
-        "retest": _retest(run_dir),
+        "retest": retest_view(run_dir),
         "summary_ok": _summary_ok(report),
         "tab_counts": {
             "requests": sum(len(v["flagged"]) for v in variants),

@@ -213,7 +213,7 @@ def test_job_page_states(dash: Dash, tmp_path: Path) -> None:
     gate = threading.Event()
     job = dash.server.jobs.start("Quick Check /", lambda: (gate.wait(5), tmp_path / "runs" / "20260101-100000" / "report.json")[1])
     running = dash.get(f"/jobs/{job.id}")
-    assert 'http-equiv="refresh"' in running.text and "Running." in running.text
+    assert 'http-equiv="refresh"' in running.text and "Starting" in running.text
     assert "Running now" not in running.text  # the banner is for other pages
     assert "Running now: Quick Check /" in dash.get("/history").text
     gate.set()
@@ -222,7 +222,8 @@ def test_job_page_states(dash: Dash, tmp_path: Path) -> None:
     failed = dash.server.jobs.start("broken", lambda: (_ for _ in ()).throw(ValueError("bad thing")))
     wait_done(dash.server.jobs, failed.id)
     page = dash.get(f"/jobs/{failed.id}")
-    assert "could not finish: bad thing" in page.text and 'http-equiv="refresh"' not in page.text
+    assert "<strong>The run stopped</strong>" in page.text and "bad thing" in page.text and "This is not a result" in page.text
+    assert 'http-equiv="refresh"' not in page.text
     assert dash.get("/jobs/nope").status_code == 404
 
 

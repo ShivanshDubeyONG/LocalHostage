@@ -122,7 +122,8 @@ def test_standalone_report_shows_scope_and_shared_errors_with_working_links(tmp_
 def test_dashboard_overview_links_errors_to_the_steps_tab(tmp_path: Path) -> None:
     report, folder = passing_run_folder(tmp_path / "20261221-042114")
     overview = render("run", token="t", **run_context(report, folder, "overview"))
-    assert 'id="h-result">No findings on <span class="mono">/</span></h2>' in overview and "1 route checked · 0 interactions executed" in overview
+    assert 'id="h-result">No differences found on <span class="mono">/</span></h2>' in overview
+    assert '<p class="lead-scope">1 route checked · 0 interactions</p>' in overview
     links = re.findall(r'href="steps#(console-[^"]+)"', overview)
     assert links == ["console-default-local", "console-default-live"]
     steps = render("run", token="t", **run_context(report, folder, "steps"))

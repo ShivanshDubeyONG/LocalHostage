@@ -8,9 +8,9 @@
 {%- elif r.first %}<span class="row-n"><span class="vh">Step </span>{{ r.first }}</span> <span class="mono">{{ r.kind }} {{ r.text }}</span>
 {%- else %}<span class="row-kind">{{ r.kind|capitalize }}</span> <span class="mono">{{ r.text }}</span>{% endif %}
 {%- endmacro %}
-<div class="compare-sheet"><table class="compare">
+<div class="sheet"><table class="compare">
   <caption class="vh">What local and live did, step by step</caption>
-  <thead><tr><th scope="col">Step</th><th scope="col">Local</th><th scope="col">Live</th></tr></thead>
+  {{ sides_head("Step") }}
   {% for g in comparison %}
   <tbody data-variant="{{ g.name }}">
     {% if comparison|length > 1 and not g.calm %}<tr class="variant-row"><th colspan="3" scope="rowgroup">Variant <span class="mono">{{ g.name }}</span></th></tr>{% endif %}

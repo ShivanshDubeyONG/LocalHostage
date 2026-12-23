@@ -135,10 +135,10 @@ def check_rows_match_run_data(runs: dict, case: str, page: Page) -> None:
 @pytest.mark.parametrize("width, height", [(1366, 650), (390, 844)])
 def test_a_live_500_is_answered_on_the_first_screen_and_links_to_the_exact_step(runs: dict, width: int, height: int) -> None:
     page, _ = open_run(runs, "http500", width, height)
-    assert (page.inner_text("h1"), page.inner_text(".verdict-line .verdict")) == ("/hotels/", "Fail")
+    assert (page.inner_text("h1 .mono"), page.inner_text(".verdict-line .verdict")) == ("/hotels/", "Fail")
     assert page.inner_text(".result h2") == "Live returned HTTP 500"
-    assert page.inner_text(".result-facts") == "Local returned HTTP 200 · Live stopped at step 1"
-    for part in (".verdict", ".result h2", ".result .action"):
+    assert page.inner_text(".lead-facts") == "Local returned HTTP 200 · Live stopped at step 1"
+    for part in (".verdict", ".result h2", ".lead-scope", ".result .action"):
         box = page.locator(part).bounding_box()
         assert box and box["y"] + box["height"] <= height, f"{part} needs scrolling at {width}x{height}"
     assert page.locator(".tab-panel > *").first.get_attribute("class") == "result"
@@ -167,7 +167,7 @@ def test_a_live_crash_on_http_200_leads_with_the_error_and_links_to_it(runs: dic
     page, _ = open_run(runs, "crash")
     check_rows_match_run_data(runs, "crash", page)
     assert [s["status"] for s in recorded_steps(runs, "crash", "live")] == [200]  # the premise: the document loaded
-    assert "missingField" in page.inner_text(".result h2") and "Both sides returned HTTP 200" in page.inner_text(".result-facts")
+    assert "missingField" in page.inner_text(".result h2") and "Both sides returned HTTP 200" in page.inner_text(".lead-facts")
     assert cells(page, "tr[data-step='1']") == ["HTTP 200", "HTTP 200"] and cells(page, ".marked") == ["Not logged", "Logged"]
     target = follow(page, "text=View live console")
     assert target == "console-default-live" and "missingField" in page.inner_text(f"#{target}")
@@ -178,7 +178,7 @@ def test_a_live_crash_on_http_200_leads_with_the_error_and_links_to_it(runs: dic
 def test_a_finding_names_its_variant_and_marks_only_that_one(runs: dict) -> None:
     page, _ = open_run(runs, "variants")
     assert page.inner_text(".result h2") == "Live returned HTTP 500 for /wheat"
-    assert page.inner_text(".result-facts") == "Variant wheat flour · Local returned HTTP 200 · Live stopped at step 1 · Step 2 did not run on live"
+    assert page.inner_text(".lead-facts") == "Variant wheat flour · Local returned HTTP 200 · Live stopped at step 1 · Step 2 did not run on live"
     assert page.locator("tbody[data-variant='wheat flour'] .marked").count() == 1 == page.locator(".marked").count()
     assert cells(page, "tbody[data-variant='wheat flour'] tr[data-step='2']") == ["Passed", "Not run · stopped at step 1"]
     assert follow(page, "text=View failed step") == "step-wheat flour-live-0"
@@ -191,12 +191,13 @@ def test_a_finding_names_its_variant_and_marks_only_that_one(runs: dict) -> None
 
 def test_scoped_pass_marks_no_row_and_says_what_it_covered(runs: dict) -> None:
     page, report = open_run(runs, "pass")
-    check_rows_match_run_data(runs, "pass", page)
     assert report["verdict"] == "pass" and report["findings"] == []
     assert page.locator(".marked, .result .action").count() == 0
-    assert page.inner_text(".result h2") == "No findings on /"
-    assert page.inner_text(".result-facts") == "1 route checked · 0 interactions executed"
-    assert page.inner_text(".result-detail") == "Other routes and flows were outside this run."
+    assert page.inner_text(".result h2") == "No differences found on /"
+    assert page.inner_text(".lead-facts") == "Local 200 · Live 200" and page.inner_text(".lead-scope") == "1 route checked · 0 interactions"
+    assert page.locator(".compare").count() == 0, "a table that repeats two equal statuses is left out"
+    page.click(".run-evidence summary")
+    assert "Other routes and flows were outside this run." in page.inner_text(".what-ran .scope")
 
 
 def test_blocked_run_names_the_unopened_side_and_does_not_look_like_a_pass(runs: dict) -> None:
@@ -206,21 +207,22 @@ def test_blocked_run_names_the_unopened_side_and_does_not_look_like_a_pass(runs:
     assert verdict.inner_text() == "Blocked" and "Not a pass" in page.inner_text(".not-pass")
     assert verdict.evaluate("e => getComputedStyle(e).borderTopStyle") == "dashed"
     assert page.inner_text(".result h2") == "Local did not open: connection refused"
-    assert page.inner_text(".result-facts") == "Live returned HTTP 200 · Nothing was compared"
+    assert page.inner_text(".lead-facts") == "Live returned HTTP 200 · Nothing was compared"
     assert follow(page, "text=View failed step") == "step-default-local-0"
-    assert "failed" in page.inner_text("#step-default-local-0")
+    assert "Did not open" in page.inner_text("#step-default-local-0") and "ERR_CONNECTION_REFUSED" in page.inner_text("#step-default-local-0")
 
 
 def test_incomplete_run_labels_the_steps_that_were_never_reached(runs: dict) -> None:
     page, _ = open_run(runs, "incomplete")
     assert page.inner_text(".result h2") == "Both sides stopped at step 2: click #missing"
-    assert page.inner_text(".result-facts") == "Steps 3–4 did not run on either side"
+    assert page.inner_text(".lead-facts") == "Steps 3–4 did not run on either side"
     assert cells(page, "tr[data-step='3']") == ["Not run · stopped at step 2"] * 2
     assert page.inner_text("tr[data-step='3'] th") == "Steps 3–4", "neither side recorded them, so they share a row"
+    page.click(".run-evidence summary")
     assert "steps 3-4 not run on local or live" in page.inner_text(".what-ran .scope")
     # an unreached step has no record; the link goes to the step the live side stopped at
     assert follow(page, "tr[data-step='3'] td[data-side='Live'] a") == "step-default-live-1"
-    assert "failed click #missing" in page.inner_text("#step-default-live-1")
+    assert page.inner_text("#step-default-live-1").startswith("Failed") and "click #missing" in page.inner_text(".step-failed th")
 
 
 def test_recovered_retry_shows_both_attempts_and_keeps_the_failing_verdict(runs: dict) -> None:
@@ -243,11 +245,12 @@ def test_recovered_retry_shows_both_attempts_and_keeps_the_failing_verdict(runs:
 @pytest.mark.parametrize("width", [1366, 390])
 def test_no_sideways_scroll_one_left_edge_and_screenshots(runs: dict, case: str, width: int) -> None:
     page, _ = open_run(runs, case, width)
-    edges = page.evaluate("['h1', '.tabs', '.result h2', '.compare-sheet', '.what-ran h2'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().left))")
+    edges = page.evaluate("['h1', '.tabs', '.result h2', '.lead-scope', '.compare', '.answers'].map(s => document.querySelector(s)).filter(e => e).map(e => Math.round(e.getBoundingClientRect().left))")
     assert len(set(edges)) == 1, f"{case}: the blocks start at {edges}"
+    assert len(edges) >= 5
     page.locator(".run-evidence").evaluate("e => e.open = true")
     assert overflow(page) <= 0, f"{case} scrolls sideways at {width}px with its evidence open"
-    if width == 390:
+    if width == 390 and case != "pass":
         first = page.locator(".compare tr[data-step] >> nth=0").locator("th, td")
         assert [first.nth(i).bounding_box()["y"] for i in range(3)] == sorted(first.nth(i).bounding_box()["y"] for i in range(3))
         assert page.evaluate("getComputedStyle(document.querySelector('.compare td[data-side]'), '::before').content") == '"Local"'

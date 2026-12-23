@@ -58,8 +58,8 @@ def test_a_live_500_points_at_the_one_log_entry_and_does_not_guess_a_cause(tmp_p
     said_next = answers(view(tmp_path, [p], [document_status_finding(p)], quick_check={"path": ROUTE}))
     assert said_next["Look first"] == f"Open the live server's logs at {AT} and find GET /hotels/, request ID req-1."
     assert said_next["Not known"] == "Why the server failed. The run only saw its answer, HTTP 500."
-    assert said_next["Verify the fix"].startswith("Retest: step 1, goto /hotels/, should return HTTP 200 on live.")
-    assert "only opens the route" in said_next["Verify the fix"] and "expect_text" in said_next["Verify the fix"]
+    assert said_next["Verify the fix"] == ("Retest: step 1, goto /hotels/, should return HTTP 200 on live. "
+                                           "That shows the page opens. It does not test what the page does.")
 
 
 @pytest.mark.parametrize("tab", ["overview", "steps"])
@@ -82,7 +82,7 @@ def test_the_local_error_is_not_offered_as_the_reason_for_the_live_500(tmp_path:
     assert messages(page, "local") == [("Cannot be compared", "Live stopped at step 1 (HTTP 500) and never ran this page. It does not explain the live error.")]
     assert messages(page, "live") == [("Same event", "This message is about the HTTP 500 at step 1.")]
     failed = page["steps"][0]["failed"]
-    assert [(f["side"], f["n"], f["reason"]) for f in failed] == [("live", 1, "HTTP 500")] and "GET /hotels/" in "".join(failed[0]["look"])
+    assert [(f["side"], f["n"], f["reason"]) for f in failed] == [("live", 1, "HTTP 500")]
     assert page["html"].count(BASE["live"] + ROUTE.replace("&", "&amp;")) == 1, "the full address of a load is written once per side"
 
 
@@ -124,7 +124,7 @@ def test_a_crash_with_a_logged_stack_points_at_the_line(tmp_path: Path) -> None:
 def test_a_crash_in_a_quick_check_says_that_a_200_is_not_enough(tmp_path: Path) -> None:
     p = pair([goto("local")], [goto("live")], errors=([], [NULL_ERROR]))
     verify = answers(view(tmp_path, [p], check_page_error_live(p, CONFIG), quick_check={"path": "/"}))["Verify the fix"]
-    assert "HTTP 200 alone is not enough" in verify and "expect_text" in verify
+    assert verify == "Retest: the error should be gone. HTTP 200 alone is not enough."
 
 
 # ---- the frontend calls another API than the one in the config ----
@@ -211,17 +211,18 @@ def test_a_route_only_pass_says_what_it_did_not_check(tmp_path: Path) -> None:
     p = pair([goto("local")], [goto("live")])
     scope = {"summary": "1 route checked · 0 interactions executed", "outside": "Other routes and flows were outside this run.", "planned_steps": 1}
     page = view(tmp_path, [p], verdict="pass", quick_check={"path": "/"}, scope=scope)
-    assert answers(page) == {"Not checked": "Whether the page shows the right content, such as search results. A flow with an expect_text step checks that."}
+    assert answers(page) == {"Not checked": "Other pages, signing in, anything behind a click, and whether this page shows the right content."}
 
 
-def test_a_blocked_run_says_what_is_missing_on_both_tabs(tmp_path: Path) -> None:
+def test_a_blocked_run_says_what_is_missing_once(tmp_path: Path) -> None:
     p = pair([goto("local", None, error=REFUSED)], [goto("live")], errors=([], ["boom"]))
     report = {"verdict": "blocked", "status": "blocked", "problems": [m for _, m in blocked_sides(p)], "quick_check": {"path": "/"}}
     page = view(tmp_path / "a", [p], **report)
     assert answers(page)["Look first"] == "Start the local server, or correct its URL in a new check."
     assert answers(page)["Missing"] == "Every step, request and browser error of the page on local. This is not a pass."
     steps = view(tmp_path / "b", [p], tab="steps", **report)
-    assert "<strong>Missing:</strong> Every step" in steps["html"]
+    assert "Every step, request" not in steps["html"], "Overview has said it"
+    assert (steps["steps"][0]["title"], [f["reason"] for f in steps["steps"][0]["failed"]]) == ("Local stopped at step 1", ["connection refused"])
     assert messages(steps, "live") == [("Cannot be compared", "Local stopped at step 1 (it did not open) and never ran this page.")]
 
 

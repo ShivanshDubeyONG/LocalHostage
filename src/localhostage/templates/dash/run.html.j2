@@ -1,15 +1,29 @@
 {% extends "dash/base.html.j2" %}
 {% set section = "history" %}
 {% macro words(phrase) -%}{% for part in phrase %}{% if part.code %}<span class="mono">{{ part }}</span>{% elif part.href %}<a href="{{ part.href }}">{{ part }}</a>{% else %}{{ part }}{% endif %}{% endfor %}{%- endmacro %}
+{% macro lead(id, title, facts=[], variant="") -%}
+<h2 id="{{ id }}">{{ title }}</h2>
+{% if facts or variant %}<p class="lead-facts">{% if variant %}<span class="in-variant">Variant <span class="mono">{{ variant }}</span></span>{% if facts %} · {% endif %}{% endif %}{{ facts|join(" · ") }}</p>{% endif %}
+{%- endmacro %}
+{% macro load(l) -%}
+<dl class="load">
+  <div><dt>URL</dt><dd class="url">{{ l.url }}</dd></div>
+  {% if l.status is not none %}<div><dt>Status</dt><dd class="mono">HTTP {{ l.status }}</dd></div>{% endif %}
+  {% if l.error %}<div><dt>Error</dt><dd><code class="detail">{{ l.error }}</code></dd></div>{% endif %}
+  {% if l.responded %}<div><dt>Responded</dt><dd class="mono">{{ l.responded }}</dd></div>{% endif %}
+  {% if l.request_id %}<div><dt>Request ID</dt><dd class="mono">{{ l.request_id }}</dd></div>{% endif %}
+  {% for h in l.redirects %}<div><dt>Redirected</dt><dd class="mono">HTTP {{ h.status }} from {{ h.url }}</dd></div>{% endfor %}
+</dl>
+{%- endmacro %}
+{% macro sides_head(first, last="") -%}
+<thead><tr><th scope="col">{{ first }}</th>{% for side in ["local", "live"] %}<th scope="col"><span class="lane-dot lane-dot-{{ side }}" aria-hidden="true"></span>{{ side|capitalize }}</th>{% endfor %}{% if last %}<th scope="col">{{ last }}</th>{% endif %}</tr></thead>
+{%- endmacro %}
 {% block title %}Run {{ run_name }}: {{ dict(tabs)[tab] }}{% endblock %}
 {% block main %}
 <header class="run-head run-state-{{ report.verdict }}">
-  <div class="verdict-line"><h1>{{ words(title) }}</h1> <span class="verdict verdict-{{ report.verdict }}">{{ report.verdict|capitalize }}</span>
+  <div class="verdict-line"><h1>{% if project %}<span class="run-project">{{ project }}</span> {% endif %}{{ words(title) }}</h1> <span class="verdict verdict-{{ report.verdict }}">{{ report.verdict|capitalize }}</span>
     {% if report.verdict in ("blocked", "incomplete") %}<span class="not-pass">Not a pass</span>{% endif %}</div>
-  <p class="run-meta">{{ about }} · {{ created }} · Run <span class="mono">{{ run_name }}</span></p>
-  <dl class="run-targets">
-    {% for side, url in targets if url %}<div><dt>{{ side|capitalize }}</dt><dd class="url">{{ url }}</dd></div>{% endfor %}
-  </dl>
+  <p class="run-meta">{{ about }} · {{ day }}{% for side, at in hosts if at %} · <span class="run-host">{{ side|capitalize }} <span class="mono">{{ at }}</span></span>{% endfor %}</p>
   <ul class="run-exports" aria-label="Export this run">
     {% if summary_ok %}<li><a class="action-share" href="/runs/{{ run_name }}/summary.json" download>Download shareable summary</a> <span class="hint">No URLs or page text</span></li>{% endif %}
     <li><a href="/runs/{{ run_name }}/report.html">Full report</a> <span class="private-tag">Private evidence</span></li>

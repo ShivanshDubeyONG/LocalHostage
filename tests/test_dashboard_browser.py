@@ -76,8 +76,8 @@ def run_form(page: Page, dash: str, local: str, live: str, path: str = "/search"
 def test_quick_check_from_the_form_then_follow_the_finding_and_retest(env: dict) -> None:
     page: Page = env["page"]
     run_form(page, env["dash"], env["local"], env["live"])
-    assert (page.inner_text("h1"), page.inner_text(".result h2")) == ("/search", "Live returned HTTP 500")
-    assert page.inner_text(".result-facts") == "Local returned HTTP 200 · Live stopped at step 1"
+    assert (page.inner_text("h1 .mono"), page.inner_text(".result h2")) == ("/search", "Live returned HTTP 500")
+    assert page.inner_text(".lead-facts") == "Local returned HTTP 200 · Live stopped at step 1"
     assert "GET /search" in page.inner_text(".answers div:has(dt:text-is('Look first')) dd")
     assert page.locator("tr[data-step='1'] td").all_inner_texts() == ["HTTP 200", "HTTP 500 · stopped here"]
 
@@ -92,8 +92,8 @@ def test_quick_check_from_the_form_then_follow_the_finding_and_retest(env: dict)
     page.click("nav.tabs >> text=Retest")
     page.click("button:has-text('Retest')")
     page.wait_for_url("**/overview", timeout=60_000)
-    assert page.inner_text(".result h2") == "No findings on /search"
-    assert page.inner_text(".result-facts") == "1 route checked · 0 interactions executed"
+    assert page.inner_text(".result h2") == "No differences found on /search"
+    assert page.inner_text(".lead-scope") == "1 route checked · 0 interactions"
     page.click("nav.tabs >> text=Retest")
     diff = page.inner_text("main")
     assert "Fixed (1)" in diff and "document_http_error" in diff
@@ -110,7 +110,8 @@ def test_unreachable_local_shows_blocked_not_pass(env: dict) -> None:
     assert page.inner_text(".verdict-line .verdict").lower() == "blocked"
     assert "Not a pass" in page.inner_text(".not-pass")
     assert page.inner_text(".result h2") == "Local did not open: connection refused"
-    assert "net::ERR_CONNECTION_REFUSED" in page.inner_text(".result-detail")
+    page.click(".run-evidence summary")
+    assert "net::ERR_CONNECTION_REFUSED" in page.inner_text(".run-evidence")
     page.goto(f"{env['dash']}/history")
     row = page.inner_text(".runs")
     assert "Blocked" in row and "Local did not open" in row and "Connection refused" in row and "pass" not in row.lower()
@@ -133,8 +134,8 @@ def test_keyboard_order_reaches_the_form_and_submits_with_enter(env: dict) -> No
     page.keyboard.type(env["live"])
     page.keyboard.press("Enter")
     page.wait_for_url("**/overview", timeout=60_000)
-    assert page.inner_text(".result h2") == "No findings on /"  # "/" is 200 on both
-    assert page.inner_text(".result-detail") == "Other routes and flows were outside this run."
+    assert page.inner_text(".result h2") == "No differences found on /"  # "/" is 200 on both
+    assert page.inner_text(".lead-facts") == "Local 200 · Live 200"
 
 
 def test_narrow_screen_has_no_sideways_scroll(env: dict) -> None:

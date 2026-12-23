@@ -6,21 +6,18 @@ the guidance the check itself wrote is used, and a check that could only list gu
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
 from typing import Any, Callable
 from urllib.parse import urlsplit
 
+from localhostage.dashboard.advice import FIXED, RETEST, ROUTE_ONLY, Advice, and_step
 from localhostage.dashboard.evidence_links import failed_step, request_row
+from localhostage.dashboard.host_steps import built_host, built_localhost, localhost_request, wrong_host
 from localhostage.dashboard.run_data import OTHER, RunData
-from localhostage.dashboard.run_events import failed_page, named_hosts, stack_top
+from localhostage.dashboard.run_events import failed_page, stack_top
 from localhostage.dashboard.run_words import Code, Link, Phrase, first_sentence, request_text, step_target, step_text, steps_text, url_text, utc
 from localhostage.run_label import open_error
 from localhostage.runner import Run, StepResult
 
-RETEST = Link("Retest", "retest")
-FIXED: Phrase = (RETEST, ": every step should run, and this finding should be listed as fixed.")
-ROUTE_ONLY: Phrase = (" This Quick Check only opens the route, so search results and other interactions still need a flow with an assertion such as ",
-                      Code("expect_text"), ".")
 LOGS = {"live": "the live server's logs", "local": "the local server's output"}
 READS_PAGE = ("wait_for", "expect_text", "capture")  # steps that only pass when something is on the page
 VAGUE = {"console_error_live", "slow_response", "fallback_signal"}  # their guidance is a list of possible causes
@@ -31,13 +28,6 @@ NO_ANSWER = {
     "certificate not trusted": ("Check the HTTPS certificate of ", "."),
     "no HTTPS on this port": ("Check the scheme and port of ", ". It did not answer as an HTTPS server."),
 }
-
-
-@dataclass
-class Advice:
-    look: Phrase = ()
-    unknown: Phrase = ()
-    verify: Phrase = FIXED
 
 
 def log_entry(side: str, url: str, site: str, step: StepResult | None = None) -> Phrase:
@@ -129,44 +119,10 @@ def _crash(f: dict[str, Any], data: RunData) -> Advice:
     if shows:
         verify: Phrase = (RETEST, f": the error should be gone and step {shows.index + 1}, ", step_text(shows), ", should pass on live. ", Code("HTTP 200"), " alone is not enough.")
     elif data.quick:
-        verify = (RETEST, ": the error should be gone. ", Code("HTTP 200"), " alone is not enough.", *ROUTE_ONLY)
+        verify = (RETEST, ": the error should be gone. ", Code("HTTP 200"), " alone is not enough.")
     else:
         verify = (RETEST, ": the error should be gone. This flow never checks what the page shows, so add an ", Code("expect_text"), " step for the result.")
     return Advice(look, unknown, verify)
-
-
-def built_file(hosts: set[str], data: RunData) -> str | None:
-    """The deployed script that names one of these hosts, '' when the scan did not say which script, None when it found none."""
-    scripts = {r.url for v in data.variants for run in v["runs"].values() if run for r in run.requests if r.resource_type == "script"}
-    for f in data.report.get("findings", []):
-        if f.get("check_id") in ("unexpected_api_host", "localhost_in_bundle") and named_hosts(f) & hosts:
-            files = [str(e.get("ref", "")) for e in f.get("evidence", []) if hosts & named_hosts({**f, "evidence": [e]})]
-            return next((u for u in files if u in scripts), "")
-    return None
-
-
-def _wrong_host(f: dict[str, Any], data: RunData) -> Advice:
-    hosts, expected = named_hosts(f), str(data.report["config"].get("expected_api_host") or "")
-    file = built_file(hosts, data)
-    called = Code(" and ".join(sorted(hosts)))
-    if file is None:
-        look: Phrase = ("Check the API URL the live frontend is configured with. It should point to ", Code(expected), ".")
-        unknown: Phrase = ("Where the frontend gets ", called, " from. The scan reported no built file that names it.",)
-    else:
-        place: Phrase = (Code(url_text(file, data.site("live"))),) if file else ("the deployed JavaScript",)
-        look = ("Set the frontend's API URL to ", Code(expected), " for the live build, then rebuild and redeploy. ", called, " is written in ", *place, ".")
-        unknown = ("Which setting put it there.",)
-    variant = data.about(f)
-    row = next((r for e in f["evidence"] if (r := request_row(variant, e))), None) if variant else None
-    request: Phrase = ("send ", Code(f"{row['live'].method} {urlsplit(row['live'].url).path}")) if row else ("send its API requests",)
-    return Advice(look, unknown, (RETEST, ": the same interaction should ", *request, " to ", Code(expected), *_and_step(data.runs(f)["live"]), "."))
-
-
-def _built_host(f: dict[str, Any], data: RunData) -> Advice:
-    wanted = data.report["config"].get("expected_api_host") if f.get("check_id") == "unexpected_api_host" else ""
-    unknown: Phrase = ("Whether the app uses it. This run recorded no API request to another host.",) if wanted else ()
-    verify: Phrase = ("the scan should find ", Code(str(wanted)), " in the live build.") if wanted else ("the scan should find no localhost URL in the live build.",)
-    return Advice((first_sentence(f.get("suggested_fix")),), unknown, (RETEST, ": ", *verify))
 
 
 def _request(f: dict[str, Any], data: RunData) -> Advice:
@@ -192,12 +148,7 @@ def _request(f: dict[str, Any], data: RunData) -> Advice:
     good = row["local"].status if row["local"] is not None and (row["local"].status or 500) < 400 else None
     answer: Phrase = ("return ", Code(f"HTTP {good}")) if good else ("succeed",)
     return Advice(look, ("Why the request failed. The run only saw its answer, ", Code(f"HTTP {live.status}"), "."),
-                  (RETEST, ": ", Code(request_text(live, run)), " should ", *answer, " on live", *_and_step(run), "."))
-
-
-def _and_step(run: Run | None) -> Phrase:
-    step = failed_step(run)
-    return (f", and step {step.index + 1}, ", step_text(step), ", should pass") if step else ()
+                  (RETEST, ": ", Code(request_text(live, run)), " should ", *answer, " on live", *and_step(run), "."))
 
 
 def _step_failed(f: dict[str, Any], data: RunData) -> Advice:
@@ -213,7 +164,7 @@ def _step_failed(f: dict[str, Any], data: RunData) -> Advice:
         look: Phrase = (f"Open {LOGS[side]} and find ", Code(request_text(page, run)), *after, ".")
         good: Phrase = ("return ", Code(f"HTTP {row[OTHER[side]].status}")) if row[OTHER[side]] is not None and row[OTHER[side]].status else ("succeed",)
         return Advice(look, (f"Why the server {'failed' if page.status >= 500 else 'answered like this'}, and whether that is the only reason step {step.index + 1} failed.",),
-                      (RETEST, ": ", Code(request_text(page, run)), " should ", *good, f" on {side}", *_and_step(run), "."))
+                      (RETEST, ": ", Code(request_text(page, run)), " should ", *good, f" on {side}", *and_step(run), "."))
     shot = Link("failure screenshot", f"steps#shot-{variant['name']}-{side}-failure") if "failure" in run.screenshots else None
     by_hand = f"repeat steps 1–{step.index + 1} by hand on {side}." if step.index else f"open {step_target(step)} by hand on {side}."
     look = ("Look at the ", shot, f", then {by_hand}") if shot else (by_hand[0].upper() + by_hand[1:],)
@@ -223,7 +174,7 @@ def _step_failed(f: dict[str, Any], data: RunData) -> Advice:
 
 RULES: dict[str, Callable[[dict[str, Any], RunData], Advice]] = {
     "document_http_error": _page, "document_http_error_both": _page, "document_status_differs": _page, "live_first_load_failed": _first_load,
-    "page_error_live": _crash, "wrong_api_host": _wrong_host, "unexpected_api_host": _built_host, "localhost_in_bundle": _built_host,
+    "page_error_live": _crash, "wrong_api_host": wrong_host, "live_requests_localhost": localhost_request, "unexpected_api_host": built_host, "localhost_in_bundle": built_localhost,
     "http_error_status": _request, "resource_failed_live": _request, "request_failed": _request, "flow_step_failed": _step_failed,
 }
 

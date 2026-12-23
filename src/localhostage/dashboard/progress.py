@@ -4,12 +4,8 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
-PHASES = (
-    ("scan", "Read the live page source"),
-    ("local", "Run on local"),
-    ("live", "Run on live"),
-    ("report", "Compare and write the report"),
-)
+PHASES = (("scan", "Page source"), ("local", "Local"), ("live", "Live"), ("report", "Report"))
+DOING = {"scan": "Reading the live page source", "local": "Running on local", "live": "Running on live", "report": "Comparing and writing the report"}
 
 
 @dataclass
