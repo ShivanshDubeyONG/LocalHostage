@@ -7,15 +7,24 @@ This section wins where it disagrees with the Phase 10 notes below, which are ke
 - Paper is pale sage, ink and actions are deep green, olive is only for the drawn name. Green that means "verified"
   has its own token (`--verified`). States are ink on tinted paper, never a loud fill: forest on pale sage for a pass, rust
   on clay for a fail, ochre with a dashed edge for blocked or incomplete. Each stamp also has its own small shape.
-- Local is always solid, live is always hollow: line, step marker and legend. On a run's page two lines run side by side
-  and live turns away only where a finding's evidence says so.
+- Local is always solid, live is always hollow: the drawn name and the dots over the Requests and Steps columns.
+- A run's page is for reading, not for show. The header is small: the route (without its query) or the name of the flow, the
+  verdict, when it ran, both sites, and the two exports as plain links. Under the tabs comes one result, then one table, then what
+  is only sometimes needed. Everything starts at the same left edge.
+- The result says what happened in the words of the evidence: "Live returned HTTP 500", the exact browser error, "Local did not
+  open: connection refused", or what a pass covered. One filled button goes to the step, request or console it was recorded
+  in. Next to it is one next action, and never a cause. Full URLs, query values, times and request ids are under Evidence.
+- The table has a row per step and one per browser error, with Local and Live side by side in the same type. Only the row the
+  result is about is tinted: clay for a fail, ochre for blocked or incomplete. "Not logged" and "Cannot be compared" are different
+  words, because a side that stopped at step 1 never ran the page's scripts. Quiet stretches of a long flow and quiet variants are
+  one row. On a phone Local and Live stand under the step with their own labels. The full step list stays in Steps & Console.
 - Type has three jobs. Display is a condensed bold system face for the wordmark, page headings and History's days:
   Bahnschrift on Windows, then DIN Condensed, Avenir Next Condensed, Roboto Condensed, Liberation Sans Narrow, Arial Narrow.
   Interface is the system sans for everything one reads or presses. Evidence is mono, for URLs, ids and code. Bahnschrift needs
   `font-stretch: 75%`, and the `font:` shorthand resets it, so display text is set in one rule in base.css.
 - Sizes, row height, panel padding, rules and surfaces are tokens in base.css.
 - Depth has three steps, all in the page's own sage and forest: the page with a fine grain, sheets a little lighter with a soft
-  shadow (lists, the strongest finding), and the comparison form as a raised tray. The grain is only on the page background,
+  shadow (lists, the comparison of a run), and the comparison form as a raised tray. The grain is only on the page background,
   never on anything that moves, and nothing that moves has a blur: both cost frames on a freshly opened browser.
 - The stage on New check is the name as a comparison: LOCAL with HOSTAGE stepped in under it, drawn twice. On the left it is
   local, solid olive on paper; on the right live, pale hatched outlines on green up to the edge of the window. At rest the edge
@@ -34,14 +43,13 @@ This section wins where it disagrees with the Phase 10 notes below, which are ke
 - A window that is wide but not high (up to 46rem) gets a lower drawing of the same name, so the whole form is on the first screen.
 - An example in an empty field is sans and starts with "e.g."; a value is mono. A message about a field stands in its cell.
 - In a list the verdict is a plain word with a small coloured mark (`.outcome`), a different shape for each verdict. The boxed
-  stamp (`.verdict`) is only at the top of a run and its report, where the result is explained. The strongest finding is the one
-  panel there with a clay border.
+  stamp (`.verdict`) is only at the top of a run, small, and of its report.
 - A row that opens something is one link with a chevron at its end. Rows, navigation and tabs answer the pointer with a quiet
   surface and a press with a darker one, never an underline, and do not move; the current page and tab keep that surface.
   A second link in such a row (Use targets) is small and underlined and has its own focus ring.
   Focus outlines the whole row, from edge to edge of its sheet. Links inside a sentence are underlined.
 - Labels are sentence case. No side stripes, no uppercase labels. A list is one sheet; its rows are not cards.
-- The mark is a startled little terminal (`_brand.html.j2`). Its eyes follow the verdict in a run's header.
+- The mark is a startled little terminal (`_brand.html.j2`). It is only in the top bar and the icon of the page.
 - Motion happens once and stops, 2.6 seconds in all: the letters rise out of their baselines, LOCAL first; the live side slides
   over the whole name; the loose letter slips; the live side goes back to its place. The letters and the live side move by
   transform only. The form stands still and works from the first frame. The entrance waits for the first painted frames, because an animation clock
