@@ -25,7 +25,7 @@ LONG_FLOW = "cart total after removing the last discounted item and going back t
 def env(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict]:
     root = tmp_path_factory.mktemp("rows")
     out = root / "runs"
-    write(out, "20260104-100000", verdict="fail", findings=[HIGH], config=SHOP, quick_check={"path": LONG_ROUTE})
+    write(out, "20260104-100000", verdict="fail", findings=[HIGH], config={**SHOP, "local_url": "http://localhost:5173"}, quick_check={"path": LONG_ROUTE})
     write(out, "20260104-090000", verdict="incomplete", config={**SHOP, "flow": "cart.flow.yaml"}, scope={"flow": LONG_FLOW})
     write(out, "20260103-100000", verdict="blocked", config=SHOP, quick_check={"path": "/a"})
     write(out, "20260102-100000", verdict="pass", config=SHOP, quick_check={"path": "/"})
@@ -111,12 +111,29 @@ def test_history_columns_line_up_across_days(env: dict, page: Page, width: int) 
             assert title["y"] + title["height"] <= result["y"] + 1 and verdict["y"] + verdict["height"] <= when["y"] + 1
         return
     heads = page.locator(".run-heads span")
-    assert heads.all_inner_texts() == ["Check", "Result", "Time"]
-    for i, (selector, side) in enumerate(((".row-title", "left"), (".row .outcome", "left"), (".row-when", "left"))):
-        found = edges(page, selector, side)
-        head = heads.nth(i).evaluate(f"e => Math.round(e.getBoundingClientRect().{side})")
+    assert heads.all_inner_texts() == ["Check", "Verdict", "Result", "Time"]
+    for i, selector in enumerate((".row-title", ".row .outcome", ".row-result", ".row-when")):
+        found = edges(page, selector, "left")
+        head = heads.nth(i).evaluate("e => Math.round(e.getBoundingClientRect().left)")
         assert len(found) == 1 and abs(found.pop() - head) <= 1, f"{selector} is not under its heading"
-    assert len(edges(page, ".row-result", "left")) == 1
+    # two lines to a row, and what stands on one line stands on one baseline
+    for first, second in ((".row-title", ".row-note"), (".row-result", ".row-detail"), (".row-when", ".row-use")):
+        assert edges(page, first, "left") == edges(page, second, "left"), second
+    short = [r for r in page.locator(".row").all() if LONG_FLOW.capitalize() not in r.inner_text()]
+    assert len({round(r.bounding_box()["height"]) for r in short}) <= 2, "rows are equally high, give or take a rounded pixel"
+    assert all(r.bounding_box()["height"] < 90 for r in short), "a long address is one line"
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_a_long_link_is_a_name_and_one_line_not_a_paragraph(env: dict, page: Page, width: int) -> None:
+    page.set_viewport_size({"width": width, "height": 800})
+    page.goto(f"{env['base']}/")
+    row = page.locator(".runs .row").first
+    assert row.locator(".row-title").inner_text() == "Waterproof insulated jackets"
+    note = row.locator(".row-note")
+    assert "sort=price-ascending +2" in note.text_content() and "size=medium" not in row.text_content()
+    assert note.evaluate("e => e.getClientRects().length === 1 && e.offsetHeight <= 24"), "one line"
+    assert row.locator(".row-use a").get_attribute("href") == "/?from=20260104-100000", "the full route is still what gets filled in"
 
 
 @pytest.mark.parametrize("width", [1280, 390])

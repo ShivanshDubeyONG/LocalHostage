@@ -54,11 +54,11 @@ def short_days(rows: list[dict[str, Any]], today: date) -> list[dict[str, Any]]:
     return [{**r, "short_day": r["day"].removesuffix(f" {today.year}")} for r in rows]
 
 
-def by_day(rows: list[dict[str, Any]]) -> list[tuple[tuple[str, str], list[dict[str, Any]]]]:
-    """[(("22 Dec", "2026"), rows)], so the year can be small print. A date nobody can read stays in one piece."""
+def by_day(rows: list[dict[str, Any]], today: date) -> list[tuple[tuple[str, str], list[dict[str, Any]]]]:
+    """[(("22 Dec", ""), rows), (("3 Jan", "2025"), rows)]: the year is small print, and left out when it is this one."""
     def split(day: str) -> tuple[str, str]:
         name, _, year = day.rpartition(" ")
-        return (name, year) if name else (day, "")
+        return (name, "" if year == str(today.year) else year) if name else (day, "")
     return [(split(day), list(group)) for day, group in groupby(rows, key=lambda r: r["day"])]
 
 

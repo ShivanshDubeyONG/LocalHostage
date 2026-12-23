@@ -12,7 +12,7 @@ from localhostage.checks.page import check_console_error_live, check_page_error_
 from localhostage.config import Config
 from localhostage.document_status import document_status_finding
 from localhostage.pair import RunPair
-from localhostage.run_label import result as history_result
+from localhostage.run_outcome import outcome
 from localhostage.runner import StepResult
 from localhostage.step_failures import blocked_sides, step_failure_findings
 from tests.test_run_result import BASE, CONFIG, REFUSED, ROUTE, click, goto, pair, said, view
@@ -159,7 +159,7 @@ def test_a_wrong_host_leads_over_the_cors_error_it_caused(tmp_path: Path) -> Non
     assert said(page)[0].startswith("Live called old-api.example") and "The browser blocked the answer (CORS)" in said(page)[1]
     assert [(o["finding"]["check_id"], o["note"]) for o in page["others"]] == [("cors_blocked", "This is about the same request as the result above.")]
     report = {"verdict": "fail", "findings": [f.to_dict() for f in findings]}
-    assert history_result(report) == f"{findings[1].title}, and 1 more", "History names the same finding"
+    assert outcome(report)[0] == findings[1].title, "History names the same finding"
 
 
 # ---- a form the flow sent ----

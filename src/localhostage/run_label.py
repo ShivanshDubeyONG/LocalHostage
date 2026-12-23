@@ -1,4 +1,4 @@
-"""One run in a few words, for lists of runs: what was checked, when, and what happened. Read from report.json only."""
+"""What a run is called, when it ran and why it stopped, in a few words. Read from report.json only. What happened in it is in run_outcome.py."""
 from __future__ import annotations
 
 import re
@@ -7,7 +7,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from localhostage.demo_catalog import demo_title
-from localhostage.report_html import sorted_findings
+from localhostage.route_name import route_note, route_title
 
 DEMO_FLOW = ["demo_apps", "demo.flow.yaml"]  # where the built-in flow lives in the package
 UNNAMED = {"Example", "Flow"}  # what a flow is called when nobody named it
@@ -49,21 +49,29 @@ def checked(report: dict[str, Any]) -> str:
     return flow_title(str(name or ""), _path_parts(report)[-1])
 
 
-def describe(report: dict[str, Any]) -> tuple[str, str]:
-    """(title, one line of context) for a list of runs: what was checked, and under it the live host and the kind of run."""
+def named(report: dict[str, Any]) -> tuple[str, str]:
+    """(what a run is called, what kind of run it was). A flow nobody named goes by the page it opens: ('/search', 'Unnamed flow')."""
     what, of = checked(report), kind(report)
-    if of == "demo":
-        return what, "Built-in demo" if what != "Built-in demo" else "Which one was not recorded"
-    site = host(report["config"].get("live_url"))
-    if of == "route":
-        return "/ (front page)" if what == "/" else what, _joined(site, "Quick Check")
+    if of != "flow":
+        return what, "Quick Check" if of == "route" else "Built-in demo"
     if what not in UNNAMED:
-        return what, _joined(site, "Flow")
+        return what, "Flow"
     ran = "Example flow" if what == "Example" else "Unnamed flow"
     scope = report.get("scope")
     routes = scope.get("routes") if isinstance(scope, dict) else None
     page = str(routes[0]) if isinstance(routes, list) and routes else ""
-    return (page, _joined(site, ran)) if page not in ("", "/") else (ran, site)
+    return (page, ran) if page not in ("", "/") else (ran, "")
+
+
+def describe(report: dict[str, Any]) -> tuple[str, str]:
+    """(title, one line under it) for a list of runs: 'Hotels' over '/hotels/ · location=Goa +3 · shop.example'."""
+    what, ran = named(report)
+    if kind(report) == "demo":
+        return what, ran if what != ran else "Which one was not recorded"
+    site = host(report["config"].get("live_url"))
+    is_route = what.startswith(("/", "http://", "https://"))
+    # a route already says that it was a Quick Check; every other kind says what it was
+    return (route_title(what), _joined(route_note(what), "" if ran == "Quick Check" else ran, site)) if is_route else (what, _joined(ran, site))
 
 
 def _joined(*parts: str) -> str:
@@ -118,11 +126,6 @@ def blocked_sides(report: dict[str, Any]) -> list[tuple[str, str]]:
     return sides
 
 
-def blocked_reason(report: dict[str, Any]) -> str:
-    """'Live · timed out' for a list of runs."""
-    return ", ".join(f"{side.capitalize()} · {why}" for side, why in blocked_sides(report))
-
-
 # What can go wrong with a request that went to the wrong host. The host is what needs fixing then, not this.
 HOST_SYMPTOMS = {"cors_blocked", "request_failed", "http_error_status", "mixed_content"}
 
@@ -139,17 +142,3 @@ def lead_finding(findings: list[dict[str, Any]]) -> dict[str, Any]:
             if f.get("check_id") == "wrong_api_host" and f.get("severity") == first.get("severity") and _request_refs(f) & _request_refs(first):
                 return f
     return first
-
-
-def result(report: dict[str, Any]) -> str:
-    """The outcome beside the verdict word: why there is none, or the strongest finding."""
-    if report.get("verdict") == "blocked":
-        return blocked_reason(report) or "One side could not be opened"
-    if report.get("verdict") == "incomplete":
-        return "Part of the flow was not compared"
-    findings = sorted_findings([f for f in report["findings"] if isinstance(f, dict)])
-    if not findings:
-        return "No differences found"
-    lead = lead_finding(findings)
-    title = str(lead.get("title") or lead.get("check_id") or "Finding")
-    return title if len(findings) == 1 else f"{title}, and {len(findings) - 1} more"

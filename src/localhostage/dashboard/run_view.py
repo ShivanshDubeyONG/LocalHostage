@@ -21,7 +21,7 @@ from localhostage.recovery import NOT_VERIFIED
 from localhostage.report_html import SIDES, load_side, request_rows, sorted_findings
 from localhostage.report_view import cited_by, nice_time, row_state
 from localhostage.retest import RETEST_FILE
-from localhostage.run_label import checked, describe, kind, lead_finding
+from localhostage.run_label import checked, kind, lead_finding, named
 from localhostage.run_scope import browser_errors
 from localhostage.startup_recovery import FAILED_AGAIN, RECOVERED, startup_view
 
@@ -67,9 +67,9 @@ def _summary_ok(report: dict[str, Any]) -> bool:
 
 
 def _title(report: dict[str, Any]) -> Phrase:
-    """The route without its query, or the name History gives the flow or demo."""
+    """The route without its query, or the name of the flow or demo."""
     if kind(report) != "route":
-        what = describe(report)[0]
+        what = named(report)[0]
         return (Code(what),) if what.startswith("/") else (what,)
     what = checked(report)
     return (Code("/"), " (front page)") if short_route(what) == "/" else (Code(short_route(what)),)

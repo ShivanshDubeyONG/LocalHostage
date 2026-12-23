@@ -113,7 +113,7 @@ def test_unreachable_local_shows_blocked_not_pass(env: dict) -> None:
     assert "net::ERR_CONNECTION_REFUSED" in page.inner_text(".result-detail")
     page.goto(f"{env['dash']}/history")
     row = page.inner_text(".runs")
-    assert "Blocked" in row and "Local · connection refused" in row and "pass" not in row.lower()
+    assert "Blocked" in row and "Local did not open" in row and "Connection refused" in row and "pass" not in row.lower()
 
 
 def test_keyboard_order_reaches_the_form_and_submits_with_enter(env: dict) -> None:

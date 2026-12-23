@@ -134,7 +134,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return self._home_from(wanted[0]) if wanted else self._home()
         if parts == ["history"]:
             project, demo = pages.split_runs(self.server.out_dir)
-            return self._page("history", days=pages.by_day(project), demo_runs=demo)
+            return self._page("history", days=pages.by_day(project, date.today()), demo_runs=demo)
         if parts == ["demos"]:
             _, demo = pages.split_runs(self.server.out_dir)
             return self._page("demos", demos=pages.demo_choices(), demo_runs=pages.short_days(demo, date.today()))

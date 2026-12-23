@@ -7,6 +7,7 @@ from pathlib import Path
 from localhostage.check_cmd import flow_path
 from localhostage.config import ConfigError, load_config
 from localhostage.flow import FlowError, load_flow
+from localhostage.route_name import route_note
 from localhostage.run_label import flow_title, host
 from localhostage.save_flow import EXAMPLE_CONFIG
 
@@ -16,7 +17,7 @@ class SavedFlow:
     index: int
     file: str
     name: str = ""
-    route: str = ""  # the page it opens first
+    route: str = ""  # the page it opens first, '' for the front page
     local_url: str = ""
     live_url: str = ""
     live_host: str = ""
@@ -30,7 +31,7 @@ def _read(index: int, path: Path) -> SavedFlow:
     except (ConfigError, FlowError) as e:
         return SavedFlow(index, path.name, error=str(e))
     route = next((s.args["value"] for s in flow.steps if s.kind == "goto"), "")
-    return SavedFlow(index, path.name, flow_title(flow.name, Path(cfg.flow).name), route, cfg.local_url, cfg.live_url, host(cfg.live_url))
+    return SavedFlow(index, path.name, flow_title(flow.name, Path(cfg.flow).name), route_note(route), cfg.local_url, cfg.live_url, host(cfg.live_url))
 
 
 def find_saved_flows(folder: Path) -> list[SavedFlow]:

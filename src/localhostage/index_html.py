@@ -11,7 +11,8 @@ from localhostage import __version__
 from localhostage.models import Severity
 from localhostage.report_html import HTML_FILE, PACKAGE_DIR, page_css
 from localhostage.report_view import nice_time
-from localhostage.run_label import blocked_reason, describe, kind, result, when
+from localhostage.run_label import blocked_sides, describe, kind, when
+from localhostage.run_outcome import outcome
 from localhostage.runs import RunsError, list_run_dirs, load_report
 
 INDEX_FILE = "index.html"
@@ -29,6 +30,7 @@ def _row(run_dir: Path) -> dict[str, Any]:
     demo = report.get("demo") if isinstance(report.get("demo"), dict) else {}
     day, clock = when(report.get("created", "?"))
     title, context = describe(report)
+    what, detail = outcome(report)
     row.update(
         readable=True,
         created=str(report.get("created", "?")).replace("T", " "),
@@ -44,8 +46,9 @@ def _row(run_dir: Path) -> dict[str, Any]:
         kind=kind(report),
         day=day,
         clock=clock,
-        result=result(report),
-        unexplained=report.get("verdict") == "blocked" and not blocked_reason(report),
+        result=what,
+        detail=detail,
+        unexplained=report.get("verdict") == "blocked" and not blocked_sides(report),
     )
     return row
 

@@ -72,10 +72,9 @@ html:has(.dash) { overflow-y: scroll; }  /* short and long tabs keep the same wi
 .row { --go: 0rem; position: relative; isolation: isolate; display: grid; align-items: baseline; align-content: start; gap: 0 var(--s5); min-height: var(--row); padding: var(--pad-row) var(--go) var(--pad-row) 0; border-bottom: var(--line); }
 .row::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--pad-sheet)); z-index: -1; border-radius: var(--radius); transition: background-color var(--t-fast); }
 .dash .row-title { margin: 0; color: var(--ink); font: 600 var(--fs-2)/1.35 var(--sans); letter-spacing: -0.005em; text-decoration: none; text-wrap: pretty; overflow-wrap: anywhere; }
-.row-note, .row-when { color: var(--ink-2); font-size: var(--fs-0); overflow-wrap: anywhere; }
+.row-note, .row-detail, .row-when { color: var(--ink-2); font-size: var(--fs-0); overflow-wrap: anywhere; }
 .row-when { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .row-result { color: var(--ink-2); font-size: var(--fs-1); text-wrap: balance; }
-.row:has(.verdict-fail) .row-result { color: var(--ink); }
 .row-problem { color: var(--signal); }
 
 .row-opens { --go: 1.5rem; }
@@ -94,21 +93,33 @@ html:has(.dash) { overflow-y: scroll; }  /* short and long tabs keep the same wi
 .row-opens:active:not(:has(.row-link:active))::before { background: var(--press); }
 /* a second link in such a row stands above the first one */
 .row-link { position: relative; z-index: 1; display: inline-block; padding: 0.35rem 0; color: var(--ink-2); text-underline-offset: 0.25em; text-decoration-color: var(--rule-strong); white-space: nowrap; border-radius: var(--radius); }
-@media (pointer: coarse) { .row-link { padding: 0.7rem 0; } }
+@media (pointer: coarse) { .row-link, .runs .row-link { padding: 0.7rem 0; } .runs .row-link { margin: -0.7rem 0; } }
 .row-link:hover { color: var(--action); text-decoration-color: currentColor; }
 
-/* Every list of runs has the same columns: what was checked over its host, verdict, what happened, when, use again */
-.runs .row, .run-heads p, .saved-list .row { grid-template-columns: minmax(0, 0.75fr) 6.25rem minmax(0, 1.25fr) 7rem 5.75rem; }
-.runs .row { align-content: center; }
-.runs .row-when, .runs .row-use { font-size: var(--fs-0); }
-.runs .row-use { grid-column: 5; }
+/* Every list of runs is one grid with two lines to a row. The first line is what one scans: the check, its verdict, what
+   happened, when. Under it, smaller, the address, the next fact and "Use targets". An address or a fact that is too long is
+   cut at the end, where the least particular part is; the run's own page has all of it. */
+.runs .row, .run-heads p, .saved-list .row { grid-template-columns: minmax(0, 1.15fr) 6.75rem minmax(0, 1fr) 6.75rem; }
+.runs .row { align-content: center; row-gap: 0.1rem; }
+.runs :is(.row-title, .row-verdict, .row-result, .row-when) { grid-row: 1; }
+.runs :is(.row-note, .row-detail, .row-use) { grid-row: 2; min-width: 0; line-height: 1.4; }
+.runs :is(.row-note, .row-detail) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.runs :is(.row-title, .row-note) { grid-column: 1; }
+.runs .row-verdict { grid-column: 2; }
+.runs :is(.row-result, .row-detail) { grid-column: 3; }
+.runs :is(.row-when, .row-use) { grid-column: 4; }
+.runs .row-result { color: var(--ink); font-weight: 500; }
+.runs .row-when { color: var(--ink); font-size: var(--fs-1); }
+.runs .row-use { font-size: var(--fs-0); }
+.runs .row-link { margin: -0.35rem 0; }  /* a larger target that takes no room */
+.runs .row-detail:has(a) { overflow: visible; }
 .demo-list .row { grid-template-columns: 36cqi minmax(0, 1fr) auto; align-items: center; align-content: center; }
 .demo-list .row-title { font-size: 1.25rem; font-weight: 650; }
 .demo-list .row-result { color: var(--ink); font-size: 1rem; }
 .demo-list .row-note { display: block; margin-top: 0.15rem; }
 .demo-list button { min-width: 8.5rem; }
 .saved-list .row { --go: 1.5rem; }
-.saved-list .row-more { grid-column: 2 / 5; }
+.saved-list .row-more { grid-column: 2 / 4; }
 .saved-list .row-act { justify-self: end; margin-right: calc(-1 * var(--go)); }
 .saved-list .row:not(:has([open])) { align-items: center; }
 .saved-list button { min-width: 6.5rem; }
@@ -116,7 +127,6 @@ html:has(.dash) { overflow-y: scroll; }  /* short and long tabs keep the same wi
 /* History: the day stands in the margin and stays in view while its runs scroll past */
 .run-heads { container-type: inline-size; }
 .run-heads p { display: grid; gap: 0 var(--s5); padding: 0 1.5rem var(--s2) 0; color: var(--ink-2); font: 600 var(--fs-0)/1.4 var(--sans); }
-.run-heads :nth-child(2) { grid-column: 2 / 4; }
 .run-heads { margin-left: var(--margin); padding: 0 var(--pad-sheet); }
 .day { display: grid; grid-template-columns: var(--margin) minmax(0, 1fr); }
 .day + .day { margin-top: var(--s5); }
@@ -129,10 +139,12 @@ html:has(.dash) { overflow-y: scroll; }  /* short and long tabs keep the same wi
 @container (max-width: 52rem) {
   .run-heads p { display: none; }
   .runs .row { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
-  .runs .row-verdict { justify-self: end; }
-  .runs .row-result { grid-area: 2 / 1 / 4 / 2; font-size: var(--fs-0); }
-  .runs .row-when { grid-area: 2 / 2; justify-self: end; }
-  .runs .row-use { grid-area: 3 / 2; justify-self: end; }
+  .runs .row-note { grid-column: 1 / 3; }
+  .runs :is(.row-verdict, .row-when, .row-use) { grid-column: 2; justify-self: end; }
+  .runs :is(.row-result, .row-detail) { grid-column: 1; }
+  .runs :is(.row-result, .row-when) { grid-row: 3; margin-top: var(--s1); font-size: var(--fs-1); }
+  .runs :is(.row-detail, .row-use) { grid-row: 4; }
+  .runs .row-detail { white-space: normal; }
   .row-opens::after { top: calc(var(--pad-row) + 0.6rem); }
   .saved-list .row { grid-template-columns: minmax(0, 1fr) auto; }
   .saved-list .row-more { grid-area: 2 / 1 / 3 / 3; }

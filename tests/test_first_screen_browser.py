@@ -148,7 +148,7 @@ def test_a_live_side_that_never_answers_is_named_in_the_list(env: dict) -> None:
             page.wait_for_url("**/overview", timeout=30_000)
         assert page.inner_text(".result h2") == "Live did not open: timed out"
         page.goto(f"{env['dash']}/")
-        assert page.locator(".runs .row-result").all_inner_texts() == ["Live · timed out"] * 2
+        assert page.locator(".runs .row-result").all_inner_texts() == ["Live did not open"] * 2 and page.locator(".runs .row-detail").all_inner_texts() == ["Timed out"] * 2
         rows = [r.inner_text() for r in page.locator(".runs .row").all()]
         assert len(set(rows)) == 2, "two runs of the same check can be told apart"
     finally:

@@ -76,7 +76,7 @@
         <div class="row-what">
           <h3 class="row-title">{{ f.name or f.file }}</h3>
           {% if f.error %}<p class="row-note row-problem">Cannot use it</p>
-          {% else %}<p class="row-note">{{ f.live_host }}{% if f.route not in ("", "/") %} · <span class="url">{{ f.route }}</span>{% endif %}</p>{% endif %}
+          {% else %}<p class="row-note">{% if f.route %}{{ f.route }} · {% endif %}{{ f.live_host }}</p>{% endif %}
         </div>
         <details class="row-more">
           <summary>Details<span class="vh"> of {{ f.name or f.file }}</span></summary>

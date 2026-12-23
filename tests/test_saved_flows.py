@@ -99,7 +99,7 @@ def test_a_row_is_a_name_and_a_button_with_the_rest_under_details(dash: Dash, pr
     page = dash.get("/").text
     row = next(r for r in re.findall(r'<li class="row">(.*?)</li>', page, re.S) if ">Search</h3>" in r)
     outside, details = re.sub(r"<details.*?</details>", "", row, flags=re.S), re.search(r"<details.*?</details>", row, re.S)
-    assert ">/search</span>" in outside and "Run<span" in outside
+    assert ">/search · search.example<" in outside and "Run<span" in outside
     assert details and "<details class=\"row-more\">" in details.group(), "closed until it is asked for"
     for detail in ("localhostage.search.yaml", "http://localhost:5173", "https://search.example", "Timeout"):
         assert detail in details.group() and f">{detail}" not in outside, detail
