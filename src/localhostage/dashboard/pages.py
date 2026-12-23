@@ -14,11 +14,13 @@ from localhostage.demo import BROKEN
 from localhostage.demo_catalog import DEMOS
 from localhostage.export_cmd import VERDICTS
 from localhostage.index_html import build_rows
+from localhostage.packaged import is_packaged
 from localhostage.report_html import PACKAGE_DIR, page_css
 from localhostage.runs import RUN_NAME, load_report
 
 # autoescape=True on purpose, as for the report: ".html.j2" would not match select_autoescape
 _ENV = Environment(loader=FileSystemLoader(PACKAGE_DIR / "templates"), autoescape=True)
+_ENV.globals["packaged"] = is_packaged()
 
 
 def split_runs(out_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:

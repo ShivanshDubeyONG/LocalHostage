@@ -17,6 +17,7 @@ import yaml
 
 from localhostage.config import ConfigError
 from localhostage.flow import FlowError, parse_flow
+from localhostage.packaged import is_packaged
 from localhostage.quick_check import check_path, check_target
 from localhostage.runs import RunsError, load_report
 
@@ -195,6 +196,9 @@ def run_save_flow(values: dict[str, str], from_run: str | None, folder: str = ".
         return 2
     print(f"Wrote {flow_file}: {describe(answers)}.")
     print(f"Wrote {config_file}.")
+    if is_packaged():
+        print("\nIt is in the dashboard now, on New check under Saved flows. Reload the page if it is open.")
+        return 0
     print(f"\nRun it on both sides:   localhostage check --config {config_file}")
     print("After deploying a fix:  localhostage retest")
     return 0

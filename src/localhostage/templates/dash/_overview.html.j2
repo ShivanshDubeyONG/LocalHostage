@@ -9,7 +9,7 @@
   {% if result.variants or result.facts %}<p class="lead-facts">{{ about_variants(result.variants) }}{% for fact in result.facts %}{% if result.variants or not loop.first %} · {% endif %}{{ words(fact) }}{% endfor %}</p>{% endif %}
   <p class="lead-scope">{% for part in covered %}{% if not loop.first %} · {% endif %}{{ words(part) }}{% endfor %}</p>
   {% if result.detail %}<p class="result-detail">{% if result.detail_is_code %}<code class="detail">{{ result.detail }}</code>{% else %}{{ result.detail }}{% endif %}</p>{% endif %}
-  {% if result.link %}<p class="result-next"><a class="action action-main" href="{{ result.link }}">{{ result.link_text }}</a></p>{% endif %}
+  {% if result.link %}<p class="result-next"><a class="action action-main" href="{{ result.link }}">{{ result.link_text }}</a>{% if after_fix %} <a class="action" href="{{ after_fix }}">See the passing retest</a>{% endif %}</p>{% endif %}
   {% if result.answers %}
   <dl class="answers">{% for label, text in result.answers %}
     <div><dt>{{ label }}</dt><dd>{{ words(text) }}</dd></div>{% endfor %}
@@ -38,7 +38,7 @@
       {% if scope %}<div class="scope"><dt>Scope</dt><dd>{{ scope.summary }}. {{ scope.outside }}{% for s in scope.skipped %}<br>Not run: {{ s }}{% endfor %}</dd></div>{% endif %}
       {% for c in report.checks %}<div><dt>{{ c.name|capitalize }}</dt><dd><span class="check-state check-{{ c.state }}">{{ c.state|capitalize }}.</span> {{ c.detail }}</dd></div>{% endfor %}
       {% for v in startup or [] if v not in retries %}<div><dt>Live startup retry</dt><dd>{% if variants|length > 1 %}<span class="mono">{{ v.variant }}</span>: {% endif %}{{ v.label }}.{% if v.result == "not_retried" %} Only a timeout or HTTP 502, 503 and 504 are tried again.{% endif %}</dd></div>{% endfor %}
-      {% if reusable and report.verdict == "pass" %}<div><dt>Next time</dt><dd>To check an interaction here too, save it as a flow: <code class="detail">localhostage save-flow --from-run runs/{{ run_name }}</code></dd></div>{% endif %}
+      {% if reusable and report.verdict == "pass" %}<div><dt>Next time</dt><dd>To check an interaction here too, save it as a flow{% if packaged %} with "Save a flow", in the folder LocalHostage was extracted to{% else %}: <code class="detail">localhostage save-flow --from-run runs/{{ run_name }}</code>{% endif %}</dd></div>{% endif %}
     </dl>
   </details>
 </section>

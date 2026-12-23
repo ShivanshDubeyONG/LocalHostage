@@ -6,6 +6,7 @@ DNS rebinding). Every POST must come from one of its own pages: same Origin and 
 from __future__ import annotations
 
 import hmac
+import os
 import secrets
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -41,6 +42,8 @@ REFRESH_S = 2  # how often the page of a running job loads itself again
 
 class DashboardServer(ThreadingHTTPServer):
     daemon_threads = True
+    # on Windows this flag lets two servers share a port, and either one may get the request
+    allow_reuse_address = os.name != "nt"
 
     def __init__(self, out_dir: Path, flows_dir: Path, port: int) -> None:
         super().__init__((HOST, port), DashboardHandler)
@@ -119,7 +122,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return self._home_from(wanted[0]) if wanted else self._home()
         if parts == ["history"]:
             project, demo = pages.split_runs(self.server.out_dir)
-            return self._page("history", projects=by_project(pages.short_days(project, date.today())), demo_runs=demo)
+            return self._page("history", runs_dir=self.server.out_dir.resolve(), projects=by_project(pages.short_days(project, date.today())), demo_runs=demo)
         if parts == ["demos"]:
             _, demo = pages.split_runs(self.server.out_dir)
             return self._page("demos", demos=pages.demo_choices(), demo_runs=pages.short_days(demo, date.today()))

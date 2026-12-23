@@ -19,6 +19,7 @@ from localhostage.config import load_config
 from localhostage.dashboard.progress import Progress
 from localhostage.demo import rerun_demo
 from localhostage.index_html import write_index
+from localhostage.packaged import browser_help
 from localhostage.quick_check import quick_config, quick_flow
 from localhostage.report_html import write_html_report
 from localhostage.retest import retest_once
@@ -115,7 +116,7 @@ class JobRunner:
             job.ended, job.state = time.time(), DONE
         except PlaywrightError as e:
             first = (str(e).strip().splitlines() or ["browser error"])[0]
-            job.error = f"The browser failed ({first}). Run `playwright install chromium` and try again."
+            job.error = f"The browser failed ({first}). {browser_help()}"
             job.ended, job.state = time.time(), FAILED
         except Exception as e:  # shown on the job page instead of killing the server thread
             job.error = str(e) or type(e).__name__

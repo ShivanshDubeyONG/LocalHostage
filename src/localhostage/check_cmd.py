@@ -17,6 +17,7 @@ from localhostage.export_cmd import build_export
 from localhostage.flow import Flow, FlowError, load_flow
 from localhostage.format_text import format_findings
 from localhostage.models import Finding, sort_findings
+from localhostage.packaged import browser_help
 from localhostage.pair import DEFAULT_OUT_DIR, OnPhase, no_phase, run_pair
 from localhostage.index_html import write_index
 from localhostage.report import build_report, has_serious, new_run_dir, write_report
@@ -179,10 +180,10 @@ def run_config(
         return 2
     except PlaywrightError as e:
         if ci:
-            return ci_invalid("browser_failed", "the browser failed. Run `playwright install chromium` and try again.")
+            return ci_invalid("browser_failed", f"the browser failed. {browser_help()}")
         # not a page problem: the browser itself could not start
         first = (str(e).strip().splitlines() or ["browser error"])[0]
-        print(f"error: The browser failed ({first}). Run `playwright install chromium` and try again.", file=sys.stderr)
+        print(f"error: The browser failed ({first}). {browser_help()}", file=sys.stderr)
         return 2
     if ci:
         return print_ci(report, findings)
