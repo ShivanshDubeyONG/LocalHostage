@@ -743,3 +743,10 @@ Tests: GitHub, commit 51a2440: 1117 passed, 2 failed (the sentence ran into LOCA
 Verified by: the same fault made here by setting --display to Verdana, then 13 window sizes in three fonts with the fix: none overlaps.
 Problems: my local copy with Linux widths changed --sans and --mono but not --display, so it did not show this.
 Next-risk: a longer sentence on the front page needs the same check; the test has it.
+
+## Windows package 0.1.0 and its download on the showcase (author's brief, not a PLAN.md task) — DONE
+Changed: new packaging/windows (build.py, check.py, C# launcher, pinned requirements), desktop.py and packaged.py; wording for packaged users in the dashboard; History shows where runs are kept; two dashboards on Windows no longer share a port; showcase front page with the download, "Use on your app", a page about saving a flow, a link from the failing Overview to the retest; README, design-reference.md; new test_desktop, test_windows_package.
+Tests: whole suite, 76 files, six at a time: 1160 passed, 1 failed (the size and checksum of the ZIP were not filled in yet). With them: the three showcase files, 60 passed. GitHub: green for 7dc5308, the commit the ZIP is built from.
+Verified by: check.py on the published ZIP (sha256 17ef6fea...): new folder with a space, empty profile, only Windows on the PATH, port 8000 free and taken, comparison, retest, restart, saved flow, project folder, missing browser. By hand: extracted by Explorer (same 1418 files), a real console window closed with its X, "Save a flow" answered by typing. Release asset downloaded without login: same checksum.
+Problems: not signed, so SmartScreen warns. No clean Windows PC or VM here, only a stripped environment on this one. The click on the live page came after this was written.
+Next-risk: DOWNLOAD in showcase/build.py must only name a release that already exists.

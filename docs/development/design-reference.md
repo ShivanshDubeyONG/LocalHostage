@@ -75,7 +75,8 @@ This section wins where it disagrees with the Phase 10 notes below, which are ke
   stage that is running loops.
 
 - The public showcase (`showcase/`) uses the same templates and sheets. It has its own front page, on the stage of New check with a tray that
-  shows both statuses of the recorded crash and one button, and replaces only what needs the server: the navigation (the two runs), the exports (the "Recorded demo"
+  says how the recorded search ended on both sides and has two buttons, the demo (solid) and the Windows download (outlined). It always has the low stage, so the
+  sentence and both buttons fit on a 1366 x 650 screen. Times and exception text stay in the reports. It replaces only what needs the server: the navigation (the two runs), the exports (the "Recorded demo"
   tag) and the retest form. Its own rules are in `showcase/showcase.css`.
 
 ## Phase 10 notes

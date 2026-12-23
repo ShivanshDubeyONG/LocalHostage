@@ -7,9 +7,13 @@ LocalHostage runs the same browser flow against your localhost app and your depl
 
 The usual case it targets: the app works on localhost, but after deploying the frontend calls the wrong API host, a bundle still contains a localhost URL, a page or request returns 500 or is blocked by CORS, or the live app ignores the user's input.
 
+## Windows download
+
+The easy way in is https://localhostage.onrender.com/: a recorded demo, and a portable ZIP for Windows x64 with everything in it (Python, the browser, LocalHostage). Extract it, double-click `LocalHostage`, and the dashboard opens. See "Windows package" below.
+
 ## Install
 
-Not on PyPI yet. Needs Python 3.11 or newer. I develop and run the full test suite on Windows 11; the installed wheel is also smoke-tested on Linux in CI (see "Tested install and CI" below).
+For the command line on any system, or to work on it. Not on PyPI yet. Needs Python 3.11 or newer. I develop and run the full test suite on Windows 11; the installed wheel is also smoke-tested on Linux in CI (see "Tested install and CI" below).
 
 ```
 git clone https://github.com/ShivanshDubeyONG/LocalHostage
@@ -343,6 +347,25 @@ What was verified: `.github/scripts/smoke_installed.py` builds on fixtures only.
 - `--timeout` cannot be passed to `retest` or `demo`; `retest` reuses the original run's timeout. Packaged installs are tested only as described in "Tested install and CI" (a wheel on Windows by hand, and on Windows and Linux in CI); development use is via `pip install -e`.
 - `serve` is a local development tool, not a hardened server. It checks the Host header, the Origin and a form token, and only runs the fixed operations listed under "Dashboard", but it has no login: anything that can send requests from this machine as a page on 127.0.0.1 could start a run. Do not forward its port. Only one run goes at a time, and the list of runs in progress is lost when it stops.
 
+## Windows package
+
+```
+venv\Scripts\python packaging\windows\build.py
+venv\Scripts\python packaging\windows\check.py dist\LocalHostage-0.1.0-windows-x64.zip
+```
+
+`build.py` writes `dist\LocalHostage-<version>-windows-x64.zip` and a `.sha256` file. It needs Windows x64 and pip, nothing to install: it puts together Python from python.org and the packages in `packaging/windows/requirements.txt` (all pinned by checksum), the browser that the pinned Playwright downloads for itself, and `LocalHostage.exe`, a small launcher compiled with the C# compiler that comes with Windows. Run it from a clean checkout.
+
+`check.py` uses that ZIP like somebody without developer tools: extracted to a new folder with a space in its path, with an empty user profile and only Windows on the `PATH`. It runs a comparison from the dashboard, retests it, starts it again with port 8000 taken, runs a saved flow, and removes the browser to see the error.
+
+- Start `LocalHostage` and keep its window open; closing it stops the dashboard. If port 8000 is taken it uses the next free one. A second start opens the dashboard that is already running.
+- Runs are in `%USERPROFILE%\LocalHostage\runs`. The window and the History page show the path.
+- Saved flows are read from `%USERPROFILE%\LocalHostage`, where "Save a flow" writes them. For the flows of a project, drag its folder onto `LocalHostage.exe`.
+- With other arguments `LocalHostage.exe` is the command line tool, for example `LocalHostage.exe check --local ... --live ... --path /search`.
+- It is not code-signed, so SmartScreen warns about it, and Smart App Control may block it. Windows x64 only. Checked on Windows 11 in a stripped environment on my own PC, not on a freshly installed one.
+
+To release a new version: raise `__version__`, build, check, publish the ZIP and its `.sha256` as a GitHub release, and only then change `DOWNLOAD` in `showcase/build.py`.
+
 ## Public showcase
 
 `showcase/` builds a small static site that plays back two recorded runs in the real result pages: a crash that only happens on live while both sides answer HTTP 200, and the passing retest after the fix. It is separate from the dashboard: no server, no forms, no scripts, and it cannot start a run.
@@ -351,7 +374,7 @@ What was verified: `.github/scripts/smoke_installed.py` builds on fixtures only.
 pip install . && python showcase/build.py
 ```
 
-This writes `showcase/dist`, which works on any static host and also opened from disk. For a Render Static Site the line above is the build command and `showcase/dist` is the publish directory. The build needs Python 3.11 or newer and no Chromium. I ran it on Windows with Python 3.11 and on Ubuntu with Python 3.14 and got the same files. It has not been deployed yet.
+This writes `showcase/dist`, which works on any static host and also opened from disk. For a Render Static Site the line above is the build command and `showcase/dist` is the publish directory. The build needs Python 3.11 or newer and no Chromium. I ran it on Windows with Python 3.11 and on Ubuntu with Python 3.14 and got the same files. It is live at https://localhostage.onrender.com/ and is rebuilt on every push to `main`.
 
 Both runs come from the fixture in `showcase/app`, whose live side is the made-up address `trail-finder.example`. `python showcase/record.py` records them again (this needs Chromium and port 5173 free). The build stops if a page names any other site, holds a path of a machine, or links to something that is not published.
 
