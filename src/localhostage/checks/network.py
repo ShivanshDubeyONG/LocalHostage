@@ -69,6 +69,28 @@ def check_wrong_api_host(pair: RunPair, config: Config) -> list[Finding]:
     )]
 
 
+def check_localhost_request(pair: RunPair, config: Config) -> list[Finding]:
+    """The live page itself asked for an address on this machine. This was seen in the browser, not read in a script."""
+    if not config.live_is_remote:
+        return []
+    own = extract_host(pair.live.url)
+    named = {e.ref for f in check_wrong_api_host(pair, config) for e in f.evidence}  # already told, with the host it should be
+    sent = [r for r in pair.live.requests if is_loopback_url(r.url) and extract_host(r.url) != own and r.url not in named]
+    if not sent:
+        return []
+    hosts = ", ".join(sorted({extract_host(r.url) for r in sent}))
+    return [Finding(
+        check_id="live_requests_localhost",
+        title="The live page sent a request to localhost",
+        severity=Severity.HIGH,
+        confidence=Confidence.HIGH,
+        summary=f"In the browser, the live page sent {len(sent)} request(s) to {hosts}. For every other visitor that is their own computer, "
+        "so it fails there even when it is answered here.",
+        evidence=_cap([_request_evidence(r) for r in sent]),
+        suggested_fix="Find where the live page gets this address from, and set the address of the deployed API instead.",
+    )]
+
+
 def _bad_segment(url: str) -> str:
     for part in unquote(urlsplit(url).path).split("/"):
         if part in BAD_SEGMENTS:
@@ -191,6 +213,7 @@ def check_slow_response(pair: RunPair, config: Config) -> list[Finding]:
 
 NETWORK_CHECKS = [
     check_wrong_api_host,
+    check_localhost_request,
     check_undefined_in_url,
     check_http_error_status,
     check_request_failed,

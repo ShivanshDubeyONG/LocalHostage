@@ -7,6 +7,7 @@ from localhostage.capture import ConsoleRecord, RequestRecord
 from localhostage.checks.network import (
     check_cors_blocked,
     check_http_error_status,
+    check_localhost_request,
     check_mixed_content,
     check_request_failed,
     check_slow_response,
@@ -102,6 +103,25 @@ def test_http_error_status_skips_none_status_and_unpaired() -> None:
     unpaired = pair(local=[req("http://l/other")], live=[req(API + "/answer", status=500)])
     for p in (in_flight, local_none, unpaired):
         assert check_http_error_status(p, config()) == []
+
+
+# live_requests_localhost
+
+def test_a_localhost_request_of_a_deployed_page_fires_whether_or_not_it_was_answered() -> None:
+    for status in (200, None):
+        p = pair(live=[req("http://localhost:8000/api/x", status=status), req(API + "/y"), req(LIVE + "/z")])
+        (f,) = check_localhost_request(p, config(live_is_remote=True))
+        assert (f.check_id, f.severity) == ("live_requests_localhost", Severity.HIGH)
+        assert [e.ref for e in f.evidence] == ["http://localhost:8000/api/x"] and f.evidence[0].kind == "request"
+        assert f.summary.startswith("In the browser, the live page sent 1 request(s) to localhost:8000.")
+
+
+def test_localhost_request_is_quiet_for_a_local_live_side_its_own_host_and_a_host_already_reported() -> None:
+    p = pair(live=[req("http://localhost:8000/x")])
+    assert check_localhost_request(p, config()) == []
+    assert check_localhost_request(p, config(live_is_remote=True, expected_api_host="api.example.com")) == []
+    own = pair(live=[req("http://127.0.0.1:9000/x")], live_url="http://127.0.0.1:9000")
+    assert check_localhost_request(own, config(live_is_remote=True)) == []
 
 
 # request_failed

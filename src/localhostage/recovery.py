@@ -9,10 +9,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from localhostage.bundle_refs import names_address
 from localhostage.pair import run_dir as side_dir
 from localhostage.runner import Run, load_run
 
 DOCUMENT_CHECKS = {"document_http_error", "document_http_error_both"}
+SCAN_CHECKS = {"localhost_in_bundle", "unexpected_api_host"}
 NOT_VERIFIED = "not verified"
 
 Diff = dict[str, list[dict[str, Any]]]
@@ -67,6 +69,24 @@ def recovery_problems(finding: dict[str, Any], new_run_dir: str | Path, replayed
         if problem:
             problems.append(problem)
     return problems
+
+
+def scan_problem(finding: dict[str, Any], report: dict[str, Any]) -> str:
+    """Why a vanished finding of the static scan cannot be called fixed; '' when it can."""
+    if finding.get("check_id") not in SCAN_CHECKS:
+        return ""
+    scan = next((c for c in report.get("checks", []) if c.get("name") == "static scan"), {})
+    if scan.get("state") == "skipped":
+        return f"the static scan did not run this time: {scan.get('detail')}"
+    if finding["check_id"] == "localhost_in_bundle" and not any(names_address(str(e.get("detail", ""))) for e in finding.get("evidence", [])):
+        return "the older scan counted any mention of localhost. The code it quoted has no localhost URL, so there was nothing to fix"
+    return ""
+
+
+def verify_scanned(diff: Diff, report: dict[str, Any]) -> Diff:
+    why = [(f, scan_problem(f, report)) for f in diff["fixed"]]
+    moved = [{**f, "reason": reason} for f, reason in why if reason]
+    return {**diff, "fixed": [f for f, reason in why if not reason], NOT_VERIFIED: diff.get(NOT_VERIFIED, []) + moved}
 
 
 def verify_fixed(diff: Diff, new_run_dir: str | Path, replayed: bool) -> Diff:

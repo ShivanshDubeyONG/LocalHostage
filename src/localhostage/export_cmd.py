@@ -25,7 +25,7 @@ KNOWN_CHECK_IDS = frozenset({
     "http_error_status", "localhost_in_bundle", "mixed_content", "output_differs_from_local",
     "page_error_live", "redirect_differs", "request_failed", "resource_failed_live",
     "same_output_for_different_inputs", "slow_response", "undefined_in_url", "unexpected_api_host",
-    "wrong_api_host", "live_first_load_failed",
+    "wrong_api_host", "live_first_load_failed", "live_requests_localhost",
 })
 UNKNOWN_CHECK = "unknown"
 RUN_COUNTS = ("steps", "requests", "console_messages", "page_errors")

@@ -11,7 +11,8 @@ from localhostage.config import ConfigError, config_from_dict
 from localhostage.demo import rerun_demo, unknown_name_message, valid_name
 from localhostage.flow import FlowError
 from localhostage.index_html import write_index
-from localhostage.recovery import DOCUMENT_CHECKS, NOT_VERIFIED, Diff, document_identity, verify_fixed
+from localhostage.pair import OnPhase, no_phase
+from localhostage.recovery import DOCUMENT_CHECKS, NOT_VERIFIED, Diff, document_identity, verify_fixed, verify_scanned
 from localhostage.replay import REPLAY_FILE, load_replay, load_retry_live_once
 from localhostage.report_html import HTML_FILE, write_html_report
 from localhostage.run_status import COMPLETE, format_checks
@@ -98,36 +99,37 @@ def _no_replay_warning(run_dir: str, flow_file: str) -> str:
 RETEST_FILE = "retest.json"
 
 
-def _rerun(run_dir: str, before: dict[str, Any], out: str, note: Callable[[str], None]) -> tuple[list[Any], dict[str, Any], Path, bool]:
+def _rerun(run_dir: str, before: dict[str, Any], out: str, note: Callable[[str], None],
+           on_phase: OnPhase) -> tuple[list[Any], dict[str, Any], Path, bool]:
     demo = before.get("demo")
     if isinstance(demo, dict) and demo.get("broken"):
         # a demo run: its servers are gone, so start the same demo again
         if not valid_name(str(demo["broken"])):
             raise RunsError(f"{run_dir} was made by the demo, but {unknown_name_message(str(demo['broken']))}")
         note(f"Demo run: starting the {demo['broken']} demo again.")
-        return (*rerun_demo(str(demo["broken"]), out), False)
+        return (*rerun_demo(str(demo["broken"]), out, on_phase), False)
     cfg = config_from_dict(before["config"])
     saved = load_replay(run_dir)
     if saved is None:
         print(_no_replay_warning(run_dir, cfg.flow), file=sys.stderr)
-        return (*run_pipeline(cfg, out), False)
+        return (*run_pipeline(cfg, out, on_phase=on_phase), False)
     flow, timeout_s = saved
     quick = before.get("quick_check")
     quick_path = quick.get("path") if isinstance(quick, dict) else None
     return (*run_pipeline(cfg, out, timeout_s=timeout_s, flow=flow, quick_path=quick_path,
-                                 retry_live_once=load_retry_live_once(run_dir)), True)
+                                 retry_live_once=load_retry_live_once(run_dir), on_phase=on_phase), True)
 
 
 def retest_once(
-    run_dir: str, out_dir: str | None = None, note: Callable[[str], None] = print
+    run_dir: str, out_dir: str | None = None, note: Callable[[str], None] = print, on_phase: OnPhase = no_phase
 ) -> tuple[list[Any], dict[str, Any], Path, Diff]:
     """Rerun one run, write the new run folder with its html and diff, and return them. Raises on setup errors."""
     before = load_report(run_dir)
     # new runs go next to the old one unless --out says otherwise
     out = out_dir or str(Path(run_dir).resolve().parent)
-    findings, report, report_path, replayed = _rerun(run_dir, before, out, note)
+    findings, report, report_path, replayed = _rerun(run_dir, before, out, note, on_phase)
     diff = diff_findings(before["findings"], report["findings"], ignore_ports=bool(before.get("demo")))
-    diff = verify_fixed(diff, report_path.parent, replayed)
+    diff = verify_scanned(verify_fixed(diff, report_path.parent, replayed), report)
     diff = unverified_when_incomplete(diff, report)
     # the diff is kept beside report.json, not in it: it compares two runs, it is not part of one
     data = {"compared_to": Path(run_dir).name, "diff": diff}

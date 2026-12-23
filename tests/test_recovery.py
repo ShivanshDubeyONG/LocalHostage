@@ -6,7 +6,7 @@ from typing import Any
 
 from localhostage.document_status import document_status_finding
 from localhostage.pair import RunPair, run_dir
-from localhostage.recovery import NOT_VERIFIED, document_identity, verify_fixed
+from localhostage.recovery import NOT_VERIFIED, document_identity, verify_fixed, verify_scanned
 from localhostage.report_html import render_report
 from localhostage.retest import _refs_key, diff_findings, finding_key, format_diff
 from localhostage.runner import Run, StepResult, save_run
@@ -154,3 +154,35 @@ def test_cli_and_html_show_not_verified_with_the_reason(tmp_path: Path) -> None:
     html = render_report(make_report(), tmp_path, diff, "20260101-100000")
     assert "Not verified (1)" in html and 'class="diff-group diff-group-not-verified"' in html
     assert "Why: live step 1 ended at https://app.example.com/, not at" in html
+
+
+# ---- findings of the static scan ----
+
+def scanned(detail: str, check_id: str = "localhost_in_bundle") -> dict[str, Any]:
+    return {"check_id": check_id, "title": "t", "severity": "high", "evidence": [{"kind": "bundle", "side": "live", "detail": detail, "ref": LIVE}]}
+
+
+def after_scan(finding: dict[str, Any], state: str = "ran", detail: str = "") -> dict[str, list[dict]]:
+    return verify_scanned({"fixed": [finding], "still present": [], "new": []}, {"checks": [{"name": "static scan", "state": state, "detail": detail}]})
+
+
+def test_a_localhost_endpoint_that_the_scan_no_longer_finds_is_fixed() -> None:
+    diff = after_scan(scanned('api="http://localhost:8000/api"'))
+    assert len(diff["fixed"]) == 1 and diff[NOT_VERIFIED] == []
+
+
+def test_a_scan_that_did_not_run_fixes_nothing() -> None:
+    for finding in (scanned('api="http://localhost:8000/api"'), scanned("x", "unexpected_api_host")):
+        diff = after_scan(finding, "skipped", "the page source could not be read")
+        assert diff["fixed"] == []
+        assert diff[NOT_VERIFIED][0]["reason"] == "the static scan did not run this time: the page source could not be read"
+
+
+def test_an_old_finding_about_the_bare_word_was_never_a_problem_to_fix() -> None:
+    diff = after_scan(scanned('s.indexOf("localhost")>=0||s.indexOf("127.0.0.1")>=0'))
+    assert diff["fixed"] == [] and "there was nothing to fix" in diff[NOT_VERIFIED][0]["reason"]
+
+
+def test_findings_of_other_checks_are_left_alone() -> None:
+    diff = after_scan(scanned("x", "page_error_live"), "skipped")
+    assert len(diff["fixed"]) == 1 and diff[NOT_VERIFIED] == []

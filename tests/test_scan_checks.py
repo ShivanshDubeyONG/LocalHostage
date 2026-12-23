@@ -3,15 +3,16 @@ from urllib.parse import urlsplit
 import pytest
 
 from localhostage.demo_apps.harness import running_app
-from localhostage.models import Severity
+from localhostage.models import Confidence, Severity
 from localhostage.scan_checks import host_matches, scan_to_findings
-from localhostage.scanner import BundleFile, LocalRef, ScanResult, scan
+from localhostage.bundle_refs import ENDPOINT, MENTION, UNCLEAR, LocalRef
+from localhostage.scanner import BundleFile, ScanResult, scan
 
 BUNDLE = "https://shop.example.com/app.js"
 
 
-def make_scan(urls: list[str], local_hosts: list[str] | None = None) -> ScanResult:
-    refs = [LocalRef(file=BUNDLE, host=h, snippet=f"fetch('http://{h}:3000/api')") for h in local_hosts or []]
+def make_scan(urls: list[str], local_hosts: list[str] | None = None, use: str = ENDPOINT) -> ScanResult:
+    refs = [LocalRef(file=BUNDLE, host=h, snippet=f"fetch('http://{h}:3000/api')", use=use) for h in local_hosts or []]
     return ScanResult(
         page_url="https://shop.example.com/",
         bundles=[BundleFile(url=BUNDLE, size=100)],
@@ -48,7 +49,27 @@ def test_localhost_evidence_is_capped() -> None:
     s = make_scan([], ["localhost"] * 9)
     (f,) = scan_to_findings(s, True, None)
     assert len(f.evidence) == 5
-    assert "9 reference" in f.summary
+    assert "9 localhost URLs in 1 script" in f.summary and "showing the first 5" in f.summary
+
+
+def test_a_word_or_a_guard_is_no_finding() -> None:
+    assert scan_to_findings(make_scan([], ["localhost", "127.0.0.1"], MENTION), True, None) == []
+
+
+def test_an_unclear_url_is_a_low_finding_that_leaves_the_cause_open() -> None:
+    (f,) = scan_to_findings(make_scan(["http://localhost:3000/api"], ["localhost"], UNCLEAR), True, None)
+    assert (f.check_id, f.severity, f.confidence) == ("localhost_in_bundle", Severity.LOW, Confidence.LOW)
+    said = f"{f.title} {f.summary} {f.suggested_fix}"
+    assert "unclear" in f.title and "does not show whether it is ever requested" in f.summary
+    assert "environment variable" not in said and "redeploy" not in said
+
+
+def test_one_endpoint_is_enough_and_only_endpoints_are_quoted_then() -> None:
+    s = make_scan([], ["localhost"], UNCLEAR)
+    s.local_refs.append(LocalRef(BUNDLE, "127.0.0.1", "fetch('http://127.0.0.1:8000/x')", ENDPOINT))
+    (f,) = scan_to_findings(s, True, None)
+    assert f.severity == Severity.HIGH and [e.detail for e in f.evidence] == ["fetch('http://127.0.0.1:8000/x')"]
+    assert f.summary.startswith("Static scan: 1 localhost URL in 1 script")
 
 
 def test_fix_text_mentions_env_var_and_rebuild() -> None:

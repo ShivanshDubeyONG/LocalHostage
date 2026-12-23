@@ -6,9 +6,9 @@ from html.parser import HTMLParser
 
 import httpx
 
-LOCAL_RE = re.compile(r"(?<![\w-])(localhost|127\.0\.0\.1)(?![\w-])")
+from localhostage.bundle_refs import LocalRef, find_local_refs
+
 URL_RE = re.compile(r"https?://[^\s\"'`<>\\()\[\]{}]+")
-SNIPPET_RADIUS = 40
 
 
 class ScanError(Exception):
@@ -19,13 +19,6 @@ class ScanError(Exception):
 class BundleFile:
     url: str
     size: int  # bytes
-
-
-@dataclass
-class LocalRef:
-    file: str  # bundle url
-    host: str  # "localhost" or "127.0.0.1"
-    snippet: str
 
 
 @dataclass
@@ -59,15 +52,6 @@ def find_script_urls(html: str, page_url: str) -> list[str]:
         if url.scheme in ("http", "https") and str(url) not in found:
             found.append(str(url))
     return found
-
-
-def find_local_refs(text: str, file: str) -> list[LocalRef]:
-    refs = []
-    for m in LOCAL_RE.finditer(text):
-        start = max(0, m.start() - SNIPPET_RADIUS)
-        snippet = " ".join(text[start : m.end() + SNIPPET_RADIUS].split())
-        refs.append(LocalRef(file=file, host=m.group(1), snippet=snippet))
-    return refs
 
 
 def find_urls(text: str) -> list[str]:

@@ -15,6 +15,7 @@ SHORT = {
     "console_error_live": "Console error on live only",
     "http_error_status": "A request failed on live only",
     "redirect_differs": "Local and live end at different paths",
+    "live_requests_localhost": "Live called localhost",
 }
 UNNAMED_REASON = "could not be opened"  # what blocked_sides says when the browser's reason is not a known one
 
