@@ -28,7 +28,7 @@ ASSETS = [
     "templates/dash/_overview.html.j2", "templates/dash/_requests.html.j2",
     "templates/dash/_steps.html.j2", "templates/dash/_retest.html.j2", "templates/dash/_compare.html.j2",
     "templates/dash/_artwork.html.j2", "templates/dash/history.html.j2", "templates/dash/demos.html.j2",
-    "templates/dash/_runs.html.j2", "templates/dash/job.html.j2", "templates/dash/message.html.j2",
+    "templates/dash/_runs.html.j2", "templates/dash/job.html.j2", "templates/dash/message.html.j2", "templates/dash/_retest_form.html.j2",
     "startup_retry.py", "startup_recovery.py", "run_label.py", "demo_catalog.py", "dashboard/saved_flows.py",
     "static/base.css", "static/workbench.css", "static/report.css", "static/index.css", "static/dashboard.css", "static/run.css", "demo_apps/demo.flow.yaml",
     "bundle_refs.py", "site_name.py", "dashboard/projects.py", "dashboard/waiting.py",

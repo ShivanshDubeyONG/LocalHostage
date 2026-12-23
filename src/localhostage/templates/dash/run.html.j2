@@ -24,10 +24,10 @@
   <div class="verdict-line"><h1>{% if project %}<span class="run-project">{{ project }}</span> {% endif %}{{ words(title) }}</h1> <span class="verdict verdict-{{ report.verdict }}">{{ report.verdict|capitalize }}</span>
     {% if report.verdict in ("blocked", "incomplete") %}<span class="not-pass">Not a pass</span>{% endif %}</div>
   <p class="run-meta">{{ about }} · {{ day }}{% for side, at in hosts if at %} · <span class="run-host">{{ side|capitalize }} <span class="mono">{{ at }}</span></span>{% endfor %}</p>
-  <ul class="run-exports" aria-label="Export this run">
+  {% block exports %}<ul class="run-exports" aria-label="Export this run">
     {% if summary_ok %}<li><a class="action-share" href="/runs/{{ run_name }}/summary.json" download>Download shareable summary</a> <span class="hint">No URLs or page text</span></li>{% endif %}
     <li><a href="/runs/{{ run_name }}/report.html">Full report</a> <span class="private-tag">Private evidence</span></li>
-  </ul>
+  </ul>{% endblock %}
 </header>
 
 <nav class="tabs" aria-label="Run sections">

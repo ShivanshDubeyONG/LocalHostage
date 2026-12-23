@@ -12,12 +12,4 @@
 </section>
 {% endif %}
 
-<section class="retest-run" aria-labelledby="h-retest">
-  <{{ "h3" if retest else "h2" }} id="h-retest">Retest this run</{{ "h3" if retest else "h2" }}>
-  <p class="lead-facts">Same targets, flow and timeout{% if demo %}, with the demo started again{% endif %}.{% if not retest %} Every finding is then listed as fixed, still present, new or not verified.{% endif %}</p>
-  <form method="post" action="/runs/{{ run_name }}/retest">
-    <input type="hidden" name="token" value="{{ token }}">
-    <button type="submit" class="primary">Retest</button>
-    {% if reusable %}<a href="/?from={{ run_name }}">Change the targets first</a>{% endif %}
-  </form>
-</section>
+{% include "dash/_retest_form.html.j2" %}

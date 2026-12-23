@@ -16,7 +16,7 @@
   </dl>
   {% endif %}
   <details class="run-evidence">
-    <summary>Private evidence <span class="hint">Full URLs, times and exact text</span></summary>
+    <summary>{{ evidence_name|default("Private evidence") }} <span class="hint">Full URLs, times and exact text</span></summary>
     {% if loads %}
     <div class="loads">{% for l in loads.sides %}
       <div><h3><span class="lane-dot lane-dot-{{ l.side }}" aria-hidden="true"></span>{{ l.side|capitalize }}{% if l.retried %} (the retry){% endif %}</h3>{{ load(l) }}</div>{% endfor %}
