@@ -8,22 +8,28 @@ This section wins where it disagrees with the Phase 10 notes below, which are ke
   has its own token (`--verified`). States are ink on tinted paper, never a loud fill: forest on pale sage for a pass, rust
   on clay for a fail, ochre with a dashed edge for blocked or incomplete. Each stamp also has its own small shape.
 - Local is always solid, live is always hollow: the drawn name and the dots over the Requests and Steps columns.
-- A run's page is for reading, not for show. The header is small: the route (without its query) or the name of the flow, the
-  verdict, when it ran, both sites, and the two exports as plain links. Under the tabs comes one result, then one table, then what
-  is only sometimes needed. Everything starts at the same left edge.
+- A run's page is for reading, not for show. The header is small and the same on every tab: the project and the route (without its
+  query) or the name of the flow, the verdict, then in one small line the kind of run, when it ran and both hosts, and the two exports
+  as plain links on the right. The report carries the dashed "Private evidence" tag, the summary says "No URLs or page text".
+- All four tabs are built alike (`.tab-panel` in run.css): a lead, which is an h2 and one line of facts, then h3 groups, with every
+  table on the same `.sheet` with the same columns. Everything starts at the same left edge, and the header, the tabs and the lead stay
+  where they are from tab to tab. A tab does not repeat what another one says: the outcome is on Overview, the exact record on the others.
+- Overview has one order: verdict, what happened, both statuses, what was covered, the button, the answers, Private evidence, then
+  the table. A clean check of one page has no table, since it would only repeat two equal statuses.
 - The result says what happened in the words of the evidence: "Live returned HTTP 500", the exact browser error, "Local did not
   open: connection refused", or what a pass covered. One filled button goes to the step, request or console it was recorded
   in. Under it are up to three short lines: "Look first" (one place to open, with the method, path, time and request id a log can be
   searched for), "Not known" (what the evidence cannot tell) and "Verify the fix". A blocked or incomplete run says what is
   missing, a Quick Check that passed says what it did not check. A value that was not recorded is left out with its label. A
-  cause is never named, and a check that could only list guesses gets no "Look first". Full URLs and query values are under Evidence.
+  cause is never named, and a check that could only list guesses gets no "Look first". Full URLs, times, request ids and code
+  snippets are under Private evidence, closed until it is asked for.
 - Two records are called the same event only when the run allows one reading: the same request, the same host, or the only answer
   with that status. Everything else stays its own finding. A browser error is "On both sides", "Only on live" or "Cannot be compared".
 - The table has a row per step and one per browser error, with Local and Live side by side in the same type. Only the row the
   result is about is tinted: clay for a fail, ochre for blocked or incomplete. "Not logged" and "Cannot be compared" are different
   words, because a side that stopped at step 1 never ran the page's scripts. Quiet stretches of a long flow and quiet variants are
   one row. On a phone Local and Live stand under the step with their own labels. The full step list stays in Steps & Console.
-- Type has three jobs. Display is a condensed bold system face for the wordmark, page headings and History's days:
+- Type has three jobs. Display is a condensed bold system face for the wordmark, and page headings:
   Bahnschrift on Windows, then DIN Condensed, Avenir Next Condensed, Roboto Condensed, Liberation Sans Narrow, Arial Narrow.
   Interface is the system sans for everything one reads or presses. Evidence is mono, for URLs, ids and code. Bahnschrift needs
   `font-stretch: 75%`, and the `font:` shorthand resets it, so display text is set in one rule in base.css.
@@ -37,12 +43,15 @@ This section wins where it disagrees with the Phase 10 notes below, which are ke
   The stage is decoration, hidden from the accessibility tree. The live side is a window that lies over the local one; `--at` in
   workbench.css says how far it is pushed to the right, and it carries a light copy of the heading for when it covers it.
 - The stage does not react to the pointer or to the form. That was tried and felt sticky. On the page of a run in progress it
-  goes to the side that is running, once per phase, and no letter is loose, because there is no result yet.
+  goes to the side that is running, once per phase, and no letter is loose, because there is no result yet. A run that stopped with
+  an error has something to read instead, so there the stage is gone.
 - The comparison form is one raised tray: four cells and the button, the URLs widest. Below 78rem it has two rows, URLs first.
-  On a phone the form comes before the name. The waiting page uses the same panel, so the fields stay where they were.
+  On a phone the form comes before the name. The waiting page has the same panel in the same place, with the project and the route
+  above it and one status under it (`.run-status`): a sentence, the time, and a bar for each stage. There is no percentage, because none is known.
 - Every list of runs is one grid, on New check, in History and for the demo runs: two lines to a row, all rows equally high, what
-  stands on one line shares a baseline. First line: the check, its verdict, what happened, when. Second line, small: the address,
-  the next fact, Use targets. The day or the name of the list stands in the margin, so the columns of both pages match. On a phone
+  stands on one line shares a baseline. First line: the check, its verdict, what happened, when. Second line, small: the kind of run and its address,
+  the next fact, Use targets. Runs are put together by project: New check has one row for each, which unfolds to its checks one step
+  in on the same columns (chevron down); History has a section for each. The project or the name of the list stands in the margin, so the columns of both pages match. On a phone
   the check and its verdict come first, then what happened and when.
 - A title is a name, never a link: "Hotels" for /hotels/?location=Goa&guests=2, "Rooms / Deluxe suite" for a deeper page, "Front page"
   for "/", or the name of the flow. The address under it has the path, the first query value, "+3" for the rest and the live host,
@@ -62,8 +71,8 @@ This section wins where it disagrees with the Phase 10 notes below, which are ke
   over the whole name; the loose letter slips; the live side goes back to its place. The letters and the live side move by
   transform only. The form stands still and works from the first frame. The entrance waits for the first painted frames, because an animation clock
   starts before a freshly opened browser has drawn anything (see the comment in workbench.css). It does not play after a form
-  error or when the form was filled from an earlier run. No bounce, no scripts. Under `prefers-reduced-motion: reduce` everything is in place at once. Only the progress bar
-  of a running check loops.
+  error or when the form was filled from an earlier run. No bounce, no scripts. Under `prefers-reduced-motion: reduce` everything is in place at once. Only the bar of the
+  stage that is running loops.
 
 ## Phase 10 notes
 
