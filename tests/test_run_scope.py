@@ -122,11 +122,9 @@ def test_standalone_report_shows_scope_and_shared_errors_with_working_links(tmp_
 def test_dashboard_overview_links_errors_to_the_steps_tab(tmp_path: Path) -> None:
     report, folder = passing_run_folder(tmp_path / "20261221-042114")
     overview = render("run", token="t", **run_context(report, folder, "overview"))
-    assert "<h1>No findings on /</h1>" in overview and "1 route checked · 0 interactions executed" in overview
-    listed = re.findall(r'href="steps#(console-[^"]+)"', overview.split('id="browser-errors-h"')[1])
-    assert listed == ["console-default-local", "console-default-live"]
-    links = re.findall(r'href="steps#(console-[^"]+)"', overview)  # the Page row of the drawing links there too
-    assert len(links) == 4
+    assert 'id="h-result">No findings on <span class="mono">/</span></h2>' in overview and "1 route checked · 0 interactions executed" in overview
+    links = re.findall(r'href="steps#(console-[^"]+)"', overview)
+    assert links == ["console-default-local", "console-default-live"]
     steps = render("run", token="t", **run_context(report, folder, "steps"))
     for target in links:
         assert f'id="{target}"' in steps

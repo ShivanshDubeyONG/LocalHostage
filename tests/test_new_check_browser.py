@@ -42,7 +42,7 @@ def test_fixture_submission_starts_a_run_and_reaches_its_result(env: dict) -> No
     page.set_viewport_size({"width": 1280, "height": 800})
     run_form(page, env["dash"], env["local"], env["live"])  # /search is 200 locally and 500 on the fixture live side
     assert page.url.endswith("/overview")
-    assert page.inner_text("h1") == "Live behaves differently from local."
+    assert (page.inner_text("h1"), page.inner_text(".result h2")) == ("/search", "Live returned HTTP 500")
     assert env["errors"] == []
 
 

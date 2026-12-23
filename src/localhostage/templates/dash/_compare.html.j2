@@ -1,0 +1,28 @@
+{# The one comparison on Overview. A group per variant; only the row the page leads with is marked. #}
+{% macro cell(c, side) -%}
+<td data-side="{{ side|capitalize }}" data-state="{{ c.state }}">{% if c.href %}<a href="{{ c.href }}">{% endif %}<span class="cell-word{% if c.code %} mono{% endif %}">{{ c.word }}</span>{% if c.href %}</a>{% endif %}{% if c.note %}<span class="cell-note"> · {% if c.exact %}<span class="mono">{{ c.note }}</span>{% else %}{{ c.note }}{% endif %}</span>{% endif %}</td>
+{%- endmacro %}
+{% macro label(r) -%}
+{%- if r.label %}{{ r.label }}
+{%- elif r.first and not r.kind %}{% if r.last == r.first %}Step {{ r.first }}{% else %}Steps {{ r.first }}–{{ r.last }}{% endif %}
+{%- elif r.first %}<span class="row-n"><span class="vh">Step </span>{{ r.first }}</span> <span class="mono">{{ r.kind }} {{ r.text }}</span>
+{%- else %}<span class="row-kind">{{ r.kind|capitalize }}</span> <span class="mono">{{ r.text }}</span>{% endif %}
+{%- endmacro %}
+<div class="compare-sheet"><table class="compare">
+  <caption class="vh">What local and live did, step by step</caption>
+  <thead><tr><th scope="col">Step</th><th scope="col">Local</th><th scope="col">Live</th></tr></thead>
+  {% for g in comparison %}
+  <tbody data-variant="{{ g.name }}">
+    {% if comparison|length > 1 and not g.calm %}<tr class="variant-row"><th colspan="3" scope="rowgroup">Variant <span class="mono">{{ g.name }}</span></th></tr>{% endif %}
+    {% for r in g.rows %}
+    <tr{% if r.marked %} class="marked"{% endif %}{% if r.first %} data-step="{{ r.first }}"{% endif %}>
+      <th scope="row">{% if g.calm %}Variant <span class="mono">{{ g.name }}</span>, {% endif %}{{ label(r) }}</th>
+      {{ cell(r.cells.local, "local") }}
+      {{ cell(r.cells.live, "live") }}
+    </tr>
+    {% endfor %}
+    {% if g.more %}<tr class="more-row"><td colspan="3"><a href="steps#console-{{ g.name }}-live">{{ g.more }} more browser error{{ "" if g.more == 1 else "s" }} in Steps &amp; Console</a></td></tr>{% endif %}
+  </tbody>
+  {% else %}<tbody><tr><td colspan="3" class="empty">No steps were recorded for this run.</td></tr></tbody>
+  {% endfor %}
+</table></div>

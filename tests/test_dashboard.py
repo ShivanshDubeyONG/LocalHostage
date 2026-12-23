@@ -135,7 +135,7 @@ def test_run_tabs_render_without_run_json(dash: Dash, tmp_path: Path) -> None:
         assert page.status_code == 200, tab
         assert f'href="/runs/20260101-100000/{tab}" aria-current="page"' in page.text
     overview = dash.get("/runs/20260101-100000/overview").text
-    assert "Strongest difference" in overview and "Next action" in overview and "T" in overview
+    assert '<h2 id="h-result">T</h2>' in overview and "No steps were recorded for this run." in overview
 
 
 def test_history_separates_project_and_demo_runs(dash: Dash, tmp_path: Path) -> None:

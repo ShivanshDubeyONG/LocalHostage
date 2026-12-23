@@ -1,34 +1,24 @@
 {% extends "dash/base.html.j2" %}
-{% from "_scope.html.j2" import scope_block %}
-{% from "_brand.html.j2" import mark %}
 {% set section = "history" %}
+{% macro words(phrase) -%}{% for part in phrase %}{% if part.code %}<span class="mono">{{ part }}</span>{% else %}{{ part }}{% endif %}{% endfor %}{%- endmacro %}
 {% block title %}Run {{ run_name }}: {{ dict(tabs)[tab] }}{% endblock %}
 {% block main %}
-{% set held = report.verdict in ("blocked", "incomplete") %}
 <header class="run-head run-state-{{ report.verdict }}">
-  {{ mark("mark mark-mood", {"pass": "calm", "blocked": "blocked", "incomplete": "incomplete"}.get(report.verdict, "startled")) }}
-  <p class="verdict-line"><span class="verdict verdict-{{ report.verdict }}">{{ report.verdict|capitalize }}</span>
-    {% if held %}<span class="not-pass">Not a pass</span>{% endif %}
-    <span class="run-meta">Run <span class="mono">{{ run_name }}</span> · {{ created }}{% if demo %} · Demo: {{ demo }}{% endif %}{% if report.quick_check %} · Quick Check of <span class="mono">{{ report.quick_check.path }}</span>{% endif %}</span></p>
-  <h1>{{ headline }}</h1>
-  {{ scope_block(scope) }}
+  <div class="verdict-line"><h1>{{ words(title) }}</h1> <span class="verdict verdict-{{ report.verdict }}">{{ report.verdict|capitalize }}</span>
+    {% if report.verdict in ("blocked", "incomplete") %}<span class="not-pass">Not a pass</span>{% endif %}</div>
+  <p class="run-meta">{{ about }} · {{ created }} · Run <span class="mono">{{ run_name }}</span></p>
   <dl class="run-targets">
-    {% for side, url in targets if url %}<div><dt><span class="lane-dot lane-dot-{{ side }}" aria-hidden="true"></span>{{ side|capitalize }}</dt><dd class="url">{{ url }}</dd></div>{% endfor %}
+    {% for side, url in targets if url %}<div><dt>{{ side|capitalize }}</dt><dd class="url">{{ url }}</dd></div>{% endfor %}
   </dl>
+  <ul class="run-exports" aria-label="Export this run">
+    {% if summary_ok %}<li><a class="action-share" href="/runs/{{ run_name }}/summary.json" download>Download shareable summary</a> <span class="hint">No URLs or page text</span></li>{% endif %}
+    <li><a href="/runs/{{ run_name }}/report.html">Full report</a> <span class="private-tag">Private evidence</span></li>
+  </ul>
 </header>
 
 <nav class="tabs" aria-label="Run sections">
   <ul>{% for key, label in tabs %}<li><a href="/runs/{{ run_name }}/{{ key }}"{% if key == tab %} aria-current="page"{% endif %}>{% if key == tab %}<span class="tab-mark" aria-hidden="true"></span>{% endif %}{{ label }}{% if tab_counts.get(key) %} <span class="tab-count">{{ tab_counts[key] }}<span class="vh"> to look at</span></span>{% endif %}</a></li>{% endfor %}</ul>
 </nav>
-
-<section class="run-actions" aria-label="Export">
-    {% if summary_ok %}
-    <p class="action-row"><a class="action action-share" href="/runs/{{ run_name }}/summary.json" download>Download shareable summary</a>
-      <span class="hint">Verdict, counts, check ids and statuses. No URLs or page text.</span></p>
-    {% endif %}
-    <p class="action-row"><a class="action" href="/runs/{{ run_name }}/report.html">Full report</a> <span class="private-tag">Private evidence</span>
-      <span class="hint">Your URLs, page text and screenshots. Keep it on this machine.</span></p>
-</section>
 
 <div class="tab-panel">
 {% if tab == "overview" %}{% include "dash/_overview.html.j2" %}

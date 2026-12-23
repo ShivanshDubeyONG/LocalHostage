@@ -5,29 +5,28 @@ import json
 from itertools import zip_longest
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urljoin
 
 from localhostage.dashboard.check_form import recorded_check
-from localhostage.dashboard.run_lanes import lanes_for
+from localhostage.dashboard.evidence_links import link_evidence, step_anchor
+from localhostage.dashboard.run_compare import compare
 from localhostage.dashboard.run_requests import group_rows, state_label
+from localhostage.dashboard.run_result import Result, RunData, clean_result, finding_result, is_serious, run_data
+from localhostage.dashboard.run_stopped import blocked_result, incomplete_result
+from localhostage.dashboard.run_words import Code, Phrase, count, query_values, short_route
 from localhostage.export_cmd import ExportError, build_export
 from localhostage.recovery import NOT_VERIFIED
-from localhostage.demo_catalog import demo_title
-from localhostage.report_html import SIDES, load_side, request_rows, sorted_findings, variant_runs
-from localhostage.run_label import blocked_reason
-from localhostage.run_scope import browser_errors
-from localhostage.startup_recovery import RECOVERED, startup_view
-from localhostage.report_view import cited_by, headline, report_scope, nice_time, row_state
+from localhostage.report_html import SIDES, load_side, request_rows, sorted_findings
+from localhostage.report_view import cited_by, nice_time, row_state
 from localhostage.retest import RETEST_FILE
+from localhostage.run_label import checked, describe, kind
+from localhostage.run_scope import browser_errors
 from localhostage.runner import Run
+from localhostage.startup_recovery import FAILED_AGAIN, RECOVERED, startup_view
 
 TABS = [("overview", "Overview"), ("requests", "Requests"), ("steps", "Steps & Console"), ("retest", "Retest")]
 # Retest groups, the ones that still need work first. Only the groups a retest.json has are shown.
 RETEST_ORDER = ["still present", "new", NOT_VERIFIED, "fixed"]
-
-
-def step_anchor(variant: str, side: str, index: int) -> str:
-    return f"step-{variant}-{side}-{index}"
 
 
 def _variants(report: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
@@ -44,46 +43,6 @@ def _variants(report: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
         variants.append({"name": name, "runs": runs, "rows": rows, **group_rows(rows),
                          "summary": {s: entry[s] for s in SIDES}})
     return variants
-
-
-def _request_anchors(variants: list[dict[str, Any]]) -> dict[str, str]:
-    anchors: dict[str, str] = {}
-    for v in variants:
-        for row in v["rows"]:
-            for side in SIDES:
-                if row[side] is not None:
-                    anchors.setdefault(row[side].url.rstrip("/"), row["anchor"])
-    return anchors
-
-
-def _evidence_links(finding: dict[str, Any], anchors: dict[str, str], variants: list[dict[str, Any]]) -> None:
-    """Add a link to the request row or the step each piece of evidence points at."""
-    first_variant = variants[0]["name"] if variants else ""
-    for e in finding.get("evidence", []):
-        if isinstance(e.get("step_index"), int):
-            e["link"] = f"steps#{step_anchor(e.get('variant') or first_variant, e.get('side', 'live'), e['step_index'])}"
-            e["link_text"] = f"step {e['step_index'] + 1} on {e.get('side', 'live')}"
-        elif e.get("kind") == "console":  # a page or console error: the evidence is the side's console card
-            side = e.get("side", "live")
-            e["link"] = f"steps#console-{e.get('variant') or first_variant}-{side}"
-            e["link_text"] = f"{side} console errors"
-        elif e.get("ref", "").rstrip("/") in anchors:  # a page URL is often cited without its trailing slash
-            e["link"] = f"requests#{anchors[e['ref'].rstrip('/')]}"
-            e["link_text"] = "request"
-
-
-def next_action(report: dict[str, Any], findings: list[dict[str, Any]], run_name: str) -> str:
-    status = report.get("status", "complete")
-    if status == "blocked":
-        return "Start the server that could not be opened (or fix its URL), then run the check again."
-    if status == "incomplete" and any(v["result"] == RECOVERED for v in startup_view(report) or []):
-        return "The live page only loaded on retry. Read the live server log for the first request, then run the check again."
-    if status == "incomplete":
-        return "A step failed on both sides, so the flow itself is probably wrong. Fix the selector or step, then run again."
-    if findings and findings[0].get("severity") in ("high", "medium"):
-        return findings[0].get("suggested_fix") or "Open the evidence below."
-    return (f"Nothing serious differs here. To keep checking the interaction you care about, save it as a flow: "
-            f"localhostage save-flow --from-run runs/{run_name}")
 
 
 def _shots(run: Run | None, run_name: str, variant: str, side: str) -> list[dict[str, str]]:
@@ -129,26 +88,64 @@ def _summary_ok(report: dict[str, Any]) -> bool:
     return True
 
 
-def _lanes(variants: list[dict[str, Any]], findings: list[dict[str, Any]], startup: list[dict[str, Any]] | None,
-           scope: dict[str, Any] | None) -> list[dict[str, Any]]:
-    first = variants[0]["name"] if variants else ""
-    attempts = {v["variant"]: v["lines"] for v in startup or [] if v["result"] in (RECOVERED, "failed_again")}
-    planned = scope.get("planned_steps") if scope and isinstance(scope.get("planned_steps"), int) else 0
-    return [lanes_for(v, findings, first, step_anchor, attempts.get(v["name"]), planned) for v in variants]
+def _title(report: dict[str, Any]) -> Phrase:
+    """The route without its query, or the name History gives the flow or demo."""
+    if kind(report) != "route":
+        what = describe(report)[0]
+        return (Code(what),) if what.startswith("/") else (what,)
+    what = checked(report)
+    return (Code("/"), " (front page)") if short_route(what) == "/" else (Code(short_route(what)),)
 
 
-def _headline(report: dict[str, Any], findings: list[dict[str, Any]]) -> str:
-    reason = blocked_reason(report) if report.get("status") == "blocked" else ""
-    return f"Not compared. {reason}." if reason else headline(findings, str(report.get("status", "complete")), report_scope(report))
+def _about(report: dict[str, Any], variants: list[dict[str, Any]]) -> str:
+    """What kind of run it was. The query values themselves are in the evidence."""
+    of = kind(report)
+    if of == "route":
+        values = len(query_values(str(report["quick_check"]["path"])))
+        return "Quick Check" + (f" with {count(values, 'query value')}" if values else "")
+    return ("Built-in demo" if of == "demo" else "Flow") + (f" with {len(variants)} variants" if len(variants) > 1 else "")
+
+
+def _result(findings: list[dict[str, Any]], data: RunData, scope: dict[str, Any] | None) -> Result:
+    status = data.report.get("status", "complete")
+    if status == "blocked":
+        return blocked_result(data)
+    if status == "incomplete":
+        return incomplete_result(data)
+    if findings and is_serious(findings[0]):
+        return finding_result(findings[0], data)
+    return clean_result(findings, data, scope)
+
+
+def _page_loads(result: Result, variants: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The page load the result is about, with what a server log can be searched for: full URL, time and request id."""
+    named = result.finding["variants"] if result.finding else result.variants
+    variant = next((v for v in variants if v["name"] in named), variants[0] if variants else None)
+    if variant is None:
+        return None
+    cited = [e["step_index"] for e in result.finding["evidence"] if isinstance(e.get("step_index"), int)] if result.finding else []
+    loads = {}
+    for side, run in variant["runs"].items():
+        gotos = [s for s in run.steps if s.kind == "goto"] if run else []
+        loads[side] = next((s for s in gotos if s.index in cited), gotos[-1] if gotos else None)
+    asked = next((s.args.get("value", "") for s in loads.values() if s), "")
+    sides = [{"side": side, "retried": side == "live" and len(variant["runs"]["live"].attempts) > 1, "url": s.final_url or urljoin(variant["runs"][side].url.rstrip("/") + "/", s.args.get("value", "")),
+              "status": s.status, "error": s.error if s.status is None else "", "request_id": s.request_id,
+              "responded": s.responded_at.replace("T", " ").removesuffix("Z") + " UTC" if s.responded_at else "", "redirects": s.redirects}
+             for side, s in loads.items() if s]
+    return {"sides": sides, "query": query_values(asked)} if sides else None
 
 
 def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, Any]:
     findings = sorted_findings(report.get("findings", []))
     variants = _variants(report, run_dir)
-    anchors = _request_anchors(variants)
     for f in findings:
-        _evidence_links(f, anchors, variants)
-    demo = report.get("demo") if isinstance(report.get("demo"), dict) else {}
+        link_evidence(f, variants)
+    scope = report.get("scope") if isinstance(report.get("scope"), dict) else None
+    startup = startup_view(report)
+    data = run_data(report, variants, scope, startup)
+    result = _result(findings, data, scope)
+    errors = browser_errors([(v["name"], v["runs"]["local"], v["runs"]["live"]) for v in variants], report["config"].get("masks"))
     steps = [_steps(v, run_dir.name) for v in variants]
     return {
         "tab": tab,
@@ -157,18 +154,19 @@ def run_context(report: dict[str, Any], run_dir: Path, tab: str) -> dict[str, An
         "report": report,
         "run_state": report.get("status", "complete"),
         "findings": findings,
-        "strongest": findings[0] if findings else None,
-        "headline": _headline(report, findings),
+        "title": _title(report),
+        "about": _about(report, variants),
+        "result": result,
+        "loads": _page_loads(result, variants),
+        "comparison": compare(data, result, findings, errors),
+        "others": [f for f in findings if f is not result.finding],
         "targets": [(side, str(report["config"].get(f"{side}_url") or "")) for side in SIDES],
         "reusable": recorded_check(report) is not None,
-        "scope": report.get("scope") if isinstance(report.get("scope"), dict) else None,
-        "startup": startup_view(report),
-        "browser_errors": browser_errors(variant_runs(report, run_dir), (report.get("config") or {}).get("masks")),
+        "scope": scope,
+        "startup": startup,
+        "retries": [v for v in startup or [] if v["result"] in (RECOVERED, FAILED_AGAIN)],
         "created": nice_time(report.get("created", "")),
-        "demo": demo_title(str(demo["broken"])) if demo.get("broken") else "",
-        "compared": report.get("status") != "blocked",
-        "lanes": _lanes(variants, findings, startup_view(report), report_scope(report)),
-        "next_action": next_action(report, findings, run_dir.name),
+        "demo": isinstance(report.get("demo"), dict) and bool(report["demo"].get("broken")),
         "variants": variants,
         "steps": steps,
         "step_anchor": step_anchor,

@@ -1,4 +1,4 @@
-"""Run Overview's two lanes in Chromium, built from real fixture runs (real CLI, real servers, no hand-written run data)."""
+"""Run Overview in Chromium: result, comparison and links, built from real fixture runs (real CLI, real servers, no hand-written run data)."""
 from __future__ import annotations
 
 import json
@@ -20,8 +20,18 @@ from tests.test_quick_check_browser import PAGE, Site
 
 pytestmark = pytest.mark.browser
 
+QUERY = "/hotels/?location=Goa&check_in=2027-01-10&check_out=2027-01-12&guests=2"
+SHARED = b"<html><body><h1>Hotels</h1><script>const PLACES=1</script><script>const PLACES=2</script></body></html>"
 CRASH_PAGE = b"<html><body><h1>ok</h1><script>null.missingField.read()</script></body></html>"
 FLOW = 'name: search\nsteps:\n  - goto: /search\n  - click: "#missing"\n  - fill: {selector: "#q", value: rice}\n  - wait_for: "#results"\n'
+VARIANTS = """name: product search
+variants:
+  - {name: rice, values: {page: /search}}
+  - {name: wheat flour, values: {page: /wheat}}
+steps:
+  - goto: "${page}"
+  - wait_for: h1
+"""
 
 
 def serve(site: Site) -> Site:
@@ -39,16 +49,18 @@ def runs(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict]:
     root = tmp_path_factory.mktemp("overview")
     out = root / "runs"
     names: dict[str, str] = {}
-    base = {"/": (200, PAGE), "/search": (200, PAGE)}
+    base = {"/": (200, PAGE), "/search": (200, PAGE), "/wheat": (200, PAGE), "/hotels/": (200, SHARED)}
     dead = socket.socket()
     dead.bind(("127.0.0.1", 0))
     dead_url = f"http://127.0.0.1:{dead.getsockname()[1]}"
     dead.close()  # nothing listens here now: a real refused connection
-    sites = [serve(Site(dict(base))), serve(Site({**base, "/search": (200, CRASH_PAGE)})), serve(Site(dict(base)))]
+    sites = [serve(Site(dict(base))), serve(Site({**base, "/search": (200, CRASH_PAGE), "/wheat": (500, PAGE), "/hotels/": (500, PAGE)})), serve(Site(dict(base)))]
     local, crash, same = sites
     flaky = FlakySite(["503"]).start()
     flaky_local = FlakySite().start()
     (root / "flow.yaml").write_text(FLOW, encoding="utf-8")
+    (root / "variants.yaml").write_text(VARIANTS, encoding="utf-8")
+    (root / "two.yaml").write_text(f"local_url: {local.url}\nlive_url: {crash.url}\nflow: variants.yaml\n", encoding="utf-8")
     (root / "localhostage.yaml").write_text(f"local_url: {local.url}\nlive_url: {same.url}\nflow: flow.yaml\n", encoding="utf-8")
     old_cwd, old_delay = os.getcwd(), startup_retry.RETRY_DELAY_S
     os.chdir(root)
@@ -59,6 +71,8 @@ def runs(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict]:
             names[case] = newest(out).name
             return code
 
+        assert check("http500", "--local", local.url, "--live", crash.url, "--path", QUERY, "--retry-live-once") == 1
+        assert check("variants", "--config", "two.yaml") == 1
         assert check("crash", "--local", local.url, "--live", crash.url, "--path", "/search") == 1
         assert check("pass", "--local", local.url, "--live", same.url, "--path", "/") == 0
         assert check("blocked", "--local", dead_url, "--live", same.url, "--path", "/") == 2
@@ -78,10 +92,10 @@ def runs(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict]:
         s.server_close()
 
 
-def open_run(runs: dict, case: str, tab: str = "overview", width: int = 1280) -> tuple[Page, dict]:
-    page = runs["browser"].new_page(viewport={"width": width, "height": 900})
+def open_run(runs: dict, case: str, width: int = 1280, height: int = 900) -> tuple[Page, dict]:
+    page = runs["browser"].new_page(viewport={"width": width, "height": height})
     name = runs["names"][case]
-    page.goto(f"{runs['base']}/runs/{name}/{tab}")
+    page.goto(f"{runs['base']}/runs/{name}/overview")
     return page, json.loads((runs["out"] / name / "report.json").read_text(encoding="utf-8"))
 
 
@@ -90,171 +104,162 @@ def recorded_steps(runs: dict, case: str, side: str) -> list[dict]:
     return json.loads(path.read_text(encoding="utf-8"))["steps"]
 
 
-def lane_rows(page: Page) -> list[dict]:
-    return page.evaluate("""() => [...document.querySelectorAll('.lane-row[data-step]')].map(r => ({
-        step: r.dataset.step, first: r.classList.contains('lane-first'),
-        local: r.querySelector('.lane-side-local')?.dataset.state || '', live: r.querySelector('.lane-side-live')?.dataset.state || '',
-        kinds: [...r.querySelectorAll('.lane-cell .mono')].map(e => e.textContent.trim())}))""")
-
-
 def overflow(page: Page) -> int:
     return page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
 
 
-def follow(page: Page, link_text: str) -> str:
-    """Click a link on the overview; return the id of the element it must land on, after checking it is visible."""
-    page.click(f".first-mark >> text={link_text}")
-    target = page.url.split("#", 1)[1]
-    assert page.locator(f"#{target}").is_visible(), f"{target} is not visible after the link"
+def cells(page: Page, row: str) -> list[str]:
+    return page.locator(f"{row} td").all_inner_texts()
+
+
+def follow(page: Page, selector: str) -> str:
+    """Click a link; return the id of the element it must land on, after checking the browser really shows it."""
+    page.click(selector)
+    target = page.evaluate("document.querySelector(':target')?.id")
+    assert target, f"{page.url} points at nothing"
+    box = page.locator(":target").bounding_box()
+    assert box and 0 <= box["y"] < page.viewport_size["height"], f"{target} is off the screen: {box}"
     return target
 
 
-def check_lanes_match_run_data(runs: dict, case: str, page: Page) -> None:
-    rows = [r for r in lane_rows(page) if r["step"] != "browser"]
+def check_rows_match_run_data(runs: dict, case: str, page: Page) -> None:
     local, live = recorded_steps(runs, case, "local"), recorded_steps(runs, case, "live")
-    report = json.loads((runs["out"] / runs["names"][case] / "report.json").read_text(encoding="utf-8"))
-    assert len(rows) == max(report["scope"]["planned_steps"], len(local), len(live))
-    for i, row in enumerate(rows):
-        for side, steps in (("local", local), ("live", live)):
-            expected = ("ok" if steps[i]["ok"] else "failed") if i < len(steps) else "unreached"
-            assert row[side] == expected, f"step {i + 1} {side}"
-        if i < len(local):
-            assert local[i]["kind"] in row["kinds"]
-        if i < len(live):
-            assert live[i]["kind"] in row["kinds"]
+    for side, steps in (("Local", local), ("Live", live)):
+        states = page.locator(f"tr[data-step] td[data-side='{side}']").evaluate_all("tds => tds.map(t => t.dataset.state)")
+        assert states[:len(steps)] == ["ok" if s["ok"] else "failed" for s in steps], side
+        assert set(states[len(steps):]) <= {"not-run"}, side
+
+
+# ---- the state of a real deploy: local 200, live 500, live stopped, no retry, browser errors on both sides ----
+
+@pytest.mark.parametrize("width, height", [(1366, 650), (390, 844)])
+def test_a_live_500_is_answered_on_the_first_screen_and_links_to_the_exact_step(runs: dict, width: int, height: int) -> None:
+    page, _ = open_run(runs, "http500", width, height)
+    assert (page.inner_text("h1"), page.inner_text(".verdict-line .verdict")) == ("/hotels/", "Fail")
+    assert page.inner_text(".result h2") == "Live returned HTTP 500"
+    assert page.inner_text(".result-facts") == "Local returned HTTP 200 · Live stopped at step 1"
+    for part in (".verdict", ".result h2", ".result .action"):
+        box = page.locator(part).bounding_box()
+        assert box and box["y"] + box["height"] <= height, f"{part} needs scrolling at {width}x{height}"
+    assert page.locator(".tab-panel > *").first.get_attribute("class") == "result"
+    assert follow(page, "text=View failed step") == "step-default-live-0"
+    assert "HTTP 500" in page.inner_text("#step-default-live-0")
+
+
+def test_a_live_500_keeps_full_urls_in_the_evidence_and_errors_apart(runs: dict) -> None:
+    page, report = open_run(runs, "http500")
+    check_rows_match_run_data(runs, "http500", page)
+    assert "location=Goa" not in page.inner_text(".result") and "location=Goa" not in page.inner_text(".compare")
+    page.click(".run-evidence summary")
+    evidence = page.inner_text(".run-evidence")
+    assert f"{report['config']['live_url']}{QUERY}" in evidence and "2027-01-12" in evidence
+    assert recorded_steps(runs, "http500", "live")[0]["responded_at"][:10] in evidence and "Request ID" not in evidence  # it had none
+    assert cells(page, "tr:has-text('PLACES')") == ["Logged", "Cannot be compared · stopped at step 1"]
+    assert cells(page, "tr:has-text('Failed to load resource')") == ["Not logged", "Logged"]
+    assert page.locator(".marked").count() == 1 and cells(page, ".marked") == ["HTTP 200", "HTTP 500 · stopped here"]
+    assert page.locator(".startup-retry").count() == 0 and "Not retried" in page.inner_text(".what-ran")
+    assert follow(page, "tr:has-text('PLACES') a") == "console-default-local"
 
 
 # ---- live-only failure: HTTP 200 on both sides, the live browser throws ----
 
-def test_live_only_crash_with_http_200_marks_the_page_row_and_links_to_a_request(runs: dict) -> None:
-    page, report = open_run(runs, "crash")
-    check_lanes_match_run_data(runs, "crash", page)
+def test_a_live_crash_on_http_200_leads_with_the_error_and_links_to_it(runs: dict) -> None:
+    page, _ = open_run(runs, "crash")
+    check_rows_match_run_data(runs, "crash", page)
     assert [s["status"] for s in recorded_steps(runs, "crash", "live")] == [200]  # the premise: the document loaded
-    assert page.inner_text(".verdict-line .verdict").lower() == "fail"
-    assert report["findings"], "the fixture must give a finding"
-    marked = [r["step"] for r in lane_rows(page) if r["first"]]
-    assert len(marked) == 1
-    row_text = page.inner_text(".lane-first")
-    assert "first difference" in row_text.lower() and "0 browser errors" in row_text and "1 browser error," in row_text
-    assert page.locator(".lane-first.lane-browser").count() == 1  # a page error belongs to no step
-    assert "HTTP 200" in page.inner_text(".lane-row[data-step='1'] .lane-side-live")
-    assert page.locator(".lane-evidence .mono").first.inner_text() == report["findings"][0]["check_id"]
-    target = follow(page, "Go to live console errors")
+    assert "missingField" in page.inner_text(".result h2") and "Both sides returned HTTP 200" in page.inner_text(".result-facts")
+    assert cells(page, "tr[data-step='1']") == ["HTTP 200", "HTTP 200"] and cells(page, ".marked") == ["Not logged", "Logged"]
+    target = follow(page, "text=View live console")
     assert target == "console-default-live" and "missingField" in page.inner_text(f"#{target}")
-    assert page.url.split("/")[-1].startswith("steps#")
 
 
-# ---- scoped pass ----
+# ---- two variants, one broken ----
+
+def test_a_finding_names_its_variant_and_marks_only_that_one(runs: dict) -> None:
+    page, _ = open_run(runs, "variants")
+    assert page.inner_text(".result h2") == "Live returned HTTP 500 for /wheat"
+    assert page.inner_text(".result-facts") == "Variant wheat flour · Local returned HTTP 200 · Live stopped at step 1 · Step 2 did not run on live"
+    assert page.locator("tbody[data-variant='wheat flour'] .marked").count() == 1 == page.locator(".marked").count()
+    assert cells(page, "tbody[data-variant='wheat flour'] tr[data-step='2']") == ["Passed", "Not run · stopped at step 1"]
+    assert follow(page, "text=View failed step") == "step-wheat flour-live-0"
+    page.go_back()
+    page.click("text=Go to live console errors")  # the other finding: only the first variant's page crashed
+    assert page.url.endswith("/steps#console-rice-live")
+
+
+# ---- pass, blocked, incomplete, recovered ----
 
 def test_scoped_pass_marks_no_row_and_says_what_it_covered(runs: dict) -> None:
     page, report = open_run(runs, "pass")
-    check_lanes_match_run_data(runs, "pass", page)
+    check_rows_match_run_data(runs, "pass", page)
     assert report["verdict"] == "pass" and report["findings"] == []
-    assert page.locator(".lane-first").count() == 0 and page.locator(".first-flag").count() == 0
-    assert "No finding cites a step or request" in page.inner_text(".lane-evidence")
-    assert "1 route checked · 0 interactions executed" in page.inner_text(".scope")
-    assert "Other routes and flows were outside this run" in page.inner_text(".scope")
+    assert page.locator(".marked, .result .action").count() == 0
+    assert page.inner_text(".result h2") == "No findings on /"
+    assert page.inner_text(".result-facts") == "1 route checked · 0 interactions executed"
+    assert page.inner_text(".result-detail") == "Other routes and flows were outside this run."
 
 
-# ---- blocked ----
-
-def test_blocked_run_marks_the_unopened_side_and_does_not_look_like_a_pass(runs: dict) -> None:
+def test_blocked_run_names_the_unopened_side_and_does_not_look_like_a_pass(runs: dict) -> None:
     page, _ = open_run(runs, "blocked")
-    check_lanes_match_run_data(runs, "blocked", page)
-    assert page.inner_text(".verdict-line .verdict").lower() == "blocked"
-    assert "Not a pass" in page.inner_text(".not-pass")
-    assert page.locator(".lane-first").count() == 0
-    assert "Not compared" in page.inner_text(".lane-note") and page.locator(".first-mark").count() == 0
-    local_cell = page.locator(".lane-row[data-step='1'] .lane-side-local")
-    assert local_cell.get_attribute("data-state") == "failed"
-    page.click(".lane-row[data-step='1'] .lane-side-local a")
-    target = page.url.split("#", 1)[1]
-    assert target == "step-default-local-0" and page.locator(f"#{target}").is_visible()
-    assert "failed" in page.inner_text(f"#{target}")
+    check_rows_match_run_data(runs, "blocked", page)
+    verdict = page.locator(".verdict-line .verdict")
+    assert verdict.inner_text() == "Blocked" and "Not a pass" in page.inner_text(".not-pass")
+    assert verdict.evaluate("e => getComputedStyle(e).borderTopStyle") == "dashed"
+    assert page.inner_text(".result h2") == "Local did not open: connection refused"
+    assert page.inner_text(".result-facts") == "Live returned HTTP 200 · Nothing was compared"
+    assert follow(page, "text=View failed step") == "step-default-local-0"
+    assert "failed" in page.inner_text("#step-default-local-0")
 
-
-# ---- incomplete: steps the flow never reached ----
 
 def test_incomplete_run_labels_the_steps_that_were_never_reached(runs: dict) -> None:
     page, _ = open_run(runs, "incomplete")
-    check_lanes_match_run_data(runs, "incomplete", page)
-    rows = {r["step"]: r for r in lane_rows(page)}
-    assert rows["2"]["local"] == "failed" and rows["2"]["live"] == "failed"
-    assert rows["3"]["local"] == "unreached" and rows["4"]["live"] == "unreached"
-    assert "not reached" in page.inner_text(".lane-row[data-step='3']") and "stopped at step 2" in page.inner_text(".lane-row[data-step='3']")
-    assert "Comparison incomplete" in page.inner_text("h1")
-    assert "steps 3-4 not run on local or live" in page.inner_text(".scope")
-    page.click(".lane-row[data-step='3'] .lane-side-live a")
-    target = page.url.split("#", 1)[1]
+    assert page.inner_text(".result h2") == "Both sides stopped at step 2: click #missing"
+    assert page.inner_text(".result-facts") == "Steps 3–4 did not run on either side"
+    assert cells(page, "tr[data-step='3']") == ["Not run · stopped at step 2"] * 2
+    assert page.inner_text("tr[data-step='3'] th") == "Steps 3–4", "neither side recorded them, so they share a row"
+    assert "steps 3-4 not run on local or live" in page.inner_text(".what-ran .scope")
     # an unreached step has no record; the link goes to the step the live side stopped at
-    assert target == "step-default-live-1" and page.locator(f"#{target}").is_visible()
-    assert "failed click #missing" in page.inner_text(f"#{target}")
+    assert follow(page, "tr[data-step='3'] td[data-side='Live'] a") == "step-default-live-1"
+    assert "failed click #missing" in page.inner_text("#step-default-live-1")
 
-
-# ---- recovery on retry ----
 
 def test_recovered_retry_shows_both_attempts_and_keeps_the_failing_verdict(runs: dict) -> None:
     page, report = open_run(runs, "recovered")
-    check_lanes_match_run_data(runs, "recovered", page)
+    check_rows_match_run_data(runs, "recovered", page)
     assert report["verdict"] == "fail" and report["startup_retry"]["variants"][0]["result"] == "recovered"
-    assert page.inner_text(".verdict-line .verdict").lower() == "fail"
-    attempts = page.locator(".lane-row[data-step='1'] .lane-attempts li").all_inner_texts()
+    assert page.inner_text(".verdict-line .verdict") == "Fail"
+    assert page.inner_text(".result h2") == "Live returned HTTP 503 on its first load"
+    attempts = page.locator(".startup-attempts li").all_inner_texts()
     assert len(attempts) == 2 and attempts[0].startswith("Attempt 1: HTTP 503") and attempts[1].startswith("Attempt 2: HTTP 200")
-    assert page.locator(".lane-side-local .lane-attempts").count() == 0
-    assert "Recovered on retry" in page.inner_text(".startup-retry")
-    assert page.locator(".startup-attempts li").count() == 2
-    assert "live_first_load_failed" in page.inner_text(".lane-evidence")
-    assert len([r for r in lane_rows(page) if r["first"]]) == 1
-    target = follow(page, "Go to request")
-    assert target.startswith("req-") and page.url.split("/")[-1].startswith("requests#")
-    assert "503" in page.inner_text(f"#{target}")
+    assert "Recovered on retry. The verdict stays Fail" in page.inner_text(".startup-retry")
+    assert cells(page, ".marked") == ["HTTP 200", "HTTP 200 · on the retry"]
+    target = follow(page, "text=View failed request")
+    assert target.startswith("req-") and "503" in page.inner_text(f"#{target}")
 
 
 # ---- layout and screenshots ----
 
-@pytest.mark.parametrize("case", ["crash", "pass", "blocked", "incomplete", "recovered"])
-@pytest.mark.parametrize("width", [1280, 390])
-def test_no_sideways_scroll_and_screenshots(runs: dict, case: str, width: int) -> None:
-    page, _ = open_run(runs, case, width=width)
-    assert overflow(page) <= 0, f"{case} scrolls sideways at {width}px"
-    assert page.locator(".first-diff").is_visible()
+@pytest.mark.parametrize("case", ["http500", "variants", "crash", "pass", "blocked", "incomplete", "recovered"])
+@pytest.mark.parametrize("width", [1366, 390])
+def test_no_sideways_scroll_one_left_edge_and_screenshots(runs: dict, case: str, width: int) -> None:
+    page, _ = open_run(runs, case, width)
+    edges = page.evaluate("['h1', '.tabs', '.result h2', '.compare-sheet', '.what-ran h2'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().left))")
+    assert len(set(edges)) == 1, f"{case}: the blocks start at {edges}"
+    page.locator(".run-evidence").evaluate("e => e.open = true")
+    assert overflow(page) <= 0, f"{case} scrolls sideways at {width}px with its evidence open"
+    if width == 390:
+        first = page.locator(".compare tr[data-step] >> nth=0").locator("th, td")
+        assert [first.nth(i).bounding_box()["y"] for i in range(3)] == sorted(first.nth(i).bounding_box()["y"] for i in range(3))
+        assert page.evaluate("getComputedStyle(document.querySelector('.compare td[data-side]'), '::before').content") == '"Local"'
     page.screenshot(path=str(qa_dir("overview") / f"overview-{case}-{width}.png"), full_page=True)
 
 
-# ---- blocked and recovered after the paper theme ----
-
-def test_blocked_run_is_not_styled_or_worded_as_a_pass(runs: dict) -> None:
-    page, _ = open_run(runs, "blocked")
-    assert page.inner_text(".verdict-line .verdict").strip().lower() == "blocked"
-    assert page.locator(".verdict-line .verdict").evaluate("e => getComputedStyle(e).borderTopStyle") == "dashed"
-    assert page.get_by_text("Not compared", exact=False).first.is_visible()
-    assert page.locator(".lane-first").count() == 0  # nothing was compared, so no row is marked
-
-
-def test_attempt_list_is_inset_from_its_cell_edge(runs: dict) -> None:
-    page, _ = open_run(runs, "recovered")
-    box = page.evaluate("""() => { const ol = document.querySelector('.lane-attempts'), li = ol.querySelector('li');
-        return {cell: ol.closest('.lane-cell').getBoundingClientRect().left, marker: li.getBoundingClientRect().left} }""")
-    assert box["marker"] - box["cell"] >= 16, "attempt numbers touch the cell border"
-
-
-@pytest.mark.parametrize("width", [1280, 390])
-def test_live_line_runs_beside_local_until_the_marked_row(runs: dict, width: int) -> None:
-    def gaps(case: str) -> list[int]:
-        page, _ = open_run(runs, case, width=width)
-        return page.evaluate("""() => [...document.querySelectorAll('.lane-row')].map(r => {
-            const x = s => { const b = r.querySelector(s).getBoundingClientRect(); return b.left + b.width / 2; };
-            return Math.round(x('.stop-live') - x('.stop-local')); })""")
-
-    crash, same, blocked = gaps("crash"), gaps("pass"), gaps("blocked")
-    assert crash[-1] > 2 * crash[0] > 0, "the Page row holds the difference, so live is apart there"
-    assert len(set(same)) == 1 and set(blocked) == set(same), "nothing was found to differ, so the lines stay together"
-
-
-def test_page_row_links_to_the_console_and_the_requests_it_counts(runs: dict) -> None:
-    page, _ = open_run(runs, "crash")
-    page.click(".lane-browser .lane-side-live a:has-text('1 browser error')")
-    assert page.url.endswith("/steps#console-default-live") and page.locator("#console-default-live").is_visible()
-    page, _ = open_run(runs, "crash")
-    page.click(".lane-browser .lane-side-live a:has-text('request')")
-    assert page.url.endswith("/requests")
+def test_focus_is_visible_on_every_stop_of_the_overview(runs: dict) -> None:
+    page, _ = open_run(runs, "http500")
+    seen = []
+    for _ in range(17):
+        page.keyboard.press("Tab")
+        seen.append(page.evaluate("(() => { const e = document.activeElement, c = getComputedStyle(e); return [e.textContent.trim().slice(0, 20), c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2]; })()"))
+    assert all(ring for _, ring in seen), seen
+    names = [n for n, _ in seen]
+    assert names.index("Overview") < names.index("View failed step") < names.index("HTTP 500")

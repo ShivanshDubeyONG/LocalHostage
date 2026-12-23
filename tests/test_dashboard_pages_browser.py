@@ -115,7 +115,8 @@ def test_every_page_uses_the_paper_theme_and_the_display_face(env: dict) -> None
         page = open_page(env, path)
         try:
             bg = page.evaluate("getComputedStyle(document.body).backgroundColor")
-            faces = page.evaluate("['h1', '.brand-name'].map(s => getComputedStyle(document.querySelector(s))).map(c => [c.fontFamily.split(',')[0], c.fontWeight, c.fontStretch])")
+            title = "h1" if "/runs/" not in path or path.endswith(".html") else ".brand-name"  # a run is titled by its route, in mono
+            faces = page.evaluate(f"['{title}', '.brand-name'].map(s => getComputedStyle(document.querySelector(s))).map(c => [c.fontFamily.split(',')[0], c.fontWeight, c.fontStretch])")
         finally:
             page.close()
         assert bg == PAPER, path
@@ -165,17 +166,17 @@ def test_tab_links_land_on_the_right_page_and_mark_the_current_one(env: dict) ->
         page.close()
 
 
-def test_keyboard_reaches_tabs_before_the_exports_and_every_stop_shows_a_focus_ring(env: dict) -> None:
+def test_keyboard_reaches_the_exports_and_the_tabs_and_every_stop_shows_a_focus_ring(env: dict) -> None:
     page = open_page(env, run_path(env, "fail", "requests"))
     try:
         seen = []
-        for _ in range(12):  # skip link, brand, 3 nav links, 4 tabs, 2 exports, the source link in the footer
+        for _ in range(12):  # skip link, brand, 3 nav links, 2 exports, 4 tabs, the source link in the footer
             page.keyboard.press("Tab")
             seen.append(page.evaluate("""() => { const e = document.activeElement; const c = getComputedStyle(e);
                 return [e.textContent.trim().split('\\n')[0].slice(0, 40), c.outlineStyle, parseFloat(c.outlineWidth)]; }"""))
         texts = [s[0] for s in seen]
         assert texts.index("Overview") < texts.index("Requests") < texts.index("Steps & Console") < texts.index("Retest")
-        assert texts.index("Retest") < texts.index("Download shareable summary") < texts.index("Full report")
+        assert texts.index("Download shareable summary") < texts.index("Full report") < texts.index("Overview")
         for text, style, width in seen:
             assert style != "none" and width >= 2, f"no visible focus ring on {text!r}"
     finally:
@@ -185,9 +186,9 @@ def test_keyboard_reaches_tabs_before_the_exports_and_every_stop_shows_a_focus_r
 def test_deep_links_from_the_overview_land_on_visible_records(env: dict) -> None:
     page = open_page(env, run_path(env, "fail", "overview"))
     try:
-        links = ".first-mark a, .evidence-list a, .error-note a"
+        links = ".result-next a, .compare a"
         count = page.locator(links).count()
-        assert count, "the failing run must link its first difference somewhere"
+        assert count >= 2, "the result and its row must both link to the evidence"
         for i in range(count):
             page.goto(f"{env['base']}{run_path(env, 'fail', 'overview')}")
             page.locator(links).nth(i).click()
@@ -280,8 +281,8 @@ def test_shareable_summary_is_easy_to_find_and_leaves_out_private_data(env: dict
         with page.expect_download() as info:
             link.click()
         text = Path(info.value.path()).read_text(encoding="utf-8")
-        private = page.locator(".action-row", has=page.locator(".private-tag"))
-        assert "private evidence" in private.inner_text().lower() and "Keep it on this machine" in private.inner_text()
+        rows = page.locator(".run-exports li").all_inner_texts()
+        assert ["No URLs or page text" in r for r in rows] == [True, False] and ["Private evidence" in r for r in rows] == [False, True]
     finally:
         page.close()
     body = json.loads(text)

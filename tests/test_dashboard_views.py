@@ -9,7 +9,6 @@ import re
 from pathlib import Path
 
 from localhostage.capture import ConsoleRecord, RequestRecord
-from localhostage.dashboard.run_lanes import lanes_for
 from localhostage.dashboard.run_requests import group_rows, state_label
 from localhostage.export_cmd import build_export
 from localhostage.runner import Run, StepResult, save_run
@@ -102,19 +101,20 @@ def test_run_without_a_known_verdict_has_no_summary_link_and_the_route_refuses(d
     assert answer.status_code == 422 and "no known verdict" in answer.text
 
 
-def test_overview_leads_with_verdict_strongest_next_action_and_one_comparison(dash: Dash, tmp_path: Path) -> None:
+def test_overview_reads_result_then_comparison_then_the_rest(dash: Dash, tmp_path: Path) -> None:
     write_run(tmp_path / "runs", "20260101-100000")
     page = dash.get("/runs/20260101-100000/overview").text
-    order = [page.index(s) for s in ('class="verdict verdict-fail"', "Strongest difference", 'id="h-next"', 'class="lane-rows"', "Other findings (1)")]
+    order = [page.index(s) for s in ('class="verdict verdict-fail"', 'class="tabs"', 'id="h-result"', 'class="compare"', "Other findings (1)", 'id="h-checks"')]
     assert order == sorted(order)
+    assert '<h2 id="h-result">Live returned <span class="mono">HTTP 500</span> for <span class="mono">GET /api</span></h2>' in page
+    assert 'class="action action-main" href="requests#req-PLANTED-VARIANT-2">View failed request</a>' in page
     assert 'href="/runs/20260101-100000/summary.json" download>Download shareable summary' in page
     assert 'href="/runs/20260101-100000/report.html">Full report</a> <span class="private-tag">Private evidence' in page
-    assert page.count('class="lane-rows"') == 1 and "<table" not in page  # the lines are the only comparison on Overview
-    assert 'data-side="live" data-state="failed"' in page and 'href="steps#step-PLANTED-VARIANT-live-1"' in page
-    assert 'data-side="live" data-state="unreached"' in page  # live never reached step 3
-    assert 'href="requests">3 requests</a>' in page and 'href="requests#req-PLANTED-VARIANT-2"' in page
-    assert 'href="steps#console-PLANTED-VARIANT-live">2 browser errors</a>' in page
-    assert "<script" not in page
+    assert page.count("<table") == 1 and "<svg" not in page.split("<main")[1].split("</main>")[0]  # one comparison, no drawings
+    assert 'data-side="Live" data-state="failed"' in page and 'href="steps#step-PLANTED-VARIANT-live-1"' in page
+    assert 'data-side="Live" data-state="not-run"' in page  # live never reached step 3
+    assert page.count('href="steps#console-PLANTED-VARIANT-live"') == 2  # its page error and its console error
+    assert "Strongest difference" not in page and "First difference" not in page and "<script" not in page
 
 
 def test_blocked_and_incomplete_runs_never_look_like_a_pass(dash: Dash, tmp_path: Path) -> None:
@@ -126,9 +126,10 @@ def test_blocked_and_incomplete_runs_never_look_like_a_pass(dash: Dash, tmp_path
     passed = dash.get("/runs/20260103-100000/overview").text
     assert 'run-head run-state-blocked' in blocked and "Not a pass<" in blocked
     assert 'run-head run-state-incomplete' in incomplete and "Not a pass<" in incomplete
-    assert "Why this run is blocked" in blocked and "Why this run is incomplete" in incomplete
+    assert "One side could not be opened" in blocked and "Part of the flow was not compared" in incomplete
+    assert "PLANTED-PROBLEM" in blocked and "PLANTED-PROBLEM" in incomplete, "a reason that is not understood is shown as it is"
+    assert "Findings (2)" in blocked and "Findings (2)" in incomplete
     assert 'run-head run-state-pass' in passed and "Not a pass" not in passed
-    assert "Not compared, so no step" in blocked and "Not compared, so no step" not in incomplete
 
 
 def test_requests_tab_lists_flagged_rows_first(dash: Dash, tmp_path: Path) -> None:
@@ -182,16 +183,3 @@ def test_a_request_only_one_side_made_is_flagged_only_when_it_failed_or_is_cited
     groups = {name: [r["anchor"] for r in found] for name, found in group_rows(rows).items()}
     assert groups == {"flagged": ["cited", "diff", "broken", "both-404"], "one_side": ["quiet"], "matched": ["ok"]}
     assert [state_label(r) for r in rows] == ["Local only", "Failed, live only", "Failed on both", "Cited by a finding", "Failed on live", "Matched"]
-
-
-def test_live_line_turns_away_at_the_cited_row_and_nowhere_else() -> None:
-    variant = {"name": "v", "runs": {s: side_run(s, "v") for s in ("local", "live")}}
-
-    def paths(evidence: list[dict] | None) -> list[str]:
-        findings = [{"severity": "high", "evidence": evidence}] if evidence is not None else []
-        lanes = lanes_for(variant, findings, "v", lambda v, s, i: f"{v}-{s}-{i}", None)
-        return [r["path"] for r in lanes["rows"]] + [lanes["browser_path"]]
-
-    assert paths(None) == ["together"] * 4  # live failed step 2, but no finding says it differs
-    assert paths([{"step_index": 1}]) == ["together", "turns", "apart", "apart"]
-    assert paths([{"kind": "console"}]) == ["together", "together", "together", "turns"]  # belongs to no step: the Page row

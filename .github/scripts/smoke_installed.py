@@ -26,7 +26,7 @@ ASSETS = [
     "templates/report.html.j2", "templates/index.html.j2", "templates/_brand.html.j2", "templates/_scope.html.j2",
     "templates/dash/base.html.j2", "templates/dash/run.html.j2", "templates/dash/home.html.j2",
     "templates/dash/_overview.html.j2", "templates/dash/_requests.html.j2",
-    "templates/dash/_steps.html.j2", "templates/dash/_retest.html.j2", "templates/dash/_lanes.html.j2",
+    "templates/dash/_steps.html.j2", "templates/dash/_retest.html.j2", "templates/dash/_compare.html.j2",
     "templates/dash/_artwork.html.j2", "templates/dash/history.html.j2", "templates/dash/demos.html.j2",
     "startup_retry.py", "startup_recovery.py", "run_label.py", "demo_catalog.py", "dashboard/saved_flows.py",
     "static/base.css", "static/workbench.css", "static/report.css", "static/index.css", "static/dashboard.css", "static/run.css", "demo_apps/demo.flow.yaml",
@@ -218,8 +218,8 @@ def check_dashboard(runs: Path) -> None:
             fail("the installed New Check page is missing its markup or workbench.css")
         run = sorted(p.name for p in runs.iterdir() if (p / "report.json").is_file())[-1]
         overview = get(f"{base}/runs/{run}/overview")
-        if "lane-row" not in overview or "<script" in overview:
-            fail("the installed run overview has no lanes, or it contains a script")
+        if "compare-sheet" not in overview or "<script" in overview:
+            fail("the installed run overview has no comparison, or it contains a script")
         print(f"ok: installed dashboard served New Check and the overview of {run}")
     finally:
         proc.terminate()

@@ -1,58 +1,76 @@
-{% from "_scope.html.j2" import errors_block, startup_block %}
-{# skip is the piece of evidence the drawing already shows beside the row it belongs to #}
-{% macro evidence(f, skip=[]) -%}
-{% set items = f.evidence|reject("in", skip)|list %}
+{% macro about_variants(names) -%}{% if names and variants|length > 1 %}<span class="in-variant">Variant{{ "" if names|length == 1 else "s" }} <span class="mono">{{ names|join(", ") }}</span></span>{% endif %}{%- endmacro %}
+{% macro evidence(items) -%}
 {% if items %}<ul class="evidence-list">{% for e in items %}
-  <li><span class="side side-{{ e.side }}">{{ e.side }}</span> <code class="detail">{{ e.detail }}</code>{% if e.link %} <a href="{{ e.link }}">Go to {{ e.link_text }}</a>{% endif %}</li>
+  <li><span class="side">{{ e.side|capitalize }}</span> <code class="detail">{{ e.detail }}</code>{% if e.link %} <a href="{{ e.link }}">Go to {{ e.link_text }}</a>{% endif %}</li>
 {% endfor %}</ul>{% endif %}
 {%- endmacro %}
-{% if report.problems %}
-<div class="run-problems" role="alert"><p class="run-problems-title">Why this run is {{ run_state }}</p>
-  <ul>{% for p in report.problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
+<section class="result" aria-labelledby="h-result">
+  <h2 id="h-result">{{ words(result.title) }}</h2>
+  <p class="result-facts">{{ about_variants(result.variants) }}{% for fact in result.facts %}{% if result.variants or not loop.first %} · {% endif %}{{ words(fact) }}{% endfor %}</p>
+  {% if result.detail %}<p class="result-detail">{% if result.detail_is_code %}<code class="detail">{{ result.detail }}</code>{% else %}{{ result.detail }}{% endif %}</p>{% endif %}
+  {% if result.action or result.link %}
+  <p class="result-next">{% if result.link %}<a class="action action-main" href="{{ result.link }}">{{ result.link_text }}</a>{% endif %}{% if result.action %} <span>{{ result.action }}</span>{% endif %}</p>
+  {% endif %}
+  {% set f = result.finding %}
+  {% if f or loads or report.problems %}
+  <details class="run-evidence">
+    <summary>{{ "Evidence" if f or report.problems else "Request details" }}{% if f %} <span class="hint"><span class="mono">{{ f.check_id }}</span> · {{ f.severity }}</span>{% endif %}</summary>
+    {% if loads %}
+    <div class="loads">{% for l in loads.sides %}
+      <dl><div class="load-side"><dt>{{ l.side|capitalize }}{% if l.retried %} (the retry){% endif %}</dt></div>
+        <div><dt>URL</dt><dd class="url">{{ l.url }}</dd></div>
+        {% if l.status is not none %}<div><dt>Status</dt><dd class="mono">HTTP {{ l.status }}</dd></div>{% endif %}
+        {% if l.error %}<div><dt>Error</dt><dd class="mono">{{ l.error }}</dd></div>{% endif %}
+        {% if l.responded %}<div><dt>Responded</dt><dd class="mono">{{ l.responded }}</dd></div>{% endif %}
+        {% if l.request_id %}<div><dt>Request ID</dt><dd class="mono">{{ l.request_id }}</dd></div>{% endif %}
+        {% for h in l.redirects %}<div><dt>Redirected</dt><dd class="mono">HTTP {{ h.status }} from {{ h.url }}</dd></div>{% endfor %}
+      </dl>{% endfor %}
+      {% if loads.query %}<dl><div class="load-side"><dt>Query values</dt></div>{% for key, value in loads.query %}<div><dt class="mono">{{ key }}</dt><dd class="mono">{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
+    </div>
+    {% endif %}
+    {% if report.problems %}<ul class="evidence-list">{% for p in report.problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+    {{ evidence(result.recorded) }}
+    {% if result.summary %}<p>{{ result.summary }}</p>{% endif %}
+    {% if f and f.suggested_fix %}<p>{{ f.suggested_fix }}</p>{% endif %}
+  </details>
+  {% endif %}
+</section>
+
+{% include "dash/_compare.html.j2" %}
+
+{% if retries %}
+<section class="startup-retry" aria-labelledby="h-retry">
+  <h2 id="h-retry">Live startup retry</h2>
+  {% for v in retries %}
+  <p><strong>{{ v.label }}</strong>{% if variants|length > 1 %} in variant <span class="mono">{{ v.variant }}</span>{% endif %}. {% if v.result == "recovered" %}The verdict stays {{ report.verdict|capitalize }}, because the first failure still counts.{% else %}Both attempts failed.{% endif %}</p>
+  <ol class="startup-attempts">{% for line in v.lines %}<li>{{ line }}</li>{% endfor %}</ol>
+  {% endfor %}
+</section>
 {% endif %}
 
-<div class="overview">
-<div class="overview-words">
-  {% if strongest %}
-  <section class="strongest" aria-labelledby="h-strongest">
-    <h2 id="h-strongest">Strongest difference</h2>
-    <p class="finding-title">{{ strongest.title }}</p>
-    <p class="strongest-id"><span class="badge sev-{{ strongest.severity }}">{{ strongest.severity }}</span> <span class="mono">{{ strongest.check_id }}</span></p>
-    <p>{{ strongest.summary }}</p>
-    {{ evidence(strongest, lanes|map(attribute="marker")|select|map(attribute="evidence")|select|list) }}
-  </section>
-  {% endif %}
-  <section class="next-panel" aria-labelledby="h-next">
-    <h2 id="h-next">Next action</h2>
-    <p class="next">{{ next_action }}</p>
-  </section>
-</div>
-<div class="overview-lines">
-{% for l in lanes %}{% include "dash/_lanes.html.j2" %}{% endfor %}
-</div>
-</div>
-
-{{ startup_block(startup) }}
-
-{% if findings|length > 1 %}
+{% if others %}
 <section aria-labelledby="h-findings">
-  <h2 id="h-findings">Other findings ({{ findings|length - 1 }})</h2>
-  {% for f in findings[1:] %}
-  <article class="finding" id="finding-{{ loop.index + 1 }}">
-    <h3><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> {{ f.title }} <span class="mono check-id">{{ f.check_id }}</span></h3>
+  <h2 id="h-findings">{{ "Other findings" if result.finding else "Findings" if run_state != "complete" else "Minor findings" }} ({{ others|length }})</h2>
+  {% for f in others %}
+  <article class="finding">
+    <h3>{{ f.title }}</h3>
+    <p class="finding-meta"><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> <span class="mono check-id">{{ f.check_id }}</span> {{ about_variants(f.variants) }}</p>
     <p>{{ f.summary }}</p>
-    {{ evidence(f) }}
-    {% if f.suggested_fix %}<p class="fix"><strong>Try:</strong> {{ f.suggested_fix }}</p>{% endif %}
+    {{ evidence(f.evidence) }}
+    {% if f.suggested_fix %}<p class="fix">{{ f.suggested_fix }}</p>{% endif %}
   </article>
   {% endfor %}
 </section>
 {% endif %}
 
-<div class="after">
-  {% if browser_errors %}{{ errors_block(browser_errors, "steps#console-") }}{% endif %}
-  {% if report.checks %}
-  <section aria-labelledby="h-checks"><h2 id="h-checks">What ran</h2>
-    <ul class="checks">{% for c in report.checks %}<li><span class="check-state check-{{ c.state }}">{{ c.state }}</span> {{ c.name }}: {{ c.detail }}</li>{% endfor %}</ul>
-  </section>
-  {% endif %}
-</div>
+{% if scope or report.checks or startup %}
+<section class="what-ran" aria-labelledby="h-checks">
+  <h2 id="h-checks">What ran</h2>
+  <dl>
+    {% if scope %}<div class="scope"><dt>Scope</dt><dd>{{ scope.summary }}. {{ scope.outside }}{% for s in scope.skipped %}<br>Not run: {{ s }}{% endfor %}</dd></div>{% endif %}
+    {% for c in report.checks %}<div><dt>{{ c.name|capitalize }}</dt><dd><span class="check-state check-{{ c.state }}">{{ c.state|capitalize }}.</span> {{ c.detail }}</dd></div>{% endfor %}
+    {% for v in startup or [] if v not in retries %}<div><dt>Live startup retry</dt><dd>{% if variants|length > 1 %}<span class="mono">{{ v.variant }}</span>: {% endif %}{{ v.label }}.{% if v.result == "not_retried" %} Only a timeout or HTTP 502, 503 and 504 are tried again.{% endif %}</dd></div>{% endfor %}
+    {% if reusable and report.verdict == "pass" %}<div><dt>Next time</dt><dd>To check an interaction here too, save it as a flow: <code class="detail">localhostage save-flow --from-run runs/{{ run_name }}</code></dd></div>{% endif %}
+  </dl>
+</section>
+{% endif %}

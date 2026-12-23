@@ -76,14 +76,12 @@ def run_form(page: Page, dash: str, local: str, live: str, path: str = "/search"
 def test_quick_check_from_the_form_then_follow_the_finding_and_retest(env: dict) -> None:
     page: Page = env["page"]
     run_form(page, env["dash"], env["local"], env["live"])
-    assert page.inner_text("h1") == "Live behaves differently from local."
-    strongest = page.inner_text(".strongest")
-    assert "document_http_error" in strongest and "HTTP 500" in strongest
-    assert "read the live server log" in page.inner_text(".next")
-    assert "HTTP 200 /search" in page.inner_text(".lane-row[data-step='1'] .lane-side-local")
-    assert "HTTP 500" in page.inner_text(".lane-row[data-step='1'] .lane-side-live")
+    assert (page.inner_text("h1"), page.inner_text(".result h2")) == ("/search", "Live returned HTTP 500")
+    assert page.inner_text(".result-facts") == "Local returned HTTP 200 · Live stopped at step 1"
+    assert "Check the live server logs for this request." in page.inner_text(".result-next")
+    assert page.locator("tr[data-step='1'] td").all_inner_texts() == ["HTTP 200", "HTTP 500 · stopped here"]
 
-    page.click("text=Go to step 1 on live")
+    page.click("text=View failed step")
     assert "/steps#step-default-live-0" in page.url
     assert "HTTP 500" in page.inner_text("#step-default-live-0")
 
@@ -94,8 +92,8 @@ def test_quick_check_from_the_form_then_follow_the_finding_and_retest(env: dict)
     page.click("nav.tabs >> text=Retest")
     page.click("button:has-text('Retest')")
     page.wait_for_url("**/overview", timeout=60_000)
-    assert page.inner_text("h1") == "No findings on /search"
-    assert "1 route checked · 0 interactions executed" in page.inner_text(".scope")
+    assert page.inner_text(".result h2") == "No findings on /search"
+    assert page.inner_text(".result-facts") == "1 route checked · 0 interactions executed"
     page.click("nav.tabs >> text=Retest")
     diff = page.inner_text("main")
     assert "Fixed (1)" in diff and "document_http_error" in diff
@@ -111,8 +109,8 @@ def test_unreachable_local_shows_blocked_not_pass(env: dict) -> None:
     run_form(page, env["dash"], dead, env["live"])
     assert page.inner_text(".verdict-line .verdict").lower() == "blocked"
     assert "Not a pass" in page.inner_text(".not-pass")
-    assert page.inner_text("h1") == "Not compared. Local · connection refused."
-    assert "Could not open the local URL" in page.inner_text(".run-problems")
+    assert page.inner_text(".result h2") == "Local did not open: connection refused"
+    assert "net::ERR_CONNECTION_REFUSED" in page.inner_text(".result-detail")
     page.goto(f"{env['dash']}/history")
     row = page.inner_text(".runs")
     assert "Blocked" in row and "Local · connection refused" in row and "pass" not in row.lower()
@@ -135,8 +133,8 @@ def test_keyboard_order_reaches_the_form_and_submits_with_enter(env: dict) -> No
     page.keyboard.type(env["live"])
     page.keyboard.press("Enter")
     page.wait_for_url("**/overview", timeout=60_000)
-    assert page.inner_text("h1") == "No findings on /"  # "/" is 200 on both
-    assert "Other routes and flows were outside this run." in page.inner_text(".scope")
+    assert page.inner_text(".result h2") == "No findings on /"  # "/" is 200 on both
+    assert page.inner_text(".result-detail") == "Other routes and flows were outside this run."
 
 
 def test_narrow_screen_has_no_sideways_scroll(env: dict) -> None:
@@ -175,9 +173,9 @@ def test_incomplete_saved_flow_is_marked_not_a_pass(env: dict, tmp_path: Path) -
     page.click("button:has-text('Run Fixture flow with a wrong selector')")
     page.wait_for_url("**/overview", timeout=60_000)
     assert page.inner_text(".verdict-line .verdict").lower() == "incomplete"
-    assert "Not a pass" in page.inner_text(".not-pass") and "part of the flow was not compared" in page.inner_text("h1")
+    assert "Not a pass" in page.inner_text(".not-pass") and page.inner_text(".result h2") == "Both sides stopped at step 2: wait_for #no-such-element"
     assert "run-state-incomplete" in page.get_attribute(".run-head", "class")
-    assert page.locator(".lane-side-live.lane-failed a").count() == 1
+    assert page.locator("td[data-side='Live'][data-state='failed'] a").count() == 1
     config = json.loads((tmp_path / "runs" / page.url.split("/")[-2] / "report.json").read_text(encoding="utf-8"))["config"]
     assert (config["live_url"], Path(config["flow"]).name) == (env["local"], "broken.flow.yaml"), "Run used the config of its own row"
 

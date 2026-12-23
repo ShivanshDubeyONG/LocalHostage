@@ -124,7 +124,7 @@ def test_use_targets_fills_the_form_and_waits(env: dict, tmp_path: Path) -> None
     assert page.locator(".page-enters").count() == 0
     page.click(".run-button")
     page.wait_for_url("**/overview", timeout=30_000)
-    assert page.inner_text("h1") == "Live behaves differently from local."
+    assert page.inner_text(".result h2") == "Live returned HTTP 500"
 
 
 def test_a_live_side_that_never_answers_is_named_in_the_list(env: dict) -> None:  # noqa: F811
@@ -146,7 +146,7 @@ def test_a_live_side_that_never_answers_is_named_in_the_list(env: dict) -> None:
             page.fill("#timeout", "1")
             page.click(".run-button")
             page.wait_for_url("**/overview", timeout=30_000)
-        assert page.inner_text("h1") == "Not compared. Live · timed out."
+        assert page.inner_text(".result h2") == "Live did not open: timed out"
         page.goto(f"{env['dash']}/")
         assert page.locator(".runs .row-result").all_inner_texts() == ["Live · timed out"] * 2
         rows = [r.inner_text() for r in page.locator(".runs .row").all()]
