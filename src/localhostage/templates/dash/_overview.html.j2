@@ -8,8 +8,11 @@
   <h2 id="h-result">{{ words(result.title) }}</h2>
   <p class="result-facts">{{ about_variants(result.variants) }}{% for fact in result.facts %}{% if result.variants or not loop.first %} · {% endif %}{{ words(fact) }}{% endfor %}</p>
   {% if result.detail %}<p class="result-detail">{% if result.detail_is_code %}<code class="detail">{{ result.detail }}</code>{% else %}{{ result.detail }}{% endif %}</p>{% endif %}
-  {% if result.action or result.link %}
-  <p class="result-next">{% if result.link %}<a class="action action-main" href="{{ result.link }}">{{ result.link_text }}</a>{% endif %}{% if result.action %} <span>{{ result.action }}</span>{% endif %}</p>
+  {% if result.link %}<p class="result-next"><a class="action action-main" href="{{ result.link }}">{{ result.link_text }}</a></p>{% endif %}
+  {% if result.answers %}
+  <dl class="answers">{% for label, text in result.answers %}
+    <div><dt>{{ label }}</dt><dd>{{ words(text) }}</dd></div>{% endfor %}
+  </dl>
   {% endif %}
   {% set f = result.finding %}
   {% if f or loads or report.problems %}
@@ -31,7 +34,6 @@
     {% if report.problems %}<ul class="evidence-list">{% for p in report.problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
     {{ evidence(result.recorded) }}
     {% if result.summary %}<p>{{ result.summary }}</p>{% endif %}
-    {% if f and f.suggested_fix %}<p>{{ f.suggested_fix }}</p>{% endif %}
   </details>
   {% endif %}
 </section>
@@ -51,13 +53,14 @@
 {% if others %}
 <section aria-labelledby="h-findings">
   <h2 id="h-findings">{{ "Other findings" if result.finding else "Findings" if run_state != "complete" else "Minor findings" }} ({{ others|length }})</h2>
-  {% for f in others %}
+  {% for o in others %}{% set f = o.finding %}
   <article class="finding">
     <h3>{{ f.title }}</h3>
     <p class="finding-meta"><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> <span class="mono check-id">{{ f.check_id }}</span> {{ about_variants(f.variants) }}</p>
     <p>{{ f.summary }}</p>
     {{ evidence(f.evidence) }}
-    {% if f.suggested_fix %}<p class="fix">{{ f.suggested_fix }}</p>{% endif %}
+    {% if o.note %}<p class="fix">{{ o.note }}</p>{% endif %}
+    {% if o.look %}<p class="fix"><strong>Look first:</strong> {{ words(o.look) }}</p>{% endif %}
   </article>
   {% endfor %}
 </section>

@@ -8,7 +8,8 @@ from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 from localhostage.dashboard.evidence_links import failed_step, request_row, step_anchor
-from localhostage.dashboard.run_result import SIDES, Result, RunData
+from localhostage.dashboard.run_data import SIDES, Result, RunData
+from localhostage.dashboard.run_steps import same_as
 from localhostage.dashboard.run_words import count, cut, request_text, step_error, step_target
 from localhostage.run_label import open_error
 from localhostage.runner import Run, StepResult
@@ -74,11 +75,12 @@ def _fold(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return folded
 
 
-def _error_cell(name: str, side: str, run: Run | None, sides: list[str]) -> dict[str, Any]:
+def _error_cell(name: str, side: str, run: Run | None, sides: list[str], text: str = "") -> dict[str, Any]:
     if run is None:
         return dict(GONE)
     if side in sides:
-        return _cell("logged", "Logged", "", f"steps#console-{name}-{side}")
+        about = same_as(run, text)
+        return _cell("logged", "Logged", f"about {about}" if about else "", f"steps#console-{name}-{side}")
     stopped = failed_step(run)
     if stopped is not None and stopped.index == 0:  # its scripts never ran, so silence means nothing
         return _cell("not-run", "Cannot be compared", "stopped at step 1")
@@ -88,7 +90,7 @@ def _error_cell(name: str, side: str, run: Run | None, sides: list[str]) -> dict
 def _error_rows(variant: dict[str, Any], errors: list[dict[str, Any]], lead: dict[str, Any] | None) -> list[dict[str, Any]]:
     name, runs = variant["name"], variant["runs"]
     cited = [str(e.get("detail", "")) for e in lead["evidence"] if e.get("kind") == "console"] if lead and name in lead["variants"] else []
-    rows = [{"kind": e["kind"], "text": cut(e["text"], 160), "cells": {s: _error_cell(name, s, runs[s], e["sides"]) for s in SIDES},
+    rows = [{"kind": e["kind"], "text": cut(e["text"].split("\n", 1)[0], 160), "cells": {s: _error_cell(name, s, runs[s], e["sides"], e["text"]) for s in SIDES},
              "marked": e["sides"] == ["live"] and any(c.startswith(e["text"]) for c in cited), "one_side": len(e["sides"]) == 1}
             for e in errors if e["variant"] == name]
     rows.sort(key=lambda r: (not r["marked"], not r["one_side"]))
@@ -98,12 +100,20 @@ def _error_rows(variant: dict[str, Any], errors: list[dict[str, Any]], lead: dic
     return [{"kind": "", "text": "", "label": "Browser errors", "cells": {s: {**c, "word": "None logged"} if c["state"] == "ok" else c for s, c in cells.items()}}]
 
 
-def _request_rows(variant: dict[str, Any], lead: dict[str, Any] | None) -> list[dict[str, Any]]:
-    """The request the leading finding cites, when no step owns it."""
+def _lead_row(variant: dict[str, Any], result: Result) -> dict[str, Any] | None:
+    """The request the page leads with, when no step owns it."""
+    lead = result.finding
+    if result.row is not None and any(r is result.row for r in variant["rows"]):
+        return result.row
     if lead is None or variant["name"] not in lead["variants"] or any(isinstance(e.get("step_index"), int) for e in lead["evidence"]):
-        return []
+        return None
     row = next((r for e in lead["evidence"] if (r := request_row(variant, e)) and r["live"]), None)
-    if row is None or row["live"].resource_type == "document":
+    return None if row is None or row["live"].resource_type == "document" else row
+
+
+def _request_rows(variant: dict[str, Any], result: Result) -> list[dict[str, Any]]:
+    row = _lead_row(variant, result)
+    if row is None:
         return []
     cells = {}
     for side in SIDES:
@@ -111,7 +121,7 @@ def _request_rows(variant: dict[str, Any], lead: dict[str, Any] | None) -> list[
         bad = r is not None and (bool(r.failure) or (r.status or 0) >= 400)
         word = "Not requested" if r is None else f"HTTP {r.status}" if r.status is not None else "No answer"
         cells[side] = _cell("failed" if bad else "ok", word, cut(r.failure, 80) if r else "", f"requests#{row['anchor']}" if bad else "", bool(r and r.status))
-    return [{"kind": "request", "text": request_text(row["live"], variant["runs"]["live"]), "cells": cells, "marked": True}]
+    return [{"kind": "request", "text": request_text(row["live"] or row["local"], variant["runs"]["live"]), "cells": cells, "marked": True}]
 
 
 def _marked_step(name: str, result: Result, data: RunData) -> int | None:
@@ -123,7 +133,7 @@ def _marked_step(name: str, result: Result, data: RunData) -> int | None:
         cited = [e["step_index"] for e in lead["evidence"] if isinstance(e.get("step_index"), int) and e.get("variant", name) == name]
         if cited or lead.get("check_id") == "live_first_load_failed":  # only the first page load is ever retried
             return min(cited, default=0)
-        found = [e["link"] for e in lead["evidence"] if str(e.get("link", "")).startswith(f"steps#step-{name}-")]
+        found = [link for link in (result.link, *(str(e.get("link", "")) for e in lead["evidence"])) if link.startswith(f"steps#step-{name}-")]
         return int(found[0].rsplit("-", 1)[1]) if found else None
     if name in data.retried:
         return 0
@@ -136,10 +146,10 @@ def compare(data: RunData, result: Result, findings: list[dict[str, Any]], error
     groups = []
     for v in data.variants:
         name, runs, rows = v["name"], v["runs"], _step_rows(v, data)
-        marked = _marked_step(name, result, data)
+        extra = _request_rows(v, result)
+        marked = None if extra else _marked_step(name, result, data)
         if marked is not None and marked < len(rows):
             rows[marked]["marked"] = True
-        extra = _request_rows(v, result.finding)
         logged = _error_rows(v, errors, None if extra or marked is not None else result.finding)  # one marked row is enough
         about = [f for f in findings if name in f["variants"]]
         calm = all(r is not None and r.ok and len(r.steps) == data.planned for r in runs.values()) and logged[0].get("label") and not about

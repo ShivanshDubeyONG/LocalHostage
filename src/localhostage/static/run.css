@@ -38,7 +38,12 @@
 .result-detail { max-width: 80ch; margin-top: var(--s2); overflow-wrap: anywhere; }
 .result-next { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin-top: var(--s4); }
 .result-next .action { min-height: 2.5rem; padding: 0 var(--s4); font-size: var(--fs-1); }
-.run-evidence { margin-top: var(--s2); }
+.answers { max-width: 100ch; margin: var(--s4) 0 0; font-size: 1rem; }
+.answers div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 var(--s3); padding: 0.2rem 0; }
+.answers dt { font-weight: 600; }
+.answers dd { margin: 0; overflow-wrap: anywhere; }
+:is(.answers, .fix) .mono { display: inline-block; max-width: 100%; }  /* a request id or a selector stays in one piece while it fits */
+.run-evidence { margin-top: var(--s3); }
 .run-evidence > summary { width: fit-content; margin-left: calc(-1 * var(--s2)); padding: 0 var(--s3) 0 var(--s2); border-radius: var(--radius); font-weight: 600; }
 .run-evidence > :not(summary) { margin-bottom: var(--s3); max-width: 100ch; overflow-wrap: anywhere; }
 .run-evidence > .loads { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: var(--s4) var(--s6); max-width: none; }
@@ -97,6 +102,18 @@ tr:target, td:target, .lane-card:target { outline: 2px solid var(--action); outl
 .req-table :is(th, td):nth-child(3) { width: 13rem; }
 .group-h + .hint { margin-bottom: var(--s3); }
 .step-table th { width: auto; }
+.step-word { display: none; }
+.load { margin: var(--s1) 0 0; font-size: var(--fs-0); }
+.load > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0 var(--s2); align-items: baseline; }
+.load dt { color: var(--muted); }
+.load dd { margin: 0; font-size: 1em; }
+.con-note { margin-top: 0.1rem; color: var(--ink-2); font-size: var(--fs-0); }
+.con-note strong { color: var(--ink); }
+.console [data-state="one-side"] .con-note strong, .failed-steps .reason { color: var(--signal); }
+.console .detail { white-space: pre-wrap; }
+.failed-steps .reason { font-weight: 600; }
+.steps-note { max-width: 100ch; }
+.steps-note + .group-h { margin-top: var(--s5); }
 .dash .step-table :is(td, th + th) { padding-left: var(--s2); }  /* room for the outline of a linked step */
 .group-h { color: var(--ink); }
 .group-flagged::before { content: ""; display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: var(--s2); border-radius: 50%; background: var(--signal-fill); }
@@ -112,7 +129,7 @@ tr:target, td:target, .lane-card:target { outline: 2px solid var(--action); outl
 .lane-card { padding-top: var(--s3); border-top: 1px solid var(--rule-strong); min-width: 0; }
 .shot + .shot { margin-top: var(--s4); }
 .shot img { border: 1px solid var(--rule-strong); transition: outline-color var(--t-fast); outline: 2px solid transparent; }
-.shot a:hover img { outline-color: var(--action); }
+.shot a:hover img, .shot:target img { outline-color: var(--action); }
 .shot figcaption { margin-top: var(--s1); color: var(--muted); font-size: var(--fs-0); }
 
 /* retest */
@@ -143,6 +160,14 @@ tr:target, td:target, .lane-card:target { outline: 2px solid var(--action); outl
   .req-table td:empty { display: none; }
   /* a step is a block: its name, then local and live, each with its own label */
   .result { padding: var(--s4) 0 var(--s5); }
+  .answers div { grid-template-columns: minmax(0, 1fr); }
+  /* a step's record: local, then live, over the whole width */
+  .step-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .step-table, .step-table :is(tbody, tr, th, td) { display: block; }
+  .step-table tr { padding: var(--s2) 0 var(--s3); border-bottom: 1px solid var(--rule); }
+  .dash .step-table :is(th, td) { width: auto; padding: 0.3rem var(--s2); border: 0; }
+  .step-word { display: inline; }
+  .step-table td::before { content: attr(data-side) " "; font-weight: 600; }
   .dash .result h2 { font-size: 1.4375rem; }
   .compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .compare, .compare :is(tbody, tr, td, th) { display: block; }

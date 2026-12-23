@@ -155,7 +155,7 @@ def test_a_live_500_keeps_full_urls_in_the_evidence_and_errors_apart(runs: dict)
     assert f"{report['config']['live_url']}{QUERY}" in evidence and "2027-01-12" in evidence
     assert recorded_steps(runs, "http500", "live")[0]["responded_at"][:10] in evidence and "Request ID" not in evidence  # it had none
     assert cells(page, "tr:has-text('PLACES')") == ["Logged", "Cannot be compared · stopped at step 1"]
-    assert cells(page, "tr:has-text('Failed to load resource')") == ["Not logged", "Logged"]
+    assert cells(page, "tr:has-text('Failed to load resource')") == ["Not logged", "Logged · about the HTTP 500 at step 1"]
     assert page.locator(".marked").count() == 1 and cells(page, ".marked") == ["HTTP 200", "HTTP 500 · stopped here"]
     assert page.locator(".startup-retry").count() == 0 and "Not retried" in page.inner_text(".what-ran")
     assert follow(page, "tr:has-text('PLACES') a") == "console-default-local"

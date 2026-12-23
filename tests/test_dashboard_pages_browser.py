@@ -174,7 +174,7 @@ def test_keyboard_reaches_the_exports_and_the_tabs_and_every_stop_shows_a_focus_
             page.keyboard.press("Tab")
             seen.append(page.evaluate("""() => { const e = document.activeElement; const c = getComputedStyle(e);
                 return [e.textContent.trim().split('\\n')[0].slice(0, 40), c.outlineStyle, parseFloat(c.outlineWidth)]; }"""))
-        texts = [s[0] for s in seen]
+        texts = [re.sub(r" \d+ to look at$", "", s[0]) for s in seen]  # a tab with something to look at says how much
         assert texts.index("Overview") < texts.index("Requests") < texts.index("Steps & Console") < texts.index("Retest")
         assert texts.index("Download shareable summary") < texts.index("Full report") < texts.index("Overview")
         for text, style, width in seen:

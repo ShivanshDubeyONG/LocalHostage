@@ -43,7 +43,7 @@ def pair(local: list[StepResult], live: list[StepResult], variant: str = "defaul
     return RunPair(variant, *runs)
 
 
-def view(folder: Path, pairs: list[RunPair], findings: list[Any] = (), verdict: str = "fail", **report: Any) -> dict[str, Any]:
+def view(folder: Path, pairs: list[RunPair], findings: list[Any] = (), verdict: str = "fail", tab: str = "overview", **report: Any) -> dict[str, Any]:
     run_dir = folder / "20260101-100000"
     for p in pairs:
         for side in ("local", "live"):
@@ -51,7 +51,7 @@ def view(folder: Path, pairs: list[RunPair], findings: list[Any] = (), verdict: 
             save_run(getattr(p, side), run_dir / p.variant / side)
     data = {"created": "2026-01-01T10:00:00", "verdict": verdict, "status": "complete", "problems": [], "config": {"local_url": BASE["local"], "live_url": BASE["live"], "flow": "x.yaml"},
             "findings": [f.to_dict() for f in findings], "runs": [{"variant": p.variant, "local": {}, "live": {}} for p in pairs], **report}
-    context = run_context(data, run_dir, "overview")
+    context = run_context(data, run_dir, tab)
     context["html"] = render("run", token="t", running_job=None, **context)
     return context
 
@@ -72,7 +72,6 @@ def test_live_500_leads_with_the_status_and_keeps_urls_in_the_evidence(tmp_path:
     assert said(page) == ("Live returned HTTP 500", ["Local returned HTTP 200", "Live stopped at step 1"])
     result = page["result"]
     assert (result.link, result.link_text) == ("steps#step-default-live-0", "View failed step")
-    assert result.action == "Check the live server logs for this request."
     assert "".join(page["title"]) == "/hotels/" and page["about"] == "Quick Check with 2 query values"
     live = page["loads"]["sides"][1]
     assert (live["url"], live["request_id"], live["responded"]) == (BASE["live"] + ROUTE, "req-1", "2026-12-22 22:46:41.872 UTC")
@@ -81,7 +80,6 @@ def test_live_500_leads_with_the_status_and_keeps_urls_in_the_evidence(tmp_path:
                            ("page error Identifier 'X' has already been declared", "Logged", "Cannot be compared · stopped at step 1", False)]
     before, _, _ = page["html"].partition('class="run-evidence"')
     assert "location=Goa" not in before, "the query values are only in the evidence"
-    assert "behaves differently" not in page["html"] and "cause" not in page["html"].split("<main")[1].lower()
 
 
 @pytest.mark.parametrize("local, live, title, facts", [
@@ -141,7 +139,7 @@ def test_a_finding_without_its_own_wording_uses_its_title_and_summary(tmp_path: 
     p = pair([goto("local")], [goto("live")])
     result = run_with(tmp_path, p, made_up)
     assert "".join(result.title) == "Deployed JavaScript points at localhost"
-    assert (result.detail, result.action, result.link) == ("app.js has it.", "Set the URL.", "")
+    assert (result.detail, result.look, result.link) == ("app.js has it.", ("Set the URL.",), "")
 
 
 def run_with(folder: Path, p: RunPair, finding: dict[str, Any]) -> Any:
@@ -258,4 +256,5 @@ def test_a_report_without_newer_fields_still_reads_well(tmp_path: Path) -> None:
         run.steps[0].status, run.steps[0].final_url, run.steps[0].responded_at = None, "", ""
     result = run_with(tmp_path, p, finding)
     assert "".join(result.title) == "The page returned HTTP 500 on live but HTTP 200 on local"
-    assert (result.detail, result.action) == ("", "Check the live server logs for this request.") and result.link.startswith("requests#")
+    assert result.detail == "" and result.link.startswith("requests#")
+    assert "".join(result.look) == "Open the live server's logs and find GET /hotels/."

@@ -78,7 +78,7 @@ def test_quick_check_from_the_form_then_follow_the_finding_and_retest(env: dict)
     run_form(page, env["dash"], env["local"], env["live"])
     assert (page.inner_text("h1"), page.inner_text(".result h2")) == ("/search", "Live returned HTTP 500")
     assert page.inner_text(".result-facts") == "Local returned HTTP 200 · Live stopped at step 1"
-    assert "Check the live server logs for this request." in page.inner_text(".result-next")
+    assert "GET /search" in page.inner_text(".answers div:has(dt:text-is('Look first')) dd")
     assert page.locator("tr[data-step='1'] td").all_inner_texts() == ["HTTP 200", "HTTP 500 · stopped here"]
 
     page.click("text=View failed step")

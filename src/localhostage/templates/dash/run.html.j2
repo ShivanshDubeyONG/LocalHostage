@@ -1,6 +1,6 @@
 {% extends "dash/base.html.j2" %}
 {% set section = "history" %}
-{% macro words(phrase) -%}{% for part in phrase %}{% if part.code %}<span class="mono">{{ part }}</span>{% else %}{{ part }}{% endif %}{% endfor %}{%- endmacro %}
+{% macro words(phrase) -%}{% for part in phrase %}{% if part.code %}<span class="mono">{{ part }}</span>{% elif part.href %}<a href="{{ part.href }}">{{ part }}</a>{% else %}{{ part }}{% endif %}{% endfor %}{%- endmacro %}
 {% block title %}Run {{ run_name }}: {{ dict(tabs)[tab] }}{% endblock %}
 {% block main %}
 <header class="run-head run-state-{{ report.verdict }}">
