@@ -1,18 +1,9 @@
 {# The mark: a small terminal that has just been startled. Bent corner, worried eyes, crooked cursor for a mouth.
-   Drawn on a 32px grid; the favicon is the same drawing without pupils, which are under a pixel at 16px.
-   mood is only used beside a verdict: calm for a pass, shut eyes for blocked, one eye open for incomplete. #}
-{% macro mark(cls="mark", mood="startled") -%}
+   Drawn on a 32px grid; the favicon is the same drawing without pupils, which are under a pixel at 16px. #}
+{% macro mark(cls="mark") -%}
 <svg class="{{ cls }}" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
 <path class="mark-body" d="M5 7.6L21.5 5.4L27.4 10.4V26L5 27Z"/>
-{%- if mood == "calm" %}
-<path class="mark-eyes" d="M8.4 12.2H14.6V19.4H8.4ZM17.6 12.2H23.8V19.4H17.6Z"/><g class="mark-pupil"><circle cx="11.5" cy="15.8" r="1.5"/><circle cx="20.7" cy="15.8" r="1.5"/></g><path class="mark-cursor" d="M12.4 23.4H19.8"/>
-{%- elif mood == "blocked" %}
-<path class="mark-cursor" d="M8.8 16.6H14.4M17.8 16.6H23.4M12.4 23.4H19.8"/>
-{%- elif mood == "incomplete" %}
-<path class="mark-eyes" d="M8.4 13.4L14.6 10.4V19.4H8.4Z"/><g class="mark-pupil"><circle cx="12.6" cy="15.8" r="1.5"/></g><path class="mark-cursor" d="M17.8 16.6H23.4M12.4 24L19.8 22.6"/>
-{%- else %}
 <path class="mark-eyes" d="M8.4 13.4L14.6 10.4V19.4H8.4ZM17.6 10.4L23.8 13.4V19.4H17.6Z"/><g class="mark-pupil"><circle cx="11.8" cy="15.9" r="1.5"/><circle cx="20.4" cy="15.9" r="1.5"/></g><path class="mark-cursor" d="M12.2 24.2L19.6 22.4"/>
-{%- endif %}
 </svg>
 {%- endmacro %}
 
