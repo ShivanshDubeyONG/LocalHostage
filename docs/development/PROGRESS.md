@@ -729,3 +729,10 @@ Tests: python -m pytest -q -m "not browser": 760 passed. The browser tests were 
 Verified by: wheel built from a copy of this tree, installed in a fresh venv, smoke_installed.py run from outside the checkout on Windows: PASS. The old marker and a missing template were each put back once: the new test failed both times.
 Problems: the smoke test was not run before the last push, so the renamed class was only noticed on GitHub.
 Next-risk: a new template has to be added to ASSETS in smoke_installed.py; the new test fails until it is.
+
+## Public showcase for a static host (author's brief, not a PLAN.md task) — DONE
+Changed: new showcase/ (fixture app, record.py, two recorded runs, build.py, front page, showcase.css); the dashboard templates got openings for the navigation, the exports, the evidence label and the retest form (base, run, _overview, new _retest_form); smoke asset list; README, design-reference.md; new test_showcase, test_showcase_browser, test_showcase_record.
+Tests: whole suite, 74 files, six at a time: 1119 passed. After the last edit (CSS comments left out of the public pages) the showcase, smoke script and frontend tests again: 84 passed. git diff --check: clean.
+Verified by: every link of the 9 pages clicked at 1366x768 and 390x844 behind a plain file server, and opened from disk, with no LocalHostage running. All saved runs render the same bytes in the local dashboard as before (117 pages). `pip install . && python showcase/build.py` from a clean copy on Ubuntu, Python 3.14, no Chromium: the same 14 files as on Windows, Python 3.11. Installed wheel: smoke_installed.py PASS. Own search of the output for paths, addresses, run files and PNG metadata: only the two fixture hosts, the repo link and the SVG namespace.
+Problems: not deployed. Render's docs do not say which Python a static site build has or how it resolves /foo, so the links name .html files. The first recording was refused because the browser started cold and took over 5 s; running it again worked.
+Next-risk: a new link or form in the run templates stops the showcase build until build.py knows where it goes.

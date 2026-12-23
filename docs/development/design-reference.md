@@ -74,6 +74,10 @@ This section wins where it disagrees with the Phase 10 notes below, which are ke
   error or when the form was filled from an earlier run. No bounce, no scripts. Under `prefers-reduced-motion: reduce` everything is in place at once. Only the bar of the
   stage that is running loops.
 
+- The public showcase (`showcase/`) uses the same templates and sheets. It has its own front page, on the stage of New check with a tray that
+  shows both statuses of the recorded crash and one button, and replaces only what needs the server: the navigation (the two runs), the exports (the "Recorded demo"
+  tag) and the retest form. Its own rules are in `showcase/showcase.css`.
+
 ## Phase 10 notes
 
 Phase 10 borrows the layout and graphic principles of the author's SecondLook frontend. The loop cannot read
