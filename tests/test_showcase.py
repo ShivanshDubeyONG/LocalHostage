@@ -10,7 +10,7 @@ import pytest
 
 from localhostage.dashboard.run_view import TABS
 from localhostage.save_flow import fill_missing, to_answers
-from showcase.build import DIST, DOWNLOAD, RECORDED, SOURCE, BuildError, Site, page_problems
+from showcase.build import DIST, DOWNLOAD, INSTALLER, RECORDED, SOURCE, BuildError, Download, Site, page_problems
 
 PAGES = ["index.html", "save-a-flow.html", *(f"{slug}/{tab}.html" for slug in ("crash", "fixed") for tab, _ in TABS)]
 SHOTS = ["crash/live-failure.png", "crash/live-final.png", "crash/local-final.png", "fixed/live-final.png", "fixed/local-final.png"]
@@ -77,6 +77,25 @@ def test_the_front_page_leaves_times_and_exception_text_to_the_reports(site: Pat
 def test_the_download_is_one_versioned_file_with_its_checksum() -> None:
     assert re.fullmatch(r"\d+\.\d+\.\d+", DOWNLOAD.version) and re.fullmatch(r"[0-9a-f]{64}", DOWNLOAD.sha256) and re.fullmatch(r"\d+ MB", DOWNLOAD.size)
     assert DOWNLOAD.url == f"{SOURCE}/releases/download/v{DOWNLOAD.version}/LocalHostage-{DOWNLOAD.version}-windows-x64.zip"
+
+
+def test_the_public_download_stays_the_zip_until_a_signed_installer_is_named(site: Path) -> None:
+    assert INSTALLER is None and DOWNLOAD.kind == "ZIP"
+    assert "setup.exe" not in read(site, "index.html") + read(site, "save-a-flow.html")
+
+
+def test_with_a_signed_installer_the_button_starts_it_and_the_zip_is_the_second_choice(tmp_path: Path) -> None:
+    installer = Download("9.8.7", "150 MB", "ab" * 32, "Example Publisher")
+    Site(RECORDED, tmp_path / "dist", installer).build()
+    home, guide = read(tmp_path / "dist", "index.html"), read(tmp_path / "dist", "save-a-flow.html")
+    actions = home.split('class="show-actions">')[1].split("</div>")[0]
+    assert installer.url == f"{SOURCE}/releases/download/v9.8.7/LocalHostage-9.8.7-windows-x64-setup.exe"
+    assert f'href="{installer.url}">Download for Windows <small>Version 9.8.7, x64 installer, 150 MB' in actions and DOWNLOAD.url not in actions
+    use = home.split('id="use"')[1]
+    assert installer.sha256 in use and "signed by Example Publisher" in use and DOWNLOAD.url in use.split("<details>")[1]
+    assert "Run anyway" not in home and "Extract all" not in use.split("<details>")[0]
+    assert "Save a flow (LocalHostage)" in guide and "Start menu" in guide and "extracted" not in guide
+    assert [link for link in re.findall(r'href="([^"]*setup[^"]*)"', home)] == [installer.url] * 2
 
 
 def test_the_setup_steps_have_an_example_and_lead_to_the_flow_page(site: Path) -> None:

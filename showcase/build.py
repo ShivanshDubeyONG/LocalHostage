@@ -32,14 +32,19 @@ MACHINE = [r"\b[A-Za-z]:[\\/](?!/)", r"/(?:home|Users|tmp|mnt)/", r"127\.0\.0\.1
 
 @dataclass
 class Download:
-    """The published Windows package. Publish the release first, then change this: the page links straight to the file."""
+    """A published file for Windows. Publish the release first, then change this: the page links straight to the file."""
     version: str
     size: str
     sha256: str
+    publisher: str = ""  # who signed it. Only the installer has one, the portable ZIP is not signed
+
+    @property
+    def kind(self) -> str:
+        return "installer" if self.publisher else "ZIP"
 
     @property
     def file(self) -> str:
-        return f"LocalHostage-{self.version}-windows-x64.zip"
+        return f"LocalHostage-{self.version}-windows-x64{'-setup.exe' if self.publisher else '.zip'}"
 
     @property
     def url(self) -> str:
@@ -47,6 +52,9 @@ class Download:
 
 
 DOWNLOAD = Download("0.1.0", "204 MB", "17ef6fea25278b74bcca2d3aae68e84c2430c37adba92401c131f51a8305eb3c")
+# The installer takes the place of the ZIP once this names one, and the ZIP becomes the second choice. Only a published file that
+# build_installer.py found signed and timestamped belongs here: Download("0.2.0", "147 MB", "<sha256>", "<publisher in the certificate>")
+INSTALLER: Download | None = None
 
 
 class BuildError(Exception):
@@ -64,8 +72,8 @@ def page_problems(html: str) -> list[str]:
 class Site:
     """The recorded runs and where their pages go: crash/overview.html, fixed/retest.html and so on."""
 
-    def __init__(self, recorded: Path, out: Path) -> None:
-        self.out = out
+    def __init__(self, recorded: Path, out: Path, installer: Download | None = INSTALLER) -> None:
+        self.out, self.installer = out, installer
         self.dirs = sorted(d for d in recorded.iterdir() if d.is_dir()) if recorded.is_dir() else []
         if len(self.dirs) != len(SLUGS):
             raise BuildError(f"{recorded} should hold {len(SLUGS)} runs, found {len(self.dirs)}. Run: python showcase/record.py")
@@ -75,7 +83,7 @@ class Site:
 
     def _link(self, target: str, run: str) -> str:
         """The address of one link as seen from the pages of a run, or from the front page when run is ''."""
-        if target.startswith(("#", "data:")) or target in (SOURCE, DOWNLOAD.url):
+        if target.startswith(("#", "data:")) or target in (SOURCE, DOWNLOAD.url, self.installer and self.installer.url):
             return target
         up, (path, mark, part) = "../" if run else "", target.partition("#")
         if path == "/":
@@ -113,8 +121,8 @@ class Site:
     def _front(self) -> None:
         self._check_story()
         crash, fixed = (d.name for d in self.dirs)
-        self._write("index.html", "home.html.j2", crash=crash, fixed=fixed, sides=self._sides(), download=DOWNLOAD)
-        self._write("save-a-flow.html", "save-a-flow.html.j2")
+        self._write("index.html", "home.html.j2", crash=crash, fixed=fixed, sides=self._sides(), download=self.installer or DOWNLOAD, portable=DOWNLOAD)
+        self._write("save-a-flow.html", "save-a-flow.html.j2", installed=bool(self.installer))
 
     def _sides(self) -> list[dict[str, Any]]:
         """Both sides of the failing run as recorded: address, status and the screenshot after the search."""

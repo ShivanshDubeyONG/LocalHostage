@@ -25,11 +25,16 @@
 <ol class="show-walk">
   <li>
     <div><h2>Open "Save a flow"</h2>
-      <p>It is in the folder you extracted, next to LocalHostage. Double-click it.</p>
+      <p>{% if installed %}It is in the Start menu, next to LocalHostage. Type "save a flow" to find it.{% else %}It is in the folder you extracted, next to LocalHostage. Double-click it.{% endif %}</p>
       <p>A window asks one question at a time. Press Enter after each answer.</p></div>
     <figure class="show-example">
+      {% if installed %}
+      <figcaption><strong>The Start menu</strong></figcaption>
+      <ul class="show-files"><li>LocalHostage</li><li class="show-this">Save a flow (LocalHostage) <span>Open this one</span></li></ul>
+      {% else %}
       <figcaption><strong>The extracted folder</strong></figcaption>
       <ul class="show-files"><li>app, browsers, runtime <span>Folders</span></li><li>LICENSE.txt, README.txt</li><li>LocalHostage.exe</li><li class="show-this">Save a flow.cmd <span>Open this one</span></li></ul>
+      {% endif %}
     </figure>
   </li>
   <li>
@@ -65,7 +70,7 @@
 
 <div class="show-more">
   <section aria-labelledby="project"><h2 id="project">Use the flow of a project</h2>
-    <p>If a project already has a <code>localhostage.yaml</code>, close LocalHostage and drag the project folder onto LocalHostage.exe. The flows of that project are then listed under Saved flows.</p></section>
+    <p>If a project already has a <code>localhostage.yaml</code>, {% if installed %}copy it and its <code>flows</code> folder to the folder below, then reload New Check.{% else %}close LocalHostage and drag the project folder onto LocalHostage.exe.{% endif %} The flows of that project are then listed under Saved flows.</p></section>
   <section aria-labelledby="files"><h2 id="files">Where the files are</h2>
     <p>Everything is in <code>%USERPROFILE%\LocalHostage</code>. Paste that into the address bar of File Explorer. Runs are in <code>runs</code>, and the steps of each flow are a text file in <code>flows</code>.</p>
     <p>To click without typing anything, add a step such as <code>- click: "#go"</code> before the last one in that file.</p></section>
