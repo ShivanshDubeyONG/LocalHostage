@@ -1,0 +1,10 @@
+/* The logos of the Store package. dark: a light mark for dark taskbars, like the favicon. */
+html, body { width: 100%; height: 100%; margin: 0; background: none; }
+body { display: grid; place-items: center; --body: #2f432a; --face: #f0f2e4; }
+body.dark { --body: #dce0c5; --face: #252b22; }
+svg { height: 100%; }
+body.tile svg { height: 66%; }
+.mark-body { fill: var(--body); stroke: var(--body); stroke-width: 3; stroke-linejoin: round; }
+.mark-eyes { fill: var(--face); }
+.mark-pupil { fill: var(--body); }
+.mark-cursor { fill: none; stroke: var(--face); stroke-width: 1.8; }
