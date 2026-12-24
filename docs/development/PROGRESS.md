@@ -750,3 +750,10 @@ Tests: whole suite, 76 files, six at a time: 1160 passed, 1 failed (the size and
 Verified by: check.py on the published ZIP (sha256 17ef6fea...): new folder with a space, empty profile, only Windows on the PATH, port 8000 free and taken, comparison, retest, restart, saved flow, project folder, missing browser. By hand: extracted by Explorer (same 1418 files), a real console window closed with its X, "Save a flow" answered by typing. Release asset downloaded without login: same checksum.
 Problems: not signed, so SmartScreen warns. No clean Windows PC or VM here, only a stripped environment on this one. The click on the live page came after this was written.
 Next-risk: DOWNLOAD in showcase/build.py must only name a release that already exists.
+
+## Public showcase: new front page and Save a flow guide (author's brief, not a PLAN.md task) — DONE
+Changed: showcase/templates (home, save-a-flow, new _stage), showcase.css, build.py (addresses and statuses of the demo come from the recording); test_showcase, test_showcase_browser; design-reference.md.
+Tests: test_showcase, test_showcase_record, test_smoke_script, test_showcase_browser: 72 passed. git diff --check: clean. The whole suite was not run here, nothing outside showcase/ changed.
+Verified by: both pages looked at from 320 to 1920 px and with a wide heading font; demo, retest, setup, guide and back link clicked at 1440, 1366x650 and 390 px on a served build; the download starts the published ZIP.
+Problems: "Save a flow" skips the click question when no field is typed into. The guide says so and shows the edit; the tool was left alone.
+Next-risk: the guide quotes the questions of save_flow.py; the test fails when one of them is reworded.

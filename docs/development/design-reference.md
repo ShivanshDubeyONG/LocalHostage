@@ -74,9 +74,10 @@ This section wins where it disagrees with the Phase 10 notes below, which are ke
   error or when the form was filled from an earlier run. No bounce, no scripts. Under `prefers-reduced-motion: reduce` everything is in place at once. Only the bar of the
   stage that is running loops.
 
-- The public showcase (`showcase/`) uses the same templates and sheets. It has its own front page, on the stage of New check with a tray that
-  says how the recorded search ended on both sides and has two buttons, the demo (solid) and the Windows download (outlined). It always has the low stage, so the
-  sentence and both buttons fit on a 1366 x 650 screen. Times and exception text stay in the reports. It replaces only what needs the server: the navigation (the two runs), the exports (the "Recorded demo"
+- The public showcase (`showcase/`) uses the same templates and sheets. Its front page and the Save a flow guide have a layout of their own:
+  the name on one line (two on phones, `_stage.html.j2`), the sentence under it on the local side, the Windows download (solid) and the demo (outlined) on the live
+  side, all on a 1366 x 650 screen. Then the two recorded screenshots as equal halves, then the setup steps beside an example. The guide has each step beside its
+  example, or above it on phones. Times and exception text stay in the reports. In the recorded runs it replaces only what needs the server: the navigation (the two runs), the exports (the "Recorded demo"
   tag) and the retest form. Its own rules are in `showcase/showcase.css`.
 
 ## Phase 10 notes
