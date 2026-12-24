@@ -99,12 +99,12 @@ class Site:
         shutil.copyfile(source, self.out / self.slug[run] / name)
         return name
 
-    def _sheet(self, name: str) -> str:
-        css = "\n".join([self.css, (PACKAGE_DIR / "static" / name).read_text(encoding="utf-8"), (HERE / "showcase.css").read_text(encoding="utf-8")])
+    def _sheet(self, *names: str) -> str:
+        css = "\n".join([self.css, *((PACKAGE_DIR / "static" / name).read_text(encoding="utf-8") for name in names), (HERE / "showcase.css").read_text(encoding="utf-8")])
         return re.sub(r"/\*.*?\*/\s*", "", css, flags=re.S)  # the comments are for whoever edits the sheets
 
-    def _write(self, to: str, template: str, sheet: str, run: str = "", **context: Any) -> None:
-        html = self.env.get_template(template).render(css=self._sheet(sheet), **context)
+    def _write(self, to: str, template: str, sheets: tuple[str, ...] = (), run: str = "", **context: Any) -> None:
+        html = self.env.get_template(template).render(css=self._sheet(*sheets), **context)
         html = re.sub(r'\b(href|src)="([^"]*)"', lambda m: f'{m[1]}="{self._link(m[2], run)}"', html)
         if problems := page_problems(html):
             raise BuildError(f"{to} is not fit to publish: it {', '.join(problems)}")
@@ -113,8 +113,19 @@ class Site:
     def _front(self) -> None:
         self._check_story()
         crash, fixed = (d.name for d in self.dirs)
-        self._write("index.html", "home.html.j2", "workbench.css", crash=crash, fixed=fixed, download=DOWNLOAD)
-        self._write("save-a-flow.html", "save-a-flow.html.j2", "run.css")
+        self._write("index.html", "home.html.j2", crash=crash, fixed=fixed, sides=self._sides(), download=DOWNLOAD)
+        self._write("save-a-flow.html", "save-a-flow.html.j2")
+
+    def _sides(self) -> list[dict[str, Any]]:
+        """Both sides of the failing run as recorded: address, status and the screenshot after the search."""
+        told = [("local", "final", "pass", "Search worked", "The search page on localhost lists three trails for Highlands."),
+                ("live", "failure", "fail", "Search crashed", "The same search on the live site. Highlands is typed in and no trails are listed.")]
+        sides = []
+        for side, shot, verdict, says, alt in told:
+            step = load_side(self.dirs[0], "default", side).steps[0]
+            sides.append({"side": side, "address": step.final_url.split("//")[1], "status": step.status, "verdict": verdict, "says": says,
+                          "shot": f"/runs/{self.dirs[0].name}/default/{side}/{shot}.png", "alt": alt})
+        return sides
 
     def _check_story(self) -> None:
         """The front page tells the recording in words of its own, so stop when a new recording says something else."""
@@ -133,7 +144,7 @@ class Site:
             for tab, _ in TABS:
                 context = run_context(load_report(run_dir), run_dir, tab)
                 after_fix = "" if run_dir == self.dirs[-1] else f"/runs/{self.dirs[-1].name}/retest"
-                self._write(f"{slug}/{tab}.html", "run.html.j2", "run.css", run_dir.name, recorded=recorded, after_fix=after_fix, this_run=label, evidence_name="Evidence", **context)
+                self._write(f"{slug}/{tab}.html", "run.html.j2", ("run.css",), run_dir.name, recorded=recorded, after_fix=after_fix, this_run=label, evidence_name="Evidence", **context)
         self._front()
         return sorted(p for p in self.out.rglob("*") if p.is_file())
 

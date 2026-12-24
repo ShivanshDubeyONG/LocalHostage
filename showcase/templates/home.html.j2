@@ -1,62 +1,77 @@
 {% extends "dash/base.html.j2" %}
 {% from "show.html.j2" import policy %}
-{% from "dash/_artwork.html.j2" import artwork %}
+{% from "_stage.html.j2" import local_side, live_side %}
 {% set heading = "See why your app works locally but breaks after deploy" %}
+{% set does = "LocalHostage runs the same steps on localhost and on your live site, and shows where they differ." %}
 {% block head %}{{ policy() }}{% endblock %}
 {% block title %}Local against live{% endblock %}
-{% block description %}LocalHostage runs the same steps on localhost and on your live site, and shows where they differ.{% endblock %}
-{% block body_class %} page-new page-enters page-show{% endblock %}
+{% block description %}{{ does }}{% endblock %}
+{% block body_class %} page-show page-front{% endblock %}
 {% block nav %}{% endblock %}
 {% block main %}
-<div class="poster">
-  <header class="poster-head"><h1>{{ heading }}</h1></header>
-  <div class="poster-form">
-    <div class="check-form show-tray">
-      {% for side, says in [("local", "HTTP 200, search worked"), ("live", "HTTP 200, search crashed")] %}
-      <p class="field"><span class="show-label"><span class="lane-dot lane-dot-{{ side }}" aria-hidden="true"></span>{{ side|capitalize }}</span> <span class="show-says">{{ says }}</span></p>
-      {% endfor %}
-      <a class="run-button show-demo" href="/runs/{{ crash }}/overview"><span class="run-face"><span>Try the demo <small>Recorded run, nothing to install</small></span></span></a>
-      <a class="run-button show-download" href="{{ download.url }}"><span class="run-face"><span>Download for Windows <small>{{ download.version }}, x64 ZIP, {{ download.size }}</small></span></span></a>
+<div class="show-hero">
+  {{ local_side() }}
+  <header class="show-pitch"><h1>{{ heading }}</h1><p>{{ does }}</p></header>
+  {% call live_side() %}<p class="show-heading">{{ heading }}</p><p>{{ does }}</p>{% endcall %}
+  <div class="show-actions">
+    <a class="show-button show-main" href="{{ download.url }}">Download for Windows <small>Version {{ download.version }}, x64 ZIP, {{ download.size }}</small></a>
+    <a class="show-button" href="/runs/{{ crash }}/overview">Try the demo</a>
+  </div>
+</div>
+
+<section class="show-section" aria-labelledby="demo">
+  <div class="show-head">
+    <h2 id="demo">Both pages returned HTTP&nbsp;200. <span>Only one search worked.</span></h2>
+    <p class="show-tag">Recorded demo</p>
+  </div>
+  <p class="show-lead">The same steps on both sides: open the page, type Highlands, click Find trails.</p>
+  <div class="show-pair">
+    {% for s in sides %}
+    <figure>
+      <p class="show-bar"><span class="show-side"><span class="lane-dot lane-dot-{{ s.side }}" aria-hidden="true"></span>{{ s.side|capitalize }}</span> <span class="show-address">{{ s.address }}</span></p>
+      <div class="show-shot"><img src="{{ s.shot }}" width="1280" height="720" alt="{{ s.alt }}"></div>
+      <figcaption><span class="outcome verdict-{{ s.verdict }}">{{ s.says }}</span> <span class="show-status">HTTP {{ s.status }}</span></figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  <div class="show-path">
+    <p>LocalHostage caught the crash. After the fix, the same steps passed on both sides.</p>
+    <p class="show-links"><a class="show-button" href="/runs/{{ crash }}/overview"><span class="outcome verdict-fail">Open the failing run</span></a>
+    <a class="show-button" href="/runs/{{ fixed }}/retest"><span class="outcome verdict-pass">See the passing retest</span></a></p>
+  </div>
+</section>
+
+<section class="show-section" aria-labelledby="use">
+  <div class="show-head"><h2 id="use">Use on your app</h2></div>
+  <div class="show-setup">
+    <ol class="show-steps">
+      <li><h3>Get the ZIP</h3><p><a href="{{ download.url }}">Download it</a> and extract all of it. LocalHostage does not run from inside the ZIP.</p></li>
+      <li><h3>Launch LocalHostage</h3><p>Double-click it in the extracted folder. The dashboard opens in your browser, which can take half a minute the first time.</p></li>
+      <li><h3>Start your own app</h3><p>Start it as usual and note its localhost address.</p></li>
+      <li><h3>Run your first check</h3><p>Under New Check, enter the Local URL, Live URL and Route. Choose Run comparison.</p></li>
+    </ol>
+    <div>
+      <figure class="show-example">
+        <figcaption><strong>New Check</strong> <span class="show-tag">Example setup</span></figcaption>
+        <dl>
+          <div><dt><span class="lane-dot lane-dot-local" aria-hidden="true"></span>Local URL</dt><dd>http://localhost:5173</dd></div>
+          <div><dt><span class="lane-dot lane-dot-live" aria-hidden="true"></span>Live URL</dt><dd>https://your-app.example.com</dd></div>
+          <div><dt>Route</dt><dd>/search</dd></div>
+        </dl>
+      </figure>
+      <p class="show-aside">Quick Check opens one route. If the bug needs typing or a click, <a href="/save-a-flow">save a flow</a>.</p>
     </div>
   </div>
-  {{ artwork(heading, slip=True) }}
-</div>
-
-<div class="ledger">
-  <section aria-labelledby="recorded">
-    <div class="ledger-head"><h2 id="recorded">Recorded demo</h2></div>
-    <ol class="rows runs show-runs">
-      {% for href, title, verdict, result in [("/runs/" ~ crash ~ "/overview", "Before the fix", "fail", "Live search crashed"), ("/runs/" ~ fixed ~ "/retest", "After the fix", "pass", "The retest passed")] %}
-      <li class="row row-opens">
-        <a class="row-title" href="{{ href }}">{{ title }}</a>
-        <p class="row-verdict"><span class="outcome verdict-{{ verdict }}">{{ verdict|capitalize }}</span></p>
-        <p class="row-result">{{ result }}</p>
-        <p class="row-detail">Both pages returned HTTP 200</p>
-      </li>
-      {% endfor %}
-    </ol>
-  </section>
-
-  <section aria-labelledby="use">
-    <div class="ledger-head"><h2 id="use">Use on your app</h2></div>
-    <div class="show-use">
-      <ol class="show-steps">
-        <li><a href="{{ download.url }}">Download the ZIP</a> and extract all of it.</li>
-        <li>Open the extracted folder and double-click LocalHostage. The dashboard opens in your browser, which can take half a minute the first time.</li>
-        <li>Start your own app.</li>
-        <li>Under New Check, enter its Local URL, Live URL and Route, then run the comparison.</li>
-      </ol>
-      <dl class="show-example" aria-label="Example">
-        <div><dt>Local URL</dt><dd>http://localhost:5173</dd></div>
-        <div><dt>Live URL</dt><dd>https://your-app.example.com</dd></div>
-        <div><dt>Route</dt><dd>/search</dd></div>
+  <div class="show-package">
+    <p>The program is not code-signed. If Windows shows "Windows protected your PC", choose More info, then Run anyway. A PC with Smart App Control on may block it.</p>
+    <details><summary>Package details and checksum</summary>
+      <dl>
+        <div><dt>File</dt><dd>{{ download.file }}</dd></div>
+        <div><dt>SHA-256</dt><dd>{{ download.sha256 }}</dd></div>
+        <div><dt>Check it</dt><dd>Get-FileHash {{ download.file }}</dd></div>
       </dl>
-      <div class="show-notes">
-        <p>Quick Check opens one route. If the bug needs typing or a click, <a href="/save-a-flow">save a flow</a>.</p>
-        <p>The program is not code-signed. If Windows shows "Windows protected your PC", choose More info, then Run anyway. A PC with Smart App Control on may block it.</p>
-        <details><summary>Check the file you downloaded</summary><p>SHA-256 of {{ download.file }}</p><p><code>{{ download.sha256 }}</code></p><p>In PowerShell, in your Downloads folder: <code>Get-FileHash {{ download.file }}</code></p></details>
-      </div>
-    </div>
-  </section>
-</div>
+      <p>Run the last line in PowerShell, in your Downloads folder.</p>
+    </details>
+  </div>
+</section>
 {% endblock %}

@@ -87,24 +87,19 @@ def test_every_link_of_every_page_can_be_clicked_and_shows_its_target(browser: B
 
 # the second is as wide as a heading gets where no condensed font is installed
 @pytest.mark.parametrize("font", ["", "Verdana, 'DejaVu Sans'"], ids=["own font", "wide font"])
-@pytest.mark.parametrize("width, height", [(1920, 1080), (1366, 650), (1280, 600), (1024, 768), (768, 1024), (390, 844), (320, 640)])
+@pytest.mark.parametrize("width, height", [(1920, 1080), (1440, 900), (1366, 650), (1280, 600), (1024, 768), (768, 1024), (390, 844), (320, 640)])
 def test_the_first_screen_has_the_sentence_and_both_actions_and_nothing_lies_over_them(browser: Browser, base: str, width: int, height: int, font: str) -> None:
     page, _ = open_page(browser, (width, height))
     page.goto(base)
     if font:
         page.add_style_tag(content=f":root {{ --display: {font} }}")
-    head = page.locator("h1").bounding_box()
-    for name in ("Try the demo", "Download for Windows"):
-        action = page.get_by_role("link", name=name).bounding_box()
-        assert head and action and head["y"] + head["height"] <= action["y"] and action["y"] + action["height"] <= height
-        assert 0 <= action["x"] and action["x"] + action["width"] <= width
-    if width > 992:  # here the sentence stands on the stage, under LOCAL and beside HOSTAGE
-        local, hostage = (w.bounding_box() for w in page.locator(".artwork svg.art-local:visible .art-word").all())
-        assert local["y"] + local["height"] <= head["y"], "the sentence is under LOCAL"
-        text = page.evaluate("() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('h1')); return r.getBoundingClientRect().right }")
-        assert text <= hostage["x"], "the sentence keeps clear of HOSTAGE"
-    cells = page.locator(".show-says")
-    assert [cells.nth(i).evaluate("e => e.scrollWidth <= e.clientWidth") for i in range(2)] == [True] * 2
+    head, name = page.locator("h1").bounding_box(), page.locator(".show-local svg:visible").bounding_box()
+    assert head and name and name["y"] + name["height"] < head["y"], "the sentence has its own space under the name"
+    boxes = [page.get_by_role("link", name=action).bounding_box() for action in ("Download for Windows", "Try the demo")]
+    for box in boxes:
+        assert box and box["y"] + box["height"] <= height and 0 <= box["x"] and box["x"] + box["width"] <= width
+        assert box["x"] >= head["x"] + head["width"] if width > 992 else box["y"] >= head["y"] + head["height"]
+    assert boxes[0] and boxes[1] and boxes[0]["height"] > boxes[1]["height"] - 1
 
 
 @pytest.mark.parametrize("size", [DESKTOP, PHONE], ids=["desktop", "phone"])
@@ -114,7 +109,7 @@ def test_no_page_scrolls_sideways_and_every_screenshot_loads(browser: Browser, b
         page.goto(base + name)
         unfold(page)
         assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0, name
-        for shot in page.locator(".shot img").all():
+        for shot in page.locator(":is(.shot, .show-shot) img").all():
             shot.scroll_into_view_if_needed()
             assert shot.evaluate("i => i.decode().then(() => i.naturalWidth)") == 1280, name
     assert wrong == []

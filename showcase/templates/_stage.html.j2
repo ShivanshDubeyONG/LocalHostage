@@ -1,0 +1,32 @@
+{# The name across the page, in the letters of the dashboard's artwork: solid on the local side, hollow on the live side, one
+   live letter out of place. One line in wide windows, two lines of the same width on phones; showcase.css shows one of them.
+   The live side is a window over the local one. While it opens it covers the sentence too, so it carries a light copy of it. #}
+{% from "dash/_artwork.html.j2" import letters %}
+{% set drawings = [("line", 1805, 300, [("LOCAL", 0, 0, 1), ("HOSTAGE", 752, 0, 1)]), ("stack", 1053, 751, [("LOCAL", 0, 0, 1.4385), ("HOSTAGE", 0, 451, 1)])] %}
+
+{% macro local_side() -%}
+<div class="show-local" aria-hidden="true">
+  {% for size, w, h, words in drawings %}
+  <svg class="show-{{ size }}" viewBox="0 0 {{ w }} {{ h }}" focusable="false">
+    <linearGradient id="solid-{{ size }}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop class="solid-top"/><stop class="solid-foot" offset="1"/></linearGradient>
+    {% for text, x, y, scale in words %}<g class="show-word" transform="translate({{ x }} {{ y }}) scale({{ scale }})" fill="url(#solid-{{ size }})">{{ letters(text) }}</g>
+    {% endfor %}
+  </svg>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro live_side() -%}
+<div class="show-window" aria-hidden="true"><div class="show-ground"><div class="show-scene">
+  {% for size, w, h, words in drawings %}
+  <svg class="show-{{ size }} show-hollow" viewBox="0 0 {{ w }} {{ h }}" focusable="false">
+    <pattern id="hatch-{{ size }}" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="hatch" d="M0 0V12"/></pattern>
+    <linearGradient id="loose-{{ size }}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop class="loose-top"/><stop class="loose-foot" offset="1"/></linearGradient>
+    {% for text, x, y, scale in words %}<g transform="translate({{ x }} {{ y }}) scale({{ scale }})" fill="url(#hatch-{{ size }})" style="--loose:url(#loose-{{ size }})">{{ letters(text, loop.last) }}</g>
+    {% endfor %}
+  </svg>
+  {% endfor %}
+  <div class="show-pitch">{{ caller() }}</div>
+</div></div></div>
+<div class="show-edge" aria-hidden="true"><span><i class="lane-dot lane-dot-local"></i>Local</span><span><i class="lane-dot lane-dot-live"></i>Live</span></div>
+{%- endmacro %}

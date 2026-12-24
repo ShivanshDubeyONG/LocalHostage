@@ -50,18 +50,27 @@ def test_every_page_says_it_is_recorded_and_has_no_part_that_needs_the_server(si
     assert "Private evidence" not in html and "summary.json" not in html and "default-src 'none'" in html
 
 
-def test_the_front_page_has_the_demo_and_the_download_in_one_group(site: Path) -> None:
+def test_the_front_page_leads_with_the_download_and_then_the_demo(site: Path) -> None:
     html = read(site, "index.html")
-    tray = html.split('show-tray">')[1].split("</div>")[0]
-    assert re.search(r'href="crash/overview.html"><span class="run-face"><span>Try the demo <small>Recorded', tray)
-    assert re.search(re.escape(f'href="{DOWNLOAD.url}"') + r'><span class="run-face"><span>Download for Windows <small>' + re.escape(DOWNLOAD.version), tray)
-    assert re.findall(r'class="show-says">([^<]*)<', html) == ["HTTP 200, search worked", "HTTP 200, search crashed"]
+    actions = html.split('class="show-actions">')[1].split("</div>")[0]
+    assert re.findall(r'class="([^"]+)" href="([^"]+)">([^<]+?) ?<', actions) == [
+        ("show-button show-main", DOWNLOAD.url, "Download for Windows"), ("show-button", "crash/overview.html", "Try the demo")]
+    assert f"Version {DOWNLOAD.version}, x64 ZIP, {DOWNLOAD.size}" in actions
+    assert html.index("show-actions") < html.index('id="demo"') < html.index('id="use"')
+    assert DOWNLOAD.sha256 in html.split('id="use"')[1]
+
+
+def test_the_demo_shows_both_recorded_sides_and_the_way_to_the_retest(site: Path) -> None:
+    demo = read(site, "index.html").split('id="demo"')[1].split("</section>")[0]
+    assert "Recorded demo" in demo and re.findall(r"HTTP (\d+)</span>", demo) == ["200", "200"]
+    assert re.findall(r'class="show-address">([^<]+)<', demo) == ["localhost:5173/trails", "trail-finder.example/trails"]
+    assert re.findall(r'<img src="([^"]+)"', demo) == ["crash/local-final.png", "crash/live-failure.png"]
+    assert re.findall(r'href="([^"]+)"><span class="outcome verdict-(\w+)', demo) == [("crash/overview.html", "fail"), ("fixed/retest.html", "pass")]
 
 
 def test_the_front_page_leaves_times_and_exception_text_to_the_reports(site: Path) -> None:
     html = read(site, "index.html").split("</style>")[1]
     assert "Cannot read" not in html and not re.search(r"\b\d{1,2}:\d{2}\b|\b20\d\d\b", html)
-    assert 'href="crash/overview.html">Before the fix' in html and 'href="fixed/retest.html">After the fix' in html
 
 
 def test_the_download_is_one_versioned_file_with_its_checksum() -> None:
@@ -73,6 +82,12 @@ def test_the_setup_steps_have_an_example_and_lead_to_the_flow_page(site: Path) -
     use = read(site, "index.html").split('id="use"')[1]
     assert all(f"<dd>{value}</dd>" in use for value in ("http://localhost:5173", "https://your-app.example.com", "/search"))
     assert "Quick Check opens one route" in use and 'href="save-a-flow.html"' in use
+
+
+def test_the_public_styles_stay_out_of_the_recorded_runs(site: Path) -> None:
+    """The run pages are the dashboard's own. They carry the sheet, but none of its show- parts."""
+    for page in PAGES[2:]:
+        assert not re.search(r'class="[^"]*(?<!page-)\bshow-', read(site, page).split("</style>")[1]), page
 
 
 def test_only_the_failing_overview_leads_straight_to_the_passing_retest(site: Path) -> None:
