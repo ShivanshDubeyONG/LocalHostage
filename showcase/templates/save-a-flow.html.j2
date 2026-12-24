@@ -25,12 +25,15 @@
 <ol class="show-walk">
   <li>
     <div><h2>Open "Save a flow"</h2>
-      <p>{% if store %}It is in LocalHostage, at the end of New check. Click it under Saved flows. With the portable ZIP, double-click it in the extracted folder instead.{% else %}It is in the folder you extracted, next to LocalHostage. Double-click it.{% endif %}</p>
+      <p>{% if store %}It is in LocalHostage, at the end of New check. Click it under Saved flows. With the portable ZIP, double-click it in the extracted folder instead.{% elif installer %}It is in the Start menu. Type "save a flow" to find it. With the portable ZIP, double-click it in the extracted folder instead.{% else %}It is in the folder you extracted, next to LocalHostage. Double-click it.{% endif %}</p>
       <p>A window asks one question at a time. Press Enter after each answer.</p></div>
     <figure class="show-example">
       {% if store %}
       <figcaption><strong>New check</strong></figcaption>
       <ul class="show-files"><li>Projects</li><li>Saved flows</li><li class="show-this">Save a flow <span>Click this</span></li></ul>
+      {% elif installer %}
+      <figcaption><strong>The Start menu</strong></figcaption>
+      <ul class="show-files"><li>LocalHostage</li><li class="show-this">Save a flow (LocalHostage) <span>Open this one</span></li></ul>
       {% else %}
       <figcaption><strong>The extracted folder</strong></figcaption>
       <ul class="show-files"><li>app, browsers, runtime <span>Folders</span></li><li>LICENSE.txt, README.txt</li><li>LocalHostage.exe</li><li class="show-this">Save a flow.cmd <span>Open this one</span></li></ul>
@@ -70,7 +73,7 @@
 
 <div class="show-more">
   <section aria-labelledby="project"><h2 id="project">Use the flow of a project</h2>
-    <p>If a project already has a <code>localhostage.yaml</code>, {% if store %}copy it and its <code>flows</code> folder to the folder below, then reload New Check.{% else %}close LocalHostage and drag the project folder onto LocalHostage.exe.{% endif %} The flows of that project are then listed under Saved flows.</p></section>
+    <p>If a project already has a <code>localhostage.yaml</code>, {% if store or installer %}copy it and its <code>flows</code> folder to the folder below, then reload New Check.{% else %}close LocalHostage and drag the project folder onto LocalHostage.exe.{% endif %} The flows of that project are then listed under Saved flows.</p></section>
   <section aria-labelledby="files"><h2 id="files">Where the files are</h2>
     <p>Everything is in <code>%USERPROFILE%\LocalHostage</code>. Paste that into the address bar of File Explorer. Runs are in <code>runs</code>, and the steps of each flow are a text file in <code>flows</code>.</p>
     <p>To click without typing anything, add a step such as <code>- click: "#go"</code> before the last one in that file.</p></section>

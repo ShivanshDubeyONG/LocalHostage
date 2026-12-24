@@ -48,13 +48,37 @@ class Download:
 
 DOWNLOAD = Download("0.1.0", "204 MB", "17ef6fea25278b74bcca2d3aae68e84c2430c37adba92401c131f51a8305eb3c")
 
-# The Store takes the place of the ZIP once this names a listing, and the ZIP becomes the second choice. Set it only after somebody
-# installed and opened the app from the public listing: "https://apps.microsoft.com/detail/<Store ID>". A private listing does not count.
-STORE = ""
-
 
 class BuildError(Exception):
     pass
+
+
+@dataclass
+class Installer(Download):
+    """A published setup. Either build_installer.py found it signed and timestamped, then publisher is the name in the certificate,
+    or it is an unsigned preview and says so. There is no default, so that a page never shows an unsigned file as signed."""
+    publisher: str = ""
+    unsigned_preview: bool = False
+
+    def __post_init__(self) -> None:
+        if bool(self.publisher) == self.unsigned_preview:
+            raise BuildError("an installer has a publisher or unsigned_preview=True, and not both")
+
+    @property
+    def file(self) -> str:
+        return f"LocalHostage-{self.version}-windows-x64-setup{'-unsigned' if self.unsigned_preview else ''}.exe"
+
+    @property
+    def trust(self) -> str:
+        return "Unsigned preview" if self.unsigned_preview else f"Signed by {self.publisher}"
+
+
+# The installer takes the place of the ZIP once this names one, and the ZIP becomes the second choice.
+INSTALLER: Installer | None = None
+
+# The Store takes the place of both once this names a listing, and the ZIP becomes the second choice. Set it only after somebody
+# installed and opened the app from the public listing: "https://apps.microsoft.com/detail/<Store ID>". A private listing does not count.
+STORE = ""
 
 
 def page_problems(html: str) -> list[str]:
@@ -68,8 +92,8 @@ def page_problems(html: str) -> list[str]:
 class Site:
     """The recorded runs and where their pages go: crash/overview.html, fixed/retest.html and so on."""
 
-    def __init__(self, recorded: Path, out: Path, store: str = STORE) -> None:
-        self.out, self.store = out, store
+    def __init__(self, recorded: Path, out: Path, store: str = STORE, installer: Installer | None = INSTALLER) -> None:
+        self.out, self.store, self.installer = out, store, None if store else installer
         self.dirs = sorted(d for d in recorded.iterdir() if d.is_dir()) if recorded.is_dir() else []
         if len(self.dirs) != len(SLUGS):
             raise BuildError(f"{recorded} should hold {len(SLUGS)} runs, found {len(self.dirs)}. Run: python showcase/record.py")
@@ -79,7 +103,7 @@ class Site:
 
     def _link(self, target: str, run: str) -> str:
         """The address of one link as seen from the pages of a run, or from the front page when run is ''."""
-        if target.startswith(("#", "data:")) or target in (SOURCE, DOWNLOAD.url, self.store or None):
+        if target.startswith(("#", "data:")) or target in (SOURCE, DOWNLOAD.url, self.store or None, self.installer and self.installer.url):
             return target
         up, (path, mark, part) = "../" if run else "", target.partition("#")
         if path == "/":
@@ -119,8 +143,8 @@ class Site:
     def _front(self) -> None:
         self._check_story()
         crash, fixed = (d.name for d in self.dirs)
-        self._write("index.html", "home.html.j2", crash=crash, fixed=fixed, sides=self._sides(), download=DOWNLOAD, store=self.store)
-        self._write("save-a-flow.html", "save-a-flow.html.j2", store=self.store)
+        self._write("index.html", "home.html.j2", crash=crash, fixed=fixed, sides=self._sides(), download=DOWNLOAD, store=self.store, installer=self.installer)
+        self._write("save-a-flow.html", "save-a-flow.html.j2", store=self.store, installer=self.installer)
         self._write("privacy.html", "privacy.html.j2")
         shutil.copytree(HERE / "first-check", self.out / "first-check")
 

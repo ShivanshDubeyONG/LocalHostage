@@ -28,6 +28,7 @@
 .show-actions { --main-of: var(--paper-up); --main-text: var(--action); --main-over: #fff; --line-of: rgb(240 242 228 / 0.55); --text-of: var(--paper-up); --over-of: rgb(240 242 228 / 0.14);
   grid-area: 2 / 2; position: relative; z-index: 1; display: grid; align-content: center; gap: var(--s3); padding: var(--s5) 0 var(--s5) 1.75rem; }
 .show-actions :focus-visible { outline-color: var(--paper-up); }
+.show-next { color: var(--text-of); font-size: var(--fs-0); text-align: center; }
 .show-window, .show-edge { grid-area: 1 / 1 / 3 / 3; position: relative; width: 100vw; margin-left: calc(50% - 50vw); transform: translateX(var(--rest)); }
 .show-window { overflow: hidden; }
 .show-ground { position: absolute; inset: 0; background: var(--green); transform: translateX(calc(-1 * var(--rest))); }
@@ -149,6 +150,7 @@
   .show-pitch { padding-right: 0; padding-bottom: var(--s5); }
   .show-actions { --main-of: var(--action); --main-text: var(--paper-up); --main-over: var(--action-up); --line-of: var(--action); --text-of: var(--action); --over-of: var(--lift); grid-area: 3 / 1; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; }
   .show-actions :focus-visible { outline-color: var(--action); }
+  .show-next { grid-area: 2 / 1; }
 }
 @media (max-width: 52rem) {
   .show-walk > li, .show-more { grid-template-columns: minmax(0, 1fr); }
@@ -159,6 +161,7 @@
   .show-hero .show-stack { display: block; }
   .show-edge span { top: 0.4rem; }
   .show-actions, .show-pair { grid-template-columns: minmax(0, 1fr); }
+  .show-next { grid-area: auto; }
   .show-pair figure + figure { border-left: 0; border-top: 1.5px solid var(--action); }
   .show-shot { --from-x: 276; --from-y: 168; --shown: 460; aspect-ratio: 460 / 270; }
   .show-links, .show-links .show-button { width: 100%; }
@@ -176,6 +179,6 @@
   .show-local { padding-bottom: 0.6rem; }
   .show-pitch { padding: 0.85rem 0 var(--s4); }
   .show-pitch p:last-child { margin-top: var(--s2); font-size: var(--fs-1); }
-  .show-actions { gap: var(--s2); }
-  .show-main { min-height: 3.5rem; }
+  .show-actions { gap: 0.4rem; }
+  .show-main { min-height: 3.5rem; padding-block: 0.3rem; }
 }

@@ -11,8 +11,8 @@ from typing import Iterator
 import pytest
 from playwright.sync_api import Browser, Page, sync_playwright
 
-from showcase.build import DOWNLOAD, RECORDED, SOURCE, Site
-from tests.test_showcase import PAGES
+from showcase.build import RECORDED, Installer, Site
+from tests.test_showcase import LISTING, OUTSIDE, PAGES, SETUP
 
 pytestmark = pytest.mark.browser
 
@@ -75,7 +75,7 @@ def test_every_link_of_every_page_can_be_clicked_and_shows_its_target(browser: B
             page.goto(base + name)
             unfold(page)
             href = links.nth(i).get_attribute("href") or ""
-            if href in (SOURCE, DOWNLOAD.url):
+            if href in OUTSIDE:
                 continue
             links.nth(i).click()
             page.wait_for_url(re.compile(re.escape(href.rsplit("../", 1)[-1]) + "$"))
@@ -95,19 +95,20 @@ def test_the_first_screen_has_the_sentence_and_both_actions_and_nothing_lies_ove
         page.add_style_tag(content=f":root {{ --display: {font} }}")
     head, name = page.locator("h1").bounding_box(), page.locator(".show-local svg:visible").bounding_box()
     assert head and name and name["y"] + name["height"] < head["y"], "the sentence has its own space under the name"
-    boxes = [page.get_by_role("link", name=action).bounding_box() for action in ("Download for Windows", "Try the demo")]
+    boxes = [page.locator(action).bounding_box() for action in (".show-main", ".show-actions a:not(.show-main)")]
     for box in boxes:
         assert box and box["y"] + box["height"] <= height and 0 <= box["x"] and box["x"] + box["width"] <= width
         assert box["x"] >= head["x"] + head["width"] if width > 992 else box["y"] >= head["y"] + head["height"]
     assert boxes[0] and boxes[1] and boxes[0]["height"] > boxes[1]["height"] - 1
 
 
-@pytest.mark.parametrize("width, height", [(1366, 650), (390, 844), (320, 640)])
-def test_with_a_store_listing_the_first_screen_has_its_button_and_the_demo(browser: Browser, tmp_path: Path, width: int, height: int) -> None:
-    Site(RECORDED, tmp_path / "dist", "https://apps.microsoft.com/detail/9NEXAMPLE000").build()
+@pytest.mark.parametrize("name, store, installer", [("Download for Windows", "", None), ("Download Windows installer", "", SETUP), ("Get it from Microsoft Store", LISTING, None)])
+@pytest.mark.parametrize("width, height", [(1366, 650), (768, 1024), (390, 844), (320, 640)])
+def test_every_kind_of_download_has_its_button_and_the_demo_on_the_first_screen(browser: Browser, tmp_path: Path, width: int, height: int, name: str, store: str, installer: Installer | None) -> None:
+    Site(RECORDED, tmp_path / "dist", store, installer).build()
     page, _ = open_page(browser, (width, height))
     page.goto((tmp_path / "dist/index.html").as_uri())
-    for action in ("Get it from Microsoft Store", "Try the demo"):
+    for action in (name, "Try the demo"):
         box = page.get_by_role("link", name=action).first.bounding_box()
         assert box and box["y"] + box["height"] <= height and 0 <= box["x"] and box["x"] + box["width"] <= width
 

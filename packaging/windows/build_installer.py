@@ -93,7 +93,7 @@ def main(keep_stage: bool) -> None:
             file.unlink()  # its name would say that it is ready
         raise SystemExit("error: a file is not signed and timestamped with a certificate that Windows trusts. The setup was removed.")
     if not SIGN:
-        print("Not signed. For testing only, do not publish it.")
+        print("Not signed, and the name says so. On the website it can only be shown with unsigned_preview=True (showcase/build.py).")
 
 
 if __name__ == "__main__":

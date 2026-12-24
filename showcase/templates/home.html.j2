@@ -17,6 +17,9 @@
   <div class="show-actions">
     {% if store %}
     <a class="show-button show-main" href="{{ store }}">Get it from Microsoft Store <small>Windows 10 and 11, x64</small></a>
+    {% elif installer %}
+    <a class="show-button show-main" href="{{ installer.url }}">Download Windows installer <small>{{ installer.version }} · Windows x64 · {{ installer.trust }}</small> <small>{{ installer.size }}</small></a>
+    <p class="show-next">Run setup, then open LocalHostage from Start.</p>
     {% else %}
     <a class="show-button show-main" href="{{ download.url }}">Download for Windows <small>{{ preview }}</small> <small>ZIP, {{ download.size }}. Opens in your browser.</small></a>
     {% endif %}
@@ -56,6 +59,9 @@
       <div><h3>Open LocalHostage</h3>
         {% if store %}
         <p><a href="{{ store }}">Get it from Microsoft Store</a>, then choose LocalHostage in the Start menu. It opens in its own window.</p>
+        {% elif installer %}
+        <p><a href="{{ installer.url }}">Download the installer</a> and run it. It installs for you only and asks for no administrator password. Then choose LocalHostage in the Start menu. It opens in its own window.</p>
+        {% if installer.unsigned_preview %}<p>This preview is not code-signed, so Windows can show "Windows protected your PC". If you trust this download, choose More info, then Run anyway.</p>{% endif %}
         {% else %}
         <p><a href="{{ download.url }}">Download the ZIP</a> for 64-bit Windows and extract all of it. Then double-click LocalHostage in the extracted folder.</p>
         <p>This preview is not code-signed, so Windows can show "Windows protected your PC". Choose More info, then Run anyway.</p>
@@ -80,16 +86,21 @@
     {% if store %}
     <div><p>Runs and saved flows stay on your PC, also when you uninstall LocalHostage. <a href="/privacy">Privacy</a></p>
     <p>Without the Store: <a href="{{ download.url }}">{{ preview }}</a>, a ZIP of {{ download.size }}. Extract all of it and double-click LocalHostage. It is not code-signed and opens the dashboard in your browser.</p></div>
+    {% elif installer %}
+    <div><p>{% if installer.unsigned_preview %}A PC with Smart App Control on may block this preview. {% endif %}Runs and saved flows stay on your PC, also when you uninstall LocalHostage. <a href="/privacy">Privacy</a></p>
+    <p>Without installing: <a href="{{ download.url }}">{{ preview }}</a>, a ZIP of {{ download.size }}. This older version has no window of its own and opens the dashboard in your browser. Extract all of it and double-click LocalHostage. It is not code-signed either.</p></div>
     {% else %}
     <p>A PC with Smart App Control on may block this preview. Runs stay on your PC. <a href="/privacy">Privacy</a></p>
     {% endif %}
-    <details><summary>{% if store %}Checksum of the ZIP{% else %}Package details and checksum{% endif %}</summary>
+    <details><summary>{% if store %}Checksum of the ZIP{% elif installer %}Files and checksums{% else %}Package details and checksum{% endif %}</summary>
+      {% for file in [installer, download] if file %}
       <dl>
-        <div><dt>File</dt><dd>{{ download.file }}</dd></div>
-        <div><dt>SHA-256</dt><dd>{{ download.sha256 }}</dd></div>
-        <div><dt>Check it</dt><dd>Get-FileHash {{ download.file }}</dd></div>
+        <div><dt>File</dt><dd>{{ file.file }}</dd></div>
+        <div><dt>SHA-256</dt><dd>{{ file.sha256 }}</dd></div>
+        <div><dt>Check it</dt><dd>Get-FileHash {{ file.file }}</dd></div>
       </dl>
-      <p>Run the last line in PowerShell, in your Downloads folder.</p>
+      {% endfor %}
+      <p>Run the line after "Check it" in PowerShell, in your Downloads folder.</p>
     </details>
   </div>
 </section>
