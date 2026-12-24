@@ -69,7 +69,7 @@
 
   {% if saved %}
   <section aria-labelledby="saved">
-    <div class="ledger-head"><h2 id="saved">Saved flows</h2>{% if flows_dir.name %} <p class="row-note">in {{ flows_dir.name }}</p>{% endif %}</div>
+    <div class="ledger-head"><h2 id="saved">Saved flows</h2>{% if flows_dir.name %} <p class="row-note">in {{ flows_dir.name }}</p>{% endif %}{% if save_flow_link %} <a class="go" href="{{ save_flow_link }}">Save another</a>{% endif %}</div>
     <ul class="rows saved-list">
       {% for f in saved %}
       <li class="row">

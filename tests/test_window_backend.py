@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -12,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from localhostage import desktop, packaged, window_backend
+from localhostage.save_flow import run_save_flow
 
 
 class Window(io.StringIO):
@@ -96,7 +98,24 @@ def test_the_process_ends_when_its_input_is_closed(tmp_path: Path) -> None:
     assert process.wait(15) == 0
 
 
-@pytest.mark.parametrize("value, place", [("", ""), ("1", "in the folder LocalHostage was extracted to"), ("app", "in the Start menu")])
+@pytest.mark.parametrize("value, place", [("", ""), ("1", "in the folder LocalHostage was extracted to"), ("app", "in the LocalHostage window"), ("window", ">Save a flow</a>")])
 def test_saving_a_flow_is_explained_for_the_way_it_was_installed(monkeypatch: pytest.MonkeyPatch, value: str, place: str) -> None:
     monkeypatch.setenv(packaged.PACKAGE_ENV, value)
     assert packaged.save_flow_place().endswith(place) and packaged.is_packaged() == bool(value)
+    assert bool(packaged.save_flow_link()) == (value == "window"), "only the window answers this link"
+
+
+@pytest.mark.parametrize("kind", [packaged.IN_WINDOW, packaged.INSTALLED])
+def test_new_check_links_to_save_a_flow_in_the_window_only(tmp_path: Path, kind: str) -> None:
+    data = tmp_path / "data"
+    code = f"from localhostage import desktop, window_backend as w; from pathlib import Path; desktop.data_dir = lambda: Path({str(data)!r}); desktop.browser_problem = lambda: ''; w.main([])"
+    process = subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env={**os.environ, packaged.PACKAGE_ENV: kind})
+    assert process.stdin and process.stdout
+    with process, process.stdin:
+        url = json.loads(process.stdout.readline())["ready"]
+        empty = urllib.request.urlopen(url, timeout=10).read().decode()
+        values = {"name": "trails", "local_url": "http://localhost:5173", "live_url": "http://live.example", "path": "/search", "result": "#r"}
+        assert run_save_flow(values, None, str(data), interactive=False) == 0
+        saved = urllib.request.urlopen(url, timeout=10).read().decode()
+    link = f'href="{packaged.SAVE_FLOW_LINK}"'
+    assert (link in empty and "Save another" in saved) if kind == packaged.IN_WINDOW else (link not in empty + saved and "in the LocalHostage window" in empty)

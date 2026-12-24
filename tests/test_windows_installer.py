@@ -95,3 +95,16 @@ def test_the_window_is_sharp_on_a_scaled_display() -> None:
     program, config = ((FILES / "app" / name).read_text(encoding="utf-8") for name in ("Program.cs", "LocalHostage.exe.config"))
     target = re.search(r'TargetFramework\("(.+?)"\)', program)
     assert target and f'sku="{target[1]}"' in config and 'key="DpiAwareness" value="PerMonitorV2"' in config
+
+
+def test_the_window_opens_save_a_flow_itself_when_its_link_is_clicked() -> None:
+    from localhostage.packaged import IN_WINDOW, SAVE_FLOW_LINK
+    window, backend = ((FILES / "app" / name).read_text(encoding="utf-8") for name in ("MainWindow.cs", "Backend.cs"))
+    assert f'dashboard + "{SAVE_FLOW_LINK[1:]}"' in window and '"LocalHostage-save-flow.exe"' in window
+    assert f'if (inWindow) start.EnvironmentVariables["LOCALHOSTAGE_PACKAGE"] = "{IN_WINDOW}";' in backend
+
+
+def test_the_start_text_is_drawn_before_the_slow_part_begins() -> None:
+    window = (FILES / "app" / "MainWindow.cs").read_text(encoding="utf-8")
+    begin = window[window.index("async void Begin("):window.index("void Later(")]
+    assert begin.index("Starting LocalHostage") < begin.index("Refresh();") < min(begin.index(slow) for slow in ("HasRuntime()", "new Backend()", "OpenView()"))

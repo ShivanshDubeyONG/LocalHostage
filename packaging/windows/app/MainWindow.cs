@@ -56,6 +56,7 @@ class MainWindow : Form
     {
         CleanUp();
         notice.Say("Starting LocalHostage", "The first start can take a little longer.");
+        Refresh();  // what follows can keep the window busy for seconds, and it would stay blank until then
         try
         {
             if (!Bundle.Complete) { Fail("Some of its files are missing. Install LocalHostage again. Your runs and saved flows stay."); return; }
@@ -67,7 +68,7 @@ class MainWindow : Form
             started.Failed += delegate(string message) { Later(started, delegate { Fail(message); }); };
             started.BrowserProblem += delegate(string message) { Later(started, delegate { Fail(message, "Comparisons cannot run"); }); };
             started.Ready += delegate(string url) { Later(started, async delegate { if (await shown && started == backend) Show(url, inWindow); }); };
-            started.Start(args);
+            started.Start(args, inWindow);
             await shown;
         }
         catch (Exception e) { Fail(e.Message); }
@@ -84,7 +85,7 @@ class MainWindow : Form
         dashboard = url;
         if (inWindow) { view.CoreWebView2.Navigate(url); return; }
         OpenOutside(url);
-        notice.Say("LocalHostage is open in your browser", "Keep this window open while you use it. Close it to stop LocalHostage.", new Choice("Open it again", delegate { OpenOutside(url); }));
+        notice.Say("LocalHostage is open in your browser", "Keep this window open while you use it. Close it to stop LocalHostage.", new Choice("Open it again", delegate { OpenOutside(url); }), new Choice("Save a flow", delegate { SaveFlow(); }));
     }
 
     static bool HasRuntime()
@@ -127,6 +128,7 @@ class MainWindow : Form
         core.Settings.IsStatusBarEnabled = core.Settings.IsPasswordAutosaveEnabled = core.Settings.IsGeneralAutofillEnabled = false;
         core.NavigationStarting += delegate(object sender, CoreWebView2NavigationStartingEventArgs e)
         {
+            if (e.Uri == dashboard + "save-a-flow") { e.Cancel = true; if (e.IsUserInitiated) SaveFlow(); return; }
             if (IsOwn(e.Uri)) return;
             e.Cancel = true;
             if (e.IsUserInitiated) OpenOutside(e.Uri);
@@ -149,6 +151,16 @@ class MainWindow : Form
     }
 
     bool IsOwn(string address) { return dashboard != "" && address.StartsWith(dashboard, StringComparison.Ordinal); }
+
+    // A console window with its questions. When it closes, New check shows the flow it saved.
+    void SaveFlow()
+    {
+        Process tool = new Process { StartInfo = new ProcessStartInfo(Path.Combine(Bundle.Home, "LocalHostage-save-flow.exe")) { UseShellExecute = false }, EnableRaisingEvents = true };
+        Backend from = backend;
+        tool.Exited += delegate { tool.Dispose(); Later(from, delegate { if (view != null && view.CoreWebView2 != null && view.CoreWebView2.Source == dashboard) view.CoreWebView2.Reload(); }); };
+        try { tool.Start(); }
+        catch (Win32Exception e) { tool.Dispose(); MessageBox.Show("Save a flow could not be opened: " + e.Message + "\nInstall LocalHostage again. Your runs and saved flows stay.", "LocalHostage"); }
+    }
 
     static void OpenOutside(string address)
     {

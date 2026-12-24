@@ -96,7 +96,7 @@ def test_with_a_store_listing_the_button_leads_there_and_the_zip_is_the_second_c
     use = home.split('id="use"')[1]
     assert "Start menu" in use and "Run anyway" not in use and "Extract all" not in use.split("<details>")[0]
     assert DOWNLOAD.url in use.split("<details>")[1] and DOWNLOAD.sha256 in use
-    assert "Save a flow (LocalHostage)" in guide and "Start menu" in guide and "extracted" not in guide
+    assert "under Saved flows" in guide and "Start menu" not in guide and "extracted" not in guide
 
 
 def test_the_first_check_is_three_steps_with_a_real_screenshot_each(site: Path) -> None:

@@ -25,9 +25,10 @@ class Backend : IDisposable
         if (job == IntPtr.Zero || !SetInformationJobObject(job, 9, ref limits, Marshal.SizeOf(typeof(JobLimits)))) throw new Win32Exception();
     }
 
-    public void Start(string[] args)
+    public void Start(string[] args, bool inWindow)
     {
         ProcessStartInfo start = Bundle.Start("localhostage.window_backend", args);
+        if (inWindow) start.EnvironmentVariables["LOCALHOSTAGE_PACKAGE"] = "window";  // "Save a flow" is a link then
         start.CreateNoWindow = true;
         start.RedirectStandardInput = start.RedirectStandardOutput = start.RedirectStandardError = true;
         start.StandardOutputEncoding = start.StandardErrorEncoding = Encoding.UTF8;
