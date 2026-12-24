@@ -57,7 +57,8 @@
         <p><a href="{{ store }}">Get it from Microsoft Store</a>, then choose LocalHostage in the Start menu. It opens in its own window.</p>
         {% else %}
         <p><a href="{{ download.url }}">Download the ZIP</a> and extract all of it. Then double-click LocalHostage in the extracted folder.</p>
-        <p>The dashboard opens in your browser, which can take half a minute the first time. Keep the small window beside it open. Closing that window stops LocalHostage.</p>
+        <p>This preview is not code-signed, so Windows can show "Windows protected your PC". Choose More info, then Run anyway.</p>
+        <p>The dashboard opens in your browser, which can take a minute or two the first time. Keep the small window beside it open. Closing that window stops LocalHostage.</p>
         {% endif %}</div>
       <figure class="show-screen"><img src="/first-check/open.jpg" width="1320" height="900" alt="The LocalHostage dashboard on New check, with empty fields for Local URL, Live URL and Route."></figure>
     </li>
@@ -78,7 +79,7 @@
     {% if store %}
     <p>Runs and saved flows stay on your PC, also when you uninstall LocalHostage. <a href="/privacy">Privacy</a></p>
     {% else %}
-    <p>This preview is not code-signed. If Windows shows "Windows protected your PC", choose More info, then Run anyway. A PC with Smart App Control on may block it. Runs stay on your PC. <a href="/privacy">Privacy</a></p>
+    <p>A PC with Smart App Control on may block this preview. Runs stay on your PC. <a href="/privacy">Privacy</a></p>
     {% endif %}
     <details><summary>{% if store %}Portable ZIP{% else %}Package details and checksum{% endif %}</summary>
       {% if store %}<p>Without the Store: <a href="{{ download.url }}">Windows preview {{ download.version }}</a>, x64 ZIP, {{ download.size }}. Extract all of it and double-click LocalHostage. It is not code-signed and opens in your browser.</p>{% endif %}
