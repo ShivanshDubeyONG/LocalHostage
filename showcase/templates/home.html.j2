@@ -18,7 +18,7 @@
     {% if store %}
     <a class="show-button show-main" href="{{ store }}">Get it from Microsoft Store <small>Windows 10 and 11, x64</small></a>
     {% elif installer %}
-    <a class="show-button show-main" href="{{ installer.url }}">Download Windows installer <small>{{ installer.version }} · Windows x64 · {{ installer.trust }}</small> <small>{{ installer.size }}</small></a>
+    <a class="show-button show-main" href="{{ installer.url }}">Download Windows installer <small><span>{{ installer.version }} ·</span> <span>Windows x64 ·</span> <span>{{ installer.trust }} ·</span> <span>{{ installer.size }}</span></small></a>
     <p class="show-next">Run setup, then open LocalHostage from Start.</p>
     {% else %}
     <a class="show-button show-main" href="{{ download.url }}">Download for Windows <small>{{ preview }}</small> <small>ZIP, {{ download.size }}. Opens in your browser.</small></a>
@@ -61,7 +61,9 @@
         <p><a href="{{ store }}">Get it from Microsoft Store</a>, then choose LocalHostage in the Start menu. It opens in its own window.</p>
         {% elif installer %}
         <p><a href="{{ installer.url }}">Download the installer</a> and run it. It installs for you only and asks for no administrator password. Then choose LocalHostage in the Start menu. It opens in its own window.</p>
-        {% if installer.unsigned_preview %}<p>This preview is not code-signed, so Windows can show "Windows protected your PC". If you trust this download, choose More info, then Run anyway.</p>{% endif %}
+        {% if installer.unsigned_preview %}<p>This preview is not code-signed, so your browser or Windows can stop and ask. If you trust this download:</p>
+        <ul class="show-asks"><li>Edge says it "isn't commonly downloaded". Choose Keep in the … menu beside it, then Show more and Keep anyway.</li>
+        <li>Windows says "Windows protected your PC". Choose More info, then Run anyway.</li></ul>{% endif %}
         {% else %}
         <p><a href="{{ download.url }}">Download the ZIP</a> for 64-bit Windows and extract all of it. Then double-click LocalHostage in the extracted folder.</p>
         <p>This preview is not code-signed, so Windows can show "Windows protected your PC". Choose More info, then Run anyway.</p>

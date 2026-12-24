@@ -7,7 +7,7 @@
 {% macro local_side() -%}
 <div class="show-local" aria-hidden="true">
   {% for size, w, h, words in drawings %}
-  <svg class="show-{{ size }}" viewBox="0 0 {{ w }} {{ h }}" focusable="false">
+  <svg class="show-{{ size }}" viewBox="0 0 {{ w }} {{ h }}" preserveAspectRatio="none" focusable="false">
     <linearGradient id="solid-{{ size }}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop class="solid-top"/><stop class="solid-foot" offset="1"/></linearGradient>
     {% for text, x, y, scale in words %}<g class="show-word" transform="translate({{ x }} {{ y }}) scale({{ scale }})" fill="url(#solid-{{ size }})">{{ letters(text) }}</g>
     {% endfor %}
@@ -19,7 +19,7 @@
 {% macro live_side() -%}
 <div class="show-window" aria-hidden="true"><div class="show-ground"><div class="show-scene">
   {% for size, w, h, words in drawings %}
-  <svg class="show-{{ size }} show-hollow" viewBox="0 0 {{ w }} {{ h }}" focusable="false">
+  <svg class="show-{{ size }} show-hollow" viewBox="0 0 {{ w }} {{ h }}" preserveAspectRatio="none" focusable="false">
     <pattern id="hatch-{{ size }}" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="hatch" d="M0 0V12"/></pattern>
     <linearGradient id="loose-{{ size }}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop class="loose-top"/><stop class="loose-foot" offset="1"/></linearGradient>
     {% for text, x, y, scale in words %}<g transform="translate({{ x }} {{ y }}) scale({{ scale }})" fill="url(#hatch-{{ size }})" style="--loose:url(#loose-{{ size }})">{{ letters(text, loop.last) }}</g>

@@ -14,7 +14,8 @@
 .show-button:active { transform: translateY(1px); }
 .show-main { min-height: 4rem; border-color: transparent; background: var(--main-of, var(--action)); color: var(--main-text, var(--paper-up)); font-size: 1.1875rem; font-weight: 650; }
 .show-main:hover { background: var(--main-over, var(--action-up)); }
-.show-main small { margin-top: 0.1rem; font: 400 var(--fs-0)/1.4 var(--sans); }
+.show-main small { margin-top: 0.1rem; font: 400 var(--fs-0)/1.4 var(--sans); text-wrap: balance; }
+.show-main small span { display: inline-block; }
 
 /* The hero. Row one is the name, row two the sentence and the two actions. The live side starts at the stem of the T and
    covers both rows; --edge is how far that is from the middle of the page. */
@@ -118,6 +119,7 @@
 .show-walk h2, .show-first h3 { position: relative; }
 .show-walk h2::before, .show-first h3::before { position: absolute; left: -2.75rem; top: 0.05em; }
 .show-walk p + p { margin-top: var(--s2); }
+.show-asks { max-width: 58ch; margin: var(--s1) 0 0; padding-left: 1.1rem; list-style: disc; font-size: 1rem; line-height: 1.5; }
 .show-first { margin-top: var(--s5); }
 .show-first > li:last-child { border-bottom: var(--line); }
 .page-front .show-first h3 { margin: 0 0 var(--s2); font: 700 var(--fs-3)/1.2 var(--display); font-stretch: 75%; }
@@ -175,6 +177,7 @@
   .page-front { --big: 1.625rem; }
   .page-front .masthead { padding-block: var(--s1); }
   .show-hero { --name: 1.9rem; }
+  .show-hero .show-stack { height: 58cqi; }
   .show-edge span { top: 0.2rem; }
   .show-local { padding-bottom: 0.6rem; }
   .show-pitch { padding: 0.85rem 0 var(--s4); }

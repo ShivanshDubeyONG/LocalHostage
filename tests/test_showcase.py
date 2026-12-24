@@ -115,10 +115,10 @@ def test_with_an_installer_the_button_is_the_file_and_says_whether_it_is_signed(
     home, guide = read(tmp_path / "dist", "index.html"), read(tmp_path / "dist", "save-a-flow.html")
     actions = home.split('class="show-actions">')[1].split("</div>")[0]
     assert f'href="{setup.url}">Download Windows installer' in actions and "123 MB" in actions and "Try the demo" in actions
-    assert f"9.8.7 · Windows x64 · {'Signed by Example Publisher' if signed else 'Unsigned preview'}<" in actions
+    assert f"9.8.7 · Windows x64 · {'Signed by Example Publisher' if signed else 'Unsigned preview'} · 123 MB" in re.sub(r"<[^>]+>", "", actions)
     assert "Run setup, then open LocalHostage from Start" in actions
     use = home.split('id="use"')[1]
-    assert ("Run anyway" in use, "Unsigned" in home, "not code-signed, so" in use) == ((False,) * 3 if signed else (True,) * 3)
+    assert ("Run anyway" in use, "Keep anyway" in use, "Unsigned" in home, "not code-signed, so" in use) == (not signed,) * 4
     assert f'{DOWNLOAD.url}">Portable Windows preview · {DOWNLOAD.version}</a>' in use and "opens the dashboard in your browser" in use
     assert setup.sha256 in use and DOWNLOAD.sha256 in use and "privacy.html" in use
     assert "It is in the Start menu" in guide and "With the portable ZIP" in guide

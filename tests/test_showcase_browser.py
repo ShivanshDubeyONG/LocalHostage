@@ -85,14 +85,14 @@ def test_every_link_of_every_page_can_be_clicked_and_shows_its_target(browser: B
     assert clicked > 60 and wrong == []
 
 
-# the second is as wide as a heading gets where no condensed font is installed
+# the second is as wide as text gets where neither Segoe UI nor a condensed font is installed, as on Linux
 @pytest.mark.parametrize("font", ["", "Verdana, 'DejaVu Sans'"], ids=["own font", "wide font"])
-@pytest.mark.parametrize("width, height", [(1920, 1080), (1440, 900), (1366, 650), (1280, 600), (1024, 768), (768, 1024), (390, 844), (320, 640)])
+@pytest.mark.parametrize("width, height", [(1920, 1080), (1440, 900), (1366, 650), (1280, 600), (1024, 768), (768, 1024), (390, 844), (360, 640), (320, 640)])
 def test_the_first_screen_has_the_sentence_and_both_actions_and_nothing_lies_over_them(browser: Browser, base: str, width: int, height: int, font: str) -> None:
     page, _ = open_page(browser, (width, height))
     page.goto(base)
     if font:
-        page.add_style_tag(content=f":root {{ --display: {font} }}")
+        page.add_style_tag(content=f":root {{ --display: {font}; --sans: {font} }}")
     head, name = page.locator("h1").bounding_box(), page.locator(".show-local svg:visible").bounding_box()
     assert head and name and name["y"] + name["height"] < head["y"], "the sentence has its own space under the name"
     boxes = [page.locator(action).bounding_box() for action in (".show-main", ".show-actions a:not(.show-main)")]
