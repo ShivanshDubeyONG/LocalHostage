@@ -34,7 +34,7 @@ LOCAL_PORT = 5173
 LIVE_HOST = "trail-finder.example"
 TIMEOUT_S = 5.0
 PAGE = ("index.html", "text/html")
-FILES = {"/": PAGE, "/trails": PAGE, "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
+FILES = {"/": PAGE, "/trails": PAGE, "/highlands": PAGE, "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
 TRAILS = [{"name": "Glen loop", "km": 9, "tags": ["easy", "river"]},
           {"name": "Ridge path", "km": 14, "tags": ["steep", "views"]},
           {"name": "Pine wood round", "km": 6, "tags": ["easy", "shade"]}]

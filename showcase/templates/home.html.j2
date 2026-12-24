@@ -2,7 +2,6 @@
 {% from "show.html.j2" import policy %}
 {% from "_stage.html.j2" import local_side, live_side %}
 {% set heading = "See why your app works locally but breaks after deploy" %}
-{% set installed = download.kind == "installer" %}
 {% set does = "LocalHostage runs the same steps on localhost and on your live site, and shows where they differ." %}
 {% block head %}{{ policy() }}{% endblock %}
 {% block title %}Local against live{% endblock %}
@@ -15,7 +14,11 @@
   <header class="show-pitch"><h1>{{ heading }}</h1><p>{{ does }}</p></header>
   {% call live_side() %}<p class="show-heading">{{ heading }}</p><p>{{ does }}</p>{% endcall %}
   <div class="show-actions">
-    <a class="show-button show-main" href="{{ download.url }}">Download for Windows <small>Version {{ download.version }}, x64 {{ download.kind }}, {{ download.size }}</small></a>
+    {% if store %}
+    <a class="show-button show-main" href="{{ store }}">Get it from Microsoft Store <small>Windows 10 and 11, x64</small></a>
+    {% else %}
+    <a class="show-button show-main" href="{{ download.url }}">Download for Windows <small>Windows preview {{ download.version }}, x64 ZIP, {{ download.size }}</small></a>
+    {% endif %}
     <a class="show-button" href="/runs/{{ crash }}/overview">Try the demo</a>
   </div>
 </div>
@@ -43,45 +46,48 @@
 </section>
 
 <section class="show-section" aria-labelledby="use">
-  <div class="show-head"><h2 id="use">Use on your app</h2></div>
-  <div class="show-setup">
-    <ol class="show-steps">
-      {% if installed %}
-      <li><h3>Install LocalHostage</h3><p><a href="{{ download.url }}">Download the installer</a> and open it. It installs for you only and needs no administrator password.</p></li>
-      <li><h3>Open it from Start</h3><p>Choose LocalHostage in the Start menu. It opens in its own window.</p></li>
-      {% else %}
-      <li><h3>Get the ZIP</h3><p><a href="{{ download.url }}">Download it</a> and extract all of it. LocalHostage does not run from inside the ZIP.</p></li>
-      <li><h3>Launch LocalHostage</h3><p>Double-click it in the extracted folder. The dashboard opens in your browser, which can take half a minute the first time.</p></li>
-      {% endif %}
-      <li><h3>Start your own app</h3><p>Start it as usual and note its localhost address.</p></li>
-      <li><h3>Run your first check</h3><p>Under New Check, enter the Local URL, Live URL and Route. Choose Run comparison.</p></li>
-    </ol>
-    <div>
-      <figure class="show-example">
-        <figcaption><strong>New Check</strong> <span class="show-tag">Example setup</span></figcaption>
-        <dl>
-          <div><dt><span class="lane-dot lane-dot-local" aria-hidden="true"></span>Local URL</dt><dd>http://localhost:5173</dd></div>
-          <div><dt><span class="lane-dot lane-dot-live" aria-hidden="true"></span>Live URL</dt><dd>https://your-app.example.com</dd></div>
-          <div><dt>Route</dt><dd>/search</dd></div>
-        </dl>
-      </figure>
-      <p class="show-aside">Quick Check opens one route. If the bug needs typing or a click, <a href="/save-a-flow">save a flow</a>.</p>
-    </div>
+  <div class="show-head">
+    <h2 id="use">Your first check</h2>
+    <p class="show-tag">Example data</p>
   </div>
+  <ol class="show-walk show-first">
+    <li>
+      <div><h3>Open LocalHostage</h3>
+        {% if store %}
+        <p><a href="{{ store }}">Get it from Microsoft Store</a>, then choose LocalHostage in the Start menu. It opens in its own window.</p>
+        {% else %}
+        <p><a href="{{ download.url }}">Download the ZIP</a> and extract all of it. Then double-click LocalHostage in the extracted folder.</p>
+        <p>The dashboard opens in your browser, which can take half a minute the first time. Keep the small window beside it open. Closing that window stops LocalHostage.</p>
+        {% endif %}</div>
+      <figure class="show-screen"><img src="/first-check/open.jpg" width="1320" height="900" alt="The LocalHostage dashboard on New check, with empty fields for Local URL, Live URL and Route."></figure>
+    </li>
+    <li>
+      <div><h3>Enter the two URLs</h3>
+        <p>Start your own app as usual. Enter its localhost address, the address of your live site, and the route to open on both. Choose Run comparison.</p></div>
+      <figure class="show-screen"><img src="/first-check/enter.jpg" width="1320" height="354" alt="The form filled in, with http://localhost:5173 as Local URL, http://trail-finder.example as Live URL and /highlands as Route."></figure>
+    </li>
+    <li>
+      <div><h3>Read the result</h3>
+        <p>Fail means the live page behaves differently. The large line says what went wrong, here a JavaScript error on live only. The button under it opens the evidence.</p>
+        <p>After your fix, choose Retest. It repeats the same check.</p></div>
+      <figure class="show-screen"><img src="/first-check/read.jpg" width="1320" height="900" alt="The result: Fail, with a JavaScript error on live and not on local, although both sides returned HTTP 200. Under it is the button View live console."></figure>
+    </li>
+  </ol>
+  <p class="show-aside">This check opens one route. If the bug needs typing or a click, <a href="/save-a-flow">save a flow</a>.</p>
   <div class="show-package">
-    {% if installed %}
-    <p>The installer is signed by {{ download.publisher }}. Windows may still ask before it opens a new download. If it names another publisher or none, do not install the file. Uninstalling keeps your runs and saved flows.</p>
+    {% if store %}
+    <p>Runs and saved flows stay on your PC, also when you uninstall LocalHostage. <a href="/privacy">Privacy</a></p>
     {% else %}
-    <p>The program is not code-signed. If Windows shows "Windows protected your PC", choose More info, then Run anyway. A PC with Smart App Control on may block it.</p>
+    <p>This preview is not code-signed. If Windows shows "Windows protected your PC", choose More info, then Run anyway. A PC with Smart App Control on may block it. Runs stay on your PC. <a href="/privacy">Privacy</a></p>
     {% endif %}
-    <details><summary>Package details and checksum</summary>
+    <details><summary>{% if store %}Portable ZIP{% else %}Package details and checksum{% endif %}</summary>
+      {% if store %}<p>Without the Store: <a href="{{ download.url }}">Windows preview {{ download.version }}</a>, x64 ZIP, {{ download.size }}. Extract all of it and double-click LocalHostage. It is not code-signed and opens in your browser.</p>{% endif %}
       <dl>
         <div><dt>File</dt><dd>{{ download.file }}</dd></div>
         <div><dt>SHA-256</dt><dd>{{ download.sha256 }}</dd></div>
         <div><dt>Check it</dt><dd>Get-FileHash {{ download.file }}</dd></div>
       </dl>
       <p>Run the last line in PowerShell, in your Downloads folder.</p>
-      {% if installed %}<p>Without installing: <a href="{{ portable.url }}">portable ZIP</a>, version {{ portable.version }}, {{ portable.size }}. Extract all of it and double-click LocalHostage. It is not signed, and it uses your browser.</p>{% endif %}
     </details>
   </div>
 </section>

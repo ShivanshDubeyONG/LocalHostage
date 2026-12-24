@@ -9,11 +9,13 @@ from pathlib import Path
 import pytest
 
 from localhostage.dashboard.run_view import TABS
+from localhostage.desktop import data_dir
 from localhostage.save_flow import fill_missing, to_answers
-from showcase.build import DIST, DOWNLOAD, INSTALLER, RECORDED, SOURCE, BuildError, Download, Site, page_problems
+from showcase.build import DIST, DOWNLOAD, RECORDED, SOURCE, STORE, BuildError, Site, page_problems
 
-PAGES = ["index.html", "save-a-flow.html", *(f"{slug}/{tab}.html" for slug in ("crash", "fixed") for tab, _ in TABS)]
-SHOTS = ["crash/live-failure.png", "crash/live-final.png", "crash/local-final.png", "fixed/live-final.png", "fixed/local-final.png"]
+PAGES = ["index.html", "save-a-flow.html", "privacy.html", *(f"{slug}/{tab}.html" for slug in ("crash", "fixed") for tab, _ in TABS)]
+SHOTS = ["crash/live-failure.png", "crash/live-final.png", "crash/local-final.png", "fixed/live-final.png", "fixed/local-final.png",
+         "first-check/enter.jpg", "first-check/open.jpg", "first-check/read.jpg"]
 
 
 @pytest.fixture(scope="module")
@@ -47,7 +49,7 @@ def test_every_link_is_relative_and_leads_to_a_file_and_an_anchor_that_exist(sit
 @pytest.mark.parametrize("page", PAGES)
 def test_every_page_says_it_is_recorded_and_has_no_part_that_needs_the_server(site: Path, page: str) -> None:
     html = read(site, page)
-    assert ("Recorded demo" in html or page == "save-a-flow.html") and page_problems(html) == []
+    assert ("Recorded demo" in html or page in ("save-a-flow.html", "privacy.html")) and page_problems(html) == []
     assert "Private evidence" not in html and "summary.json" not in html and "default-src 'none'" in html
 
 
@@ -56,7 +58,7 @@ def test_the_front_page_leads_with_the_download_and_then_the_demo(site: Path) ->
     actions = html.split('class="show-actions">')[1].split("</div>")[0]
     assert re.findall(r'class="([^"]+)" href="([^"]+)">([^<]+?) ?<', actions) == [
         ("show-button show-main", DOWNLOAD.url, "Download for Windows"), ("show-button", "crash/overview.html", "Try the demo")]
-    assert f"Version {DOWNLOAD.version}, x64 ZIP, {DOWNLOAD.size}" in actions
+    assert f"Windows preview {DOWNLOAD.version}, x64 ZIP, {DOWNLOAD.size}" in actions
     assert html.index("show-actions") < html.index('id="demo"') < html.index('id="use"')
     assert DOWNLOAD.sha256 in html.split('id="use"')[1]
 
@@ -79,29 +81,37 @@ def test_the_download_is_one_versioned_file_with_its_checksum() -> None:
     assert DOWNLOAD.url == f"{SOURCE}/releases/download/v{DOWNLOAD.version}/LocalHostage-{DOWNLOAD.version}-windows-x64.zip"
 
 
-def test_the_public_download_stays_the_zip_until_a_signed_installer_is_named(site: Path) -> None:
-    assert INSTALLER is None and DOWNLOAD.kind == "ZIP"
-    assert "setup.exe" not in read(site, "index.html") + read(site, "save-a-flow.html")
+def test_the_public_download_stays_the_zip_until_a_store_listing_is_named(site: Path) -> None:
+    assert STORE == ""
+    pages = "".join(read(site, page) for page in PAGES)
+    assert "apps.microsoft.com" not in pages and "setup.exe" not in pages and ".msix" not in pages
 
 
-def test_with_a_signed_installer_the_button_starts_it_and_the_zip_is_the_second_choice(tmp_path: Path) -> None:
-    installer = Download("9.8.7", "150 MB", "ab" * 32, "Example Publisher")
-    Site(RECORDED, tmp_path / "dist", installer).build()
+def test_with_a_store_listing_the_button_leads_there_and_the_zip_is_the_second_choice(tmp_path: Path) -> None:
+    store = "https://apps.microsoft.com/detail/9NEXAMPLE000"
+    Site(RECORDED, tmp_path / "dist", store).build()
     home, guide = read(tmp_path / "dist", "index.html"), read(tmp_path / "dist", "save-a-flow.html")
     actions = home.split('class="show-actions">')[1].split("</div>")[0]
-    assert installer.url == f"{SOURCE}/releases/download/v9.8.7/LocalHostage-9.8.7-windows-x64-setup.exe"
-    assert f'href="{installer.url}">Download for Windows <small>Version 9.8.7, x64 installer, 150 MB' in actions and DOWNLOAD.url not in actions
+    assert f'href="{store}">Get it from Microsoft Store' in actions and DOWNLOAD.url not in actions
     use = home.split('id="use"')[1]
-    assert installer.sha256 in use and "signed by Example Publisher" in use and DOWNLOAD.url in use.split("<details>")[1]
-    assert "Run anyway" not in home and "Extract all" not in use.split("<details>")[0]
+    assert "Start menu" in use and "Run anyway" not in use and "Extract all" not in use.split("<details>")[0]
+    assert DOWNLOAD.url in use.split("<details>")[1] and DOWNLOAD.sha256 in use
     assert "Save a flow (LocalHostage)" in guide and "Start menu" in guide and "extracted" not in guide
-    assert [link for link in re.findall(r'href="([^"]*setup[^"]*)"', home)] == [installer.url] * 2
 
 
-def test_the_setup_steps_have_an_example_and_lead_to_the_flow_page(site: Path) -> None:
-    use = read(site, "index.html").split('id="use"')[1]
-    assert all(f"<dd>{value}</dd>" in use for value in ("http://localhost:5173", "https://your-app.example.com", "/search"))
-    assert "Quick Check opens one route" in use and 'href="save-a-flow.html"' in use
+def test_the_first_check_is_three_steps_with_a_real_screenshot_each(site: Path) -> None:
+    use = read(site, "index.html").split('id="use"')[1].split("</section>")[0]
+    assert re.findall(r"<h3>([^<]+)</h3>", use) == ["Open LocalHostage", "Enter the two URLs", "Read the result"]
+    assert re.findall(r'<img src="([^"]+)"', use) == ["first-check/open.jpg", "first-check/enter.jpg", "first-check/read.jpg"]
+    assert "extract all of it" in use and "opens in your browser" in use and "Example data" in use
+    assert "This check opens one route" in use and 'href="save-a-flow.html"' in use
+
+
+def test_the_privacy_page_says_where_the_data_is_and_is_linked_beside_the_download(site: Path) -> None:
+    assert 'href="privacy.html">Privacy' in read(site, "index.html").split('id="use"')[1]
+    page = read(site, "privacy.html")
+    assert str(data_dir().relative_to(Path.home())) == "LocalHostage" and r"%USERPROFILE%\LocalHostage" in page
+    assert "None of it is sent to me" in page and "delete the LocalHostage folder" in page
 
 
 def test_the_guide_answers_the_questions_that_save_a_flow_really_asks(site: Path) -> None:
@@ -122,7 +132,7 @@ def test_the_guide_answers_the_questions_that_save_a_flow_really_asks(site: Path
 
 def test_the_public_styles_stay_out_of_the_recorded_runs(site: Path) -> None:
     """The run pages are the dashboard's own. They carry the sheet, but none of its show- parts."""
-    for page in PAGES[2:]:
+    for page in PAGES[3:]:
         assert not re.search(r'class="[^"]*(?<!page-)\bshow-', read(site, page).split("</style>")[1]), page
 
 

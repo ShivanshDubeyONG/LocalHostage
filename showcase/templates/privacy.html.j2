@@ -1,0 +1,30 @@
+{% extends "dash/base.html.j2" %}
+{% from "show.html.j2" import policy %}
+{% set short = "LocalHostage runs on your PC and keeps what it records there. It has no account, no ads and no analytics." %}
+{% block head %}{{ policy() }}{% endblock %}
+{% block title %}Privacy{% endblock %}
+{% block description %}{{ short }}{% endblock %}
+{% block body_class %} page-show page-guide page-text{% endblock %}
+{% block nav %}{% endblock %}
+{% block main %}
+<header class="show-top">
+  <p><a class="show-back" href="/">Back to LocalHostage</a></p>
+  <h1>Privacy</h1>
+  <p>{{ short }}</p>
+</header>
+<div class="show-more">
+  <section aria-labelledby="records"><h2 id="records">What a check records</h2>
+    <p>The addresses you enter, screenshots, page text, browser messages and the requests of both pages. A saved flow also holds the text you told it to type. If your pages show personal information, it is in the recording.</p>
+    <p>All of it is written to <code>%USERPROFILE%\LocalHostage</code> on your PC. None of it is sent to me or to anyone else.</p></section>
+  <section aria-labelledby="sends"><h2 id="sends">What goes over the network</h2>
+    <p>LocalHostage opens the two addresses you enter, as a browser would, and types and clicks what your saved flow says. Those sites see an ordinary visit. It opens nothing before you run a check.</p>
+    <p>The dashboard is reachable from your own PC only.</p></section>
+  <section aria-labelledby="delete"><h2 id="delete">Sharing and deleting</h2>
+    <p>A report leaves your PC only if you send it to somebody. The shareable summary leaves out addresses and page text. The full report does not.</p>
+    <p>To delete everything, delete the LocalHostage folder in your user folder. Uninstalling the app does not delete it.</p></section>
+  <section aria-labelledby="others"><h2 id="others">Services of others</h2>
+    <p>The app with its own window shows it with Microsoft Edge WebView2, a part of Windows. Microsoft can collect diagnostic data there, depending on your Windows settings.</p>
+    <p>This website has no cookies and no scripts. It is hosted by Render, and the ZIP comes from GitHub. Both can log visits, for example your IP address.</p></section>
+</div>
+<p class="show-aside">Questions: open an issue at <a href="https://github.com/ShivanshDubeyONG/LocalHostage">the source on GitHub</a>. Last changed on 24 December 2026.</p>
+{% endblock %}

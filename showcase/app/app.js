@@ -12,8 +12,16 @@ function card(trail) {
   return item;
 }
 
-document.querySelector("#find").addEventListener("click", async () => {
+async function search() {
   const answer = await fetch("/api/trails?region=" + encodeURIComponent(region.value));
   const trails = await answer.json();
   results.replaceChildren(...trails.map(card));
-});
+}
+
+document.querySelector("#find").addEventListener("click", search);
+
+// the page of one region lists its trails right away
+if (location.pathname === "/highlands") {
+  region.value = "Highlands";
+  search();
+}

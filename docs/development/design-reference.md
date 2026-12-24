@@ -76,7 +76,7 @@ This section wins where it disagrees with the Phase 10 notes below, which are ke
 
 - The public showcase (`showcase/`) uses the same templates and sheets. Its front page and the Save a flow guide have a layout of their own:
   the name on one line (two on phones, `_stage.html.j2`), the sentence under it on the local side, the Windows download (solid) and the demo (outlined) on the live
-  side, all on a 1366 x 650 screen. Then the two recorded screenshots as equal halves, then the setup steps beside an example. The guide has each step beside its
+  side, all on a 1366 x 650 screen. Then the two recorded screenshots as equal halves, then "Your first check": three steps, each beside a screenshot of the published ZIP. A privacy page has the plain layout of the guide. The guide has each step beside its
   example, or above it on phones. Times and exception text stay in the reports. In the recorded runs it replaces only what needs the server: the navigation (the two runs), the exports (the "Recorded demo"
   tag) and the retest form. Its own rules are in `showcase/showcase.css`.
 

@@ -125,6 +125,9 @@ def test_no_page_scrolls_sideways_and_every_screenshot_loads(browser: Browser, b
         for shot in page.locator(":is(.shot, .show-shot) img").all():
             shot.scroll_into_view_if_needed()
             assert shot.evaluate("i => i.decode().then(() => i.naturalWidth)") == 1280, name
+        for shot in page.locator(".show-screen img").all():
+            shot.scroll_into_view_if_needed()
+            assert shot.evaluate("i => i.decode().then(() => [`${i.naturalWidth}`, `${i.naturalHeight}`].join() === [i.getAttribute('width'), i.getAttribute('height')].join())"), "the page keeps the right space for it"
     assert wrong == []
 
 
