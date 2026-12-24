@@ -5,6 +5,9 @@
 
 **[LIVE DEMO](https://localhostage.onrender.com/)**
 
+<img width="1917" height="977" alt="image" src="https://github.com/user-attachments/assets/b0f4db52-7d9f-440f-9139-7d865b393c48" />
+
+
 LocalHostage runs the same browser steps against your localhost app and your deployed app and reports where they differ, with the evidence: failed requests, browser errors, page statuses and screenshots.
 
 It is for a developer whose app works locally but not after a deploy, and who has both copies at hand: one running on localhost and one deployed at an address this PC can open. I built it for my own projects and tested it on them.
@@ -22,6 +25,9 @@ The check opens [Indexora](https://github.com/ShivanshDubeyONG/Indexora)'s bench
 - Local finished all 7 steps. Live stopped at step 6, waiting for the results row.
 - A JavaScript error on live only, `Cannot read properties of undefined (reading 'toFixed')`, and the script file it came from.
 
+<img width="1902" height="976" alt="image" src="https://github.com/user-attachments/assets/ec28eb76-425a-4d01-aab0-184eaf3cc02c" />
+
+
 It took three runs to get there:
 
 | | Local copy | Result |
@@ -36,11 +42,14 @@ Runs [1](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/507663351
 
 StayGrid is my Django hotel-search app. Its homepage returned HTTP 200 on both sides. The hotel search worked locally and returned HTTP 500 on live. The report narrowed that down to one request: the search page itself failed on the server, before anything else loaded. It gives the address and the time to look for in the server log. The exception behind it is unknown, because I have not read that log. More in the [StayGrid case study](case-studies/staygrid.md).
 
-<img src="docs/images/staygrid-document-500-redacted.png" width="560" alt="Redacted copy of a real LocalHostage report: a high document_http_error finding, &quot;The page returned HTTP 500 on live but HTTP 200 on local&quot;, with evidence lines for live (document returned HTTP 500) and local (document returned HTTP 200). Hosts and search inputs are replaced with placeholders.">
+
 
 *From the real report of 20 December 2026. Hosts, search inputs and variant names are replaced with placeholders; the statuses and the finding are as reported.*
 
 The recorded demo and the demo gallery are something else: small test sites that I broke on purpose, to show what a report looks like. The automated tests and the checks of the Windows package are under [Tested install and CI](#tested-install-and-ci) and [Windows package](#windows-package).
+
+<img width="1917" height="975" alt="image" src="https://github.com/user-attachments/assets/4711f538-431c-4fc4-96f9-a3550be9954e" />
+
 
 ## Try it on your app
 
@@ -54,6 +63,9 @@ You need 64-bit Windows, your app running on that PC, and a deployed copy it can
 The preview is not code-signed, so expect a question on the way. Edge held the download back as "isn't commonly downloaded": Keep in its … menu, then Show more, leads to Keep anyway. With Chrome, Windows asked instead, with "Windows protected your PC": More info leads to Run anyway. A PC with Smart App Control on may block it. I tried these steps with the published file on a freshly installed Windows 11 in a virtual machine. The older [portable ZIP 0.1.0](https://github.com/ShivanshDubeyONG/LocalHostage/releases/download/v0.1.0/LocalHostage-0.1.0-windows-x64.zip) (204 MB) needs no installation. It opens the dashboard in your browser and is not signed either. For other systems, [install the command line tool](#install-the-command-line-tool).
 
 This first check is a Quick Check. It opens one route on both sides and compares page status, redirects, failed requests and browser errors, with a screenshot of each. It does not type or click, and a pass says nothing about other pages or whether the content is right.
+
+<img width="1072" height="846" alt="image" src="https://github.com/user-attachments/assets/90491245-cbac-4720-8a4d-984125d46d55" />
+
 
 ## Use it again after each deploy
 
@@ -141,6 +153,10 @@ Exit code 0 means no high or medium difference, 1 means a difference, 2 means th
 
 - **New check**: Local URL, Live URL, Route and Run comparison at the top (a Quick Check, with a timeout field). The form takes what you would paste: `localhost:5173` becomes `http://localhost:5173` and `my-app.onrender.com` becomes `https://my-app.onrender.com`. Anything that could be either (another port, a network address, a name without a dot) needs its scheme, and a message in the field says so. The command line still asks for full URLs. "After deploying" under the form opens three short steps and the matching commands. The large name is decoration: solid on the local side, hollow on the live side. When the page opens, the live side slides over it once and back. Below it, one row for each of your last five projects (the name comes from the live address: `my-shop-a1b2.onrender.com` is "My shop", and its frontend and API on two such addresses count as one). The row counts the newest run of each check and shows the worst verdict among them; a project with several checks opens to list them, one with a single check opens that run. Then the saved flows it finds next to where you started it (`localhostage.yaml` and `localhostage.<name>.yaml`, never the shipped `localhostage.example.yaml`), each under the name written in its flow file with a Run button; the file, both URLs and the timeout are under Details. Run starts exactly the flow on its row: if the files changed since the page was opened, it says so and starts nothing. Demo apps are only linked from here. While a check or a retest runs, its page keeps the project, the route and what you submitted on screen, with one status under them: the stage it has reached (page source, local, live, report) and how long it has been going. If LocalHostage itself fails, the page says at which stage and why, and that this is not a result.
 - **History**: all your runs by project, the project that ran last on top and its newest run first. Every row is two lines on the same four columns: what was checked as a short name ("Hotels" for `/hotels/?location=Goa&guests=2`, or the name of the flow) over the kind of run and its address, the verdict, what happened ("Live returned HTTP 500") over the next fact ("Local returned HTTP 200"), and when. The address shows the path, the first query value and how many more there are; the full one is on the run's page. A blocked run names the side and the reason it recorded, like "Live did not open" over "Timed out". Two runs that would read the same show their seconds. "Use targets" on an earlier Quick Check fills New check with its URLs, route and timeout and waits for you; Retest on the run's page repeats it as it was. The whole row opens the run, where the run id is. Only folders named like a run with a readable `report.json` and a known verdict are listed. Anything else in the runs folder stays on disk and is left out.
+
+<img width="1917" height="977" alt="image" src="https://github.com/user-attachments/assets/aa527732-f0b1-414a-a21e-f7b1c1defabd" />
+
+
 - **Demo gallery**: the built-in demo apps, each with a plain title, one line on what it shows, the check it triggers and a Run demo button, and the demo runs under them. Demo runs never mix with your own runs.
 - **A run**: a small header says which run it is: the project, the route or the name of the flow, the verdict, the time and both hosts. A blocked or incomplete run has a dashed ochre label and says "Not a pass". Then four tabs, each a real link, all built the same way: one line that says the outcome, the facts under it, then the details. In a flow with variants, each result names the variant it belongs to. A tab shows how many items need a look.
   - **Overview**: what happened, like "Live returned HTTP 500", with a button to the exact step, request or console error; then where to look first, what the run cannot tell and how to verify the fix, all filled from what it recorded. Full URLs, times, request ids, code snippets and what ran are folded away under Private evidence. When there is something to compare, a table has every step and browser error on Local and on Live. Then a startup retry if one ran, and the other findings.
