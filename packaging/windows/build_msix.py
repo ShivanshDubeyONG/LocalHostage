@@ -8,7 +8,7 @@
         The three values are under Product management, Product identity: Package/Identity/Name,
         Package/Identity/Publisher and Package/Properties/PublisherDisplayName.
 
-Neither is signed. The Store signs what it publishes. store\install-dev.ps1 signs and installs the test package, on a
+Neither is signed. The Store signs what it publishes. store\\install-dev.ps1 signs and installs the test package, on a
 throwaway Windows only.
 The packaging tools are Microsoft's, pinned by checksum. Nothing is installed.
 """
@@ -117,8 +117,9 @@ def main() -> None:
     print("add_program...", flush=True)
     build_installer.add_program()
     print("lay_out...", flush=True)
-    lay_out(given if all(given) else DEV)
-    if found := build.problems(LAYOUT):
+    identity = given if all(given) else DEV
+    lay_out(identity)
+    if found := build.problems(LAYOUT, identity[0]):
         raise SystemExit("error: not packed:\n" + "\n".join(found[:20]))
     package = build.DIST / f"LocalHostage-{build.version()}-windows-x64-{'store' if all(given) else 'dev'}.msix"
     print("makeappx...", flush=True)

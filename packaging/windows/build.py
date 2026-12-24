@@ -106,12 +106,14 @@ def compile_python() -> None:
     run(STAGE / "runtime/python.exe", "-m", "compileall", "-q", "-s", STAGE, "--invalidation-mode", "unchecked-hash", STAGE / "app")
 
 
-def problems(folder: Path) -> list[str]:
-    """What must not ship: anything that names this machine, and a path Explorer could not extract."""
+def problems(folder: Path, *public: str) -> list[str]:
+    """What must not ship: anything that names this machine, and a path Explorer could not extract.
+
+    public: words that may contain the name of the user, like the package name that the Store gave out."""
     names = {getpass.getuser(), platform.node(), str(REPO), REPO.as_posix()} - {""}
     needles = {n.lower().encode(kind) for n in names for kind in ("utf-8", "utf-16-le")}
     # the author's name belongs in the license, the footer and the launcher's properties
-    author = [a.encode(kind) for a in ("shivanshdubeyong", "shivansh dubey") for kind in ("utf-8", "utf-16-le")]
+    author = [a.encode(kind) for a in ("shivanshdubeyong", "shivansh dubey", *(p.lower() for p in public)) for kind in ("utf-8", "utf-16-le")]
     found = []
     for file in (f for f in folder.rglob("*") if f.is_file()):
         inside = file.relative_to(folder.parent).as_posix()

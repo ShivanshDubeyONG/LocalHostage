@@ -35,10 +35,10 @@ def test_the_manifest_takes_the_identity_of_partner_center(recipe: ModuleType) -
     assert "@" not in re.sub(r"<!--.*?-->", "", ET.tostring(root, encoding="unicode"))
 
 
-def test_start_gets_the_app_and_save_a_flow_and_the_package_asks_for_nothing_else(recipe: ModuleType) -> None:
+def test_the_package_is_one_app_as_the_store_wants_it_and_asks_for_one_capability(recipe: ModuleType) -> None:
     root = ET.fromstring(recipe.manifest(*recipe.DEV).encode())
     apps = {app.get("Executable"): app.find(f"{UAP}VisualElements").get("DisplayName") for app in root.iter(f"{CORE}Application")}  # type: ignore[union-attr]
-    assert apps == {"LocalHostage.exe": "LocalHostage", "LocalHostage-save-flow.exe": "Save a flow (LocalHostage)"}
+    assert apps == {"LocalHostage.exe": "LocalHostage"}
     capabilities = root.find(f"{CORE}Capabilities")
     assert capabilities is not None and [(c.tag, c.get("Name")) for c in capabilities] == [(f"{RESCAP}Capability", "runFullTrust")]
 
@@ -53,6 +53,16 @@ def test_a_store_package_needs_the_whole_identity(recipe: ModuleType, monkeypatc
     with pytest.raises(SystemExit):
         recipe.main()
     assert "needs all three" in capsys.readouterr().err
+
+
+def test_a_package_name_with_the_name_of_the_user_is_packed_and_a_path_of_this_pc_is_not(recipe: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(recipe.build.getpass, "getuser", lambda: "Some")
+    name = "SomeBody.LocalHostage"
+    (tmp_path / "AppxManifest.xml").write_text(recipe.manifest(name, "CN=ABCD-1234", "Other"), encoding="utf-8")
+    (tmp_path / "resources.pri").write_bytes(f"ms-resource://{name}/".encode("utf-16-le"))
+    assert recipe.build.problems(tmp_path) and recipe.build.problems(tmp_path, name) == []
+    (tmp_path / "a.pyc").write_bytes(rb"C:\Users\Some\LocalHostage\a.py")
+    assert len(recipe.build.problems(tmp_path, name)) == 1
 
 
 def test_every_logo_of_the_manifest_is_drawn_and_the_tools_are_pinned(recipe: ModuleType) -> None:
