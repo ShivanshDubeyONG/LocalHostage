@@ -43,15 +43,23 @@ def sha256(path: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def add_python() -> None:
-    url, expected = PYTHON
+def fetch(url: str, expected: str) -> Path:
+    """A file from the cache, downloaded the first time. Its checksum is checked every time."""
     file = CACHE / url.rsplit("/", 1)[1]
     if not file.is_file():
         CACHE.mkdir(parents=True, exist_ok=True)
         urllib.request.urlretrieve(url, file)
     if sha256(file) != expected:
         raise SystemExit(f"error: {file} does not have the expected checksum. Delete it and run this again.")
-    with zipfile.ZipFile(file) as z:
+    return file
+
+
+def write_checksum(file: Path) -> None:
+    file.with_name(file.name + ".sha256").write_text(f"{sha256(file)}  {file.name}\n", encoding="ascii", newline="\n")
+
+
+def add_python() -> None:
+    with zipfile.ZipFile(fetch(*PYTHON)) as z:
         z.extractall(STAGE / "runtime")
     # this file is all the bundled Python looks at: no registry, no PYTHONPATH, no user packages
     next((STAGE / "runtime").glob("python*._pth")).write_text("python311.zip\n.\n../app\n", encoding="ascii")
@@ -78,10 +86,17 @@ def add_browser() -> None:
         shutil.rmtree(extra, ignore_errors=True)
 
 
+def compile_cs(to: Path, sources: list[Path], *options: str) -> None:
+    folder = WORK / "source"
+    folder.mkdir(parents=True, exist_ok=True)
+    ready = [folder / source.name for source in sources]
+    for source, copy in zip(sources, ready):
+        copy.write_text(source.read_text(encoding="utf-8").replace("@VERSION@", version()), encoding="utf-8")
+    run(CSC, "/nologo", "/optimize", "/platform:x64", f"/win32icon:{HERE / 'LocalHostage.ico'}", f"/out:{to}", *options, *ready)
+
+
 def add_launcher() -> None:
-    source = WORK / "LocalHostage.cs"
-    source.write_text((HERE / "LocalHostage.cs").read_text(encoding="utf-8").replace("@VERSION@", version()), encoding="utf-8")
-    run(CSC, "/nologo", "/optimize", "/platform:x64", f"/win32icon:{HERE / 'LocalHostage.ico'}", f"/out:{STAGE / 'LocalHostage.exe'}", source)
+    compile_cs(STAGE / "LocalHostage.exe", [HERE / "Bundle.cs", HERE / "LocalHostage.cs"])
     for file, name in ((HERE / "Save a flow.cmd", "Save a flow.cmd"), (REPO / "LICENSE", "LICENSE.txt"), (HERE / "README.txt", "README.txt")):
         (STAGE / name).write_text(file.read_text(encoding="utf-8").replace("@VERSION@", version()), encoding="utf-8", newline="\r\n")
 
@@ -91,15 +106,15 @@ def compile_python() -> None:
     run(STAGE / "runtime/python.exe", "-m", "compileall", "-q", "-s", STAGE, "--invalidation-mode", "unchecked-hash", STAGE / "app")
 
 
-def problems() -> list[str]:
+def problems(folder: Path) -> list[str]:
     """What must not ship: anything that names this machine, and a path Explorer could not extract."""
     names = {getpass.getuser(), platform.node(), str(REPO), REPO.as_posix()} - {""}
     needles = {n.lower().encode(kind) for n in names for kind in ("utf-8", "utf-16-le")}
     # the author's name belongs in the license, the footer and the launcher's properties
     author = [a.encode(kind) for a in ("shivanshdubeyong", "shivansh dubey") for kind in ("utf-8", "utf-16-le")]
     found = []
-    for file in (f for f in STAGE.rglob("*") if f.is_file()):
-        inside = file.relative_to(STAGE.parent).as_posix()
+    for file in (f for f in folder.rglob("*") if f.is_file()):
+        inside = file.relative_to(folder.parent).as_posix()
         if len(inside) > LONGEST:
             found.append(f"{inside} is longer than {LONGEST} characters")
         data = file.read_bytes().lower()
@@ -119,18 +134,23 @@ def pack() -> Path:
             info = zipfile.ZipInfo(file.relative_to(STAGE.parent).as_posix(), ZIP_DATE)
             info.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(info, file.read_bytes())
-    target.with_name(target.name + ".sha256").write_text(f"{sha256(target)}  {target.name}\n", encoding="ascii", newline="\n")
+    write_checksum(target)
     return target
 
 
-def main() -> None:
+def stage() -> None:
+    """Put the files together that the ZIP and the installer share."""
     if sys.platform != "win32" or platform.machine() != "AMD64" or not CSC.is_file():
         raise SystemExit("error: this builds on Windows x64 with the .NET Framework 4 it ships.")
     shutil.rmtree(STAGE, ignore_errors=True)
     for step in (add_python, add_packages, add_browser, add_launcher, compile_python):
         print(f"{step.__name__}...", flush=True)
         step()
-    if found := problems():
+
+
+def main() -> None:
+    stage()
+    if found := problems(STAGE):
         raise SystemExit("error: not packed:\n" + "\n".join(found[:20]))
     target = pack()
     print(f"{target}\n{target.stat().st_size / 1e6:.0f} MB, sha256 {sha256(target)}")

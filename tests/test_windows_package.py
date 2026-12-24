@@ -17,7 +17,6 @@ FILES = ROOT / "packaging" / "windows"
 def build(tmp_path: Path) -> dict[str, Any]:
     """build.py with a stage of its own."""
     recipe = runpy.run_path(str(FILES / "build.py"))
-    recipe["problems"].__globals__["STAGE"] = tmp_path / "LocalHostage"
     (tmp_path / "LocalHostage" / "app").mkdir(parents=True)
     return recipe
 
@@ -33,14 +32,14 @@ def test_every_package_is_pinned_with_a_checksum_and_every_dependency_is_there()
 
 def test_a_clean_stage_with_the_authors_name_has_no_problems(build: dict[str, Any], tmp_path: Path) -> None:
     (tmp_path / "LocalHostage" / "LICENSE.txt").write_text("Copyright (c) 2026 Shivansh Dubey", encoding="utf-8")
-    assert build["problems"]() == []
+    assert build["problems"](tmp_path / "LocalHostage") == []
 
 
 @pytest.mark.parametrize("name, data", [("app/a.txt", str(ROOT).encode()), ("app/a.pyc", str(ROOT).encode("utf-16-le")), ("run.json", b"{}"), ("app/debug.log", b""), ("app/" + "long" * 9, b"")])
 def test_this_machine_run_data_and_overlong_paths_are_not_packed(build: dict[str, Any], tmp_path: Path, name: str, data: bytes) -> None:
     build["problems"].__globals__["LONGEST"] = 40
     (tmp_path / "LocalHostage" / name).write_bytes(data)
-    assert build["problems"]()
+    assert build["problems"](tmp_path / "LocalHostage")
 
 
 def test_the_launcher_and_the_readme_take_the_version_from_the_package(build: dict[str, Any]) -> None:
