@@ -22,6 +22,8 @@ venv\Scripts\python packaging\windows\build_msix.py --name <..> --publisher <CN=
 
 Upload `dist\LocalHostage-<version>-windows-x64-store.msix`. It is not signed, the Store does that. The Store refuses a version that starts with 0, so 0.2.0 is 1.2.0.0 there and 1.0.0 will be 2.0.0.0.
 
+The test package (same files, made-up identity) was tried on 24 December 2026 in a freshly installed Windows 11 (build 26100, x64) in a virtual machine, as a user without administrator rights: install, open from Start, a failing comparison, the passing retest, Save a flow, a restart of Windows, history, the notice without WebView2 and "Use my browser", uninstall. Not tried: a second physical PC, Windows 10, and the package as the Store signs it.
+
 Build it shortly before the upload: the Store wants a bundled Chromium that is at most two major versions behind.
 
 ## 3. First submission: Private audience
