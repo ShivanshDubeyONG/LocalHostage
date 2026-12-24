@@ -123,7 +123,7 @@ No sign-in is needed. Open LocalHostage from Start, choose Demo gallery and run 
 
 The website, the README and GitHub stay as they are. The test, on Windows 11:
 
-1. Close LocalHostage 0.1.0 if it is running, by closing its console window.
+1. Close LocalHostage if it is running. If the 0.2.0 installer was used on this PC, uninstall that first, or Start shows two LocalHostage entries. Runs and flows stay.
 2. Sign in to the Microsoft Store app with the personal Microsoft account that is in the private group.
 3. In Partner Center open Product management, Product identity, and use the link "URL if your app is only visible to certain people (requires authentication)". The normal link does not work for a private listing. Choose Get or Install.
 4. In PowerShell, `Get-AppxPackage ShivanshDubey.LocalHostage | Format-List Version, SignatureKind, Status` should say 1.2.0.0, Store and Ok.
@@ -137,12 +137,5 @@ If all of it works, make a new submission that only changes the audience to Publ
 ## 5. When the public listing is live
 
 1. Install it from `https://apps.microsoft.com/detail/<Store ID>` with an account that is not in the private group. Repeat steps 4 to 8, run a check of a real app and retest it.
-2. Put that address in `STORE` in `showcase/build.py`. The main button then leads to the Store. "Try the demo" stays beside it and the 0.1.0 ZIP is offered under "Your first check". Change the tests that expect the ZIP first in `tests/test_showcase.py` and `tests/test_showcase_browser.py`, and "Windows download" and "0.2.0" in the README.
-3. Compare the file that was uploaded with the sha256 in section 2. If it is that file, the tag belongs on `c07573f`. If not, find its commit first.
-4. Put the address in place of `STORE_LINK` in `docs/release-notes-0.2.0.md`, then publish the notes without files. The 0.1.0 release and its ZIP stay.
-
-```
-git tag v0.2.0 c07573f
-git push origin v0.2.0
-gh release create v0.2.0 --verify-tag --title "LocalHostage 0.2.0 for Windows" --notes-file docs/release-notes-0.2.0.md
-```
+2. Put that address in `STORE` in `showcase/build.py`. The main button then leads to the Store instead of the unsigned installer. "Try the demo" stays beside it and the 0.1.0 ZIP is offered under "Your first check". Change the test that expects no listing in `tests/test_showcase.py`, and "Windows download" and "0.2.0" in the README.
+3. Add the address to `docs/release-notes-0.2.0.md` and to the notes of the v0.2.0 release on GitHub. That release exists since 25 December 2026, for the unsigned installer, and its tag is on `3cc727c`. The program there is the one of `c07573f`: only a message of `build_installer.py` differs. Its files and the 0.1.0 release stay.

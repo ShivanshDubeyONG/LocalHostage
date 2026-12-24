@@ -786,3 +786,12 @@ Tests: test_showcase, test_showcase_record, test_windows_package: 57 passed. tes
 Verified by: both versions of the front page looked at in Chromium at 1366 and 390 px. The package to upload (sha256 37da693d...) compared with git: its Python files are those of c07573f, its three programs compiled again differ in build time and ID only.
 Problems: the Store status is what Partner Center told the author, I cannot see it; the public Store does not list the app. No Store button, no v0.2.0 tag or release yet. The package holds five unused old files from build/lib.
 Next-risk: delete build/lib before the next package build, and confirm that the uploaded file is the one with this sha256 before tagging.
+
+## 0.2.0 installer published as an unsigned preview, README with evidence (author's brief, not a PLAN.md task) — DONE
+Changed: showcase (Installer needs a publisher or unsigned_preview, never both; INSTALLER is set to the 0.2.0 setup), README (what it caught, how to use it after a deploy, the installer), release notes, release-checklist, store-submission.
+Published: release v0.2.0, a pre-release on commit 3cc727c, with the setup (146684858 bytes, sha256 80a954db...) and its checksum. v0.1.0 and its ZIP are as they were and still "Latest".
+Tests: test_showcase, _record, test_windows_installer, _package, _store: 81 passed. test_showcase_browser: 36 passed. git diff --check: clean. The whole suite ran in CI, src/ is unchanged since d2deac3.
+Verified by: that exact file, built from a fresh clone of 3cc727c, on a fresh Windows 11 in a VM as a user without administrator rights, with Defender, SmartScreen and UAC on: install, Start, own window, Fail, evidence, Pass, saved flow, uninstall with runs and flow kept. check_installer.py on this PC: ALL OK. Downloaded again from the release without a login: same sha256.
+Seen: SmartScreen says "Windows protected your PC", unknown publisher. More info, Run anyway leads on; the setup window came after about 25 s.
+Problems: not signed. No Windows 10, no second physical PC. The folder of one Indexora run named in the README is gone, that line rests on the case study. The first check_installer.py run failed at bringing the window to the front while the PC was in use, the repeat passed.
+Next-risk: the tag v0.2.0 is taken by the installer, a Store listing has to be added to that release instead of making a new one.

@@ -13,9 +13,11 @@ Steps I follow before tagging a version. Nothing here is automated.
 
 For the Microsoft Store: [`store-submission.md`](store-submission.md).
 
-For the Windows installer, if it is ever published outside the Store:
+For the Windows installer:
 
-- `build_installer.py` with `LOCALHOSTAGE_SIGN` set prints `Valid` and `timestamped` for the setup and the three programs, and the publisher is the expected one.
+- Build it from a fresh clone of the commit that gets the tag, and publish the exact file that was checked. A published file is never replaced, a fix gets a new version.
+- Unsigned, as 0.2.0 is: its name ends in `-unsigned`, `INSTALLER` in `showcase/build.py` has `unsigned_preview=True`, and the release is marked as a pre-release.
+- Signed: `build_installer.py` with `LOCALHOSTAGE_SIGN` set prints `Valid` and `timestamped` for the setup and the three programs, and the publisher is the expected one.
 - `check_installer.py` passes on that exact file, and somebody installs it by hand on a Windows PC that never had LocalHostage, with Windows protections on. Write down what Windows asked.
 
 ## Open decisions
