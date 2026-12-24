@@ -74,7 +74,7 @@ class Installer(Download):
 
 
 # The installer takes the place of the ZIP once this names one, and the ZIP becomes the second choice.
-INSTALLER: Installer | None = None
+INSTALLER: Installer | None = Installer("0.2.0", "147 MB", "80a954dbd7b9535a193423ee2ba4e28e55682d78def426b7aeec478ab66fa07d", unsigned_preview=True)
 
 # The Store takes the place of both once this names a listing, and the ZIP becomes the second choice. Set it only after somebody
 # installed and opened the app from the public listing: "https://apps.microsoft.com/detail/<Store ID>". A private listing does not count.
