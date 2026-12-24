@@ -38,7 +38,7 @@
       {% if scope %}<div class="scope"><dt>Scope</dt><dd>{{ scope.summary }}. {{ scope.outside }}{% for s in scope.skipped %}<br>Not run: {{ s }}{% endfor %}</dd></div>{% endif %}
       {% for c in report.checks %}<div><dt>{{ c.name|capitalize }}</dt><dd><span class="check-state check-{{ c.state }}">{{ c.state|capitalize }}.</span> {{ c.detail }}</dd></div>{% endfor %}
       {% for v in startup or [] if v not in retries %}<div><dt>Live startup retry</dt><dd>{% if variants|length > 1 %}<span class="mono">{{ v.variant }}</span>: {% endif %}{{ v.label }}.{% if v.result == "not_retried" %} Only a timeout or HTTP 502, 503 and 504 are tried again.{% endif %}</dd></div>{% endfor %}
-      {% if reusable and report.verdict == "pass" %}<div><dt>Next time</dt><dd>To check an interaction here too, save it as a flow{% if packaged %} with "Save a flow", in the folder LocalHostage was extracted to{% else %}: <code class="detail">localhostage save-flow --from-run runs/{{ run_name }}</code>{% endif %}</dd></div>{% endif %}
+      {% if reusable and report.verdict == "pass" %}<div><dt>Next time</dt><dd>To check an interaction here too, save it as a flow{% if save_flow_place %} with {{ save_flow_place }}{% else %}: <code class="detail">localhostage save-flow --from-run runs/{{ run_name }}</code>{% endif %}</dd></div>{% endif %}
     </dl>
   </details>
 </section>

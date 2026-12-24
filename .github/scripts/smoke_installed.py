@@ -31,7 +31,7 @@ ASSETS = [
     "templates/dash/_runs.html.j2", "templates/dash/job.html.j2", "templates/dash/message.html.j2", "templates/dash/_retest_form.html.j2",
     "startup_retry.py", "startup_recovery.py", "run_label.py", "demo_catalog.py", "dashboard/saved_flows.py",
     "static/base.css", "static/workbench.css", "static/report.css", "static/index.css", "static/dashboard.css", "static/run.css", "demo_apps/demo.flow.yaml",
-    "bundle_refs.py", "site_name.py", "dashboard/projects.py", "dashboard/waiting.py", "packaged.py", "desktop.py",
+    "bundle_refs.py", "site_name.py", "dashboard/projects.py", "dashboard/waiting.py", "packaged.py", "desktop.py", "window_backend.py",
 ]
 
 # markup and CSS each dashboard page must have; tests/test_smoke_script.py holds this against the current pages

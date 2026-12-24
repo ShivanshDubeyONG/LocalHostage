@@ -37,9 +37,9 @@
           <ol class="after-steps">
             <li>Start your app locally.</li>
             <li>Enter its localhost URL, the deployed URL and the route that matters.</li>
-            <li>Run the comparison. If loading the route is not enough, save the actual interaction and its expected result with {% if packaged %}"Save a flow", in the folder LocalHostage was extracted to{% else %}<code>localhostage save-flow</code>{% endif %}.</li>
+            <li>Run the comparison. If loading the route is not enough, save the actual interaction and its expected result with {% if save_flow_place %}{{ save_flow_place }}{% else %}<code>localhostage save-flow</code>{% endif %}.</li>
           </ol>
-          {% if not packaged %}<dl class="after-commands">
+          {% if not save_flow_place %}<dl class="after-commands">
             <dt>The same from a terminal</dt>
             <dd><code>localhostage check --local http://localhost:5173 --live https://your-app.onrender.com --path /search</code></dd>
             <dt>A saved interaction in CI</dt>
@@ -104,7 +104,7 @@
   {% else %}
   <section aria-labelledby="saved">
     <div class="ledger-head"><h2 id="saved">Saved flows</h2></div>
-    <p class="ledger-line empty">None{% if flows_dir.name %} in {{ flows_dir.name }}{% endif %} yet. {% if packaged %}Make one with "Save a flow" in the folder LocalHostage was extracted to{% else %}Make one with <code>localhostage save-flow</code>{% endif %}</p>
+    <p class="ledger-line empty">None{% if flows_dir.name %} in {{ flows_dir.name }}{% endif %} yet. {% if save_flow_place %}Make one with {{ save_flow_place }}{% else %}Make one with <code>localhostage save-flow</code>{% endif %}</p>
   </section>
   {% endif %}
 </div>
