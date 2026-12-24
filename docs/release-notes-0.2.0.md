@@ -12,7 +12,7 @@ New since 0.1.0:
 
 The checks and reports are those of 0.1.0.
 
-The setup is not code-signed. On a clean Windows 11, SmartScreen showed "Windows protected your PC" with an unknown publisher. If you trust this download, choose More info, then Run anyway. The setup window can then take half a minute to appear, while Windows scans the file. A PC with Smart App Control on may block it.
+The setup is not code-signed. On a clean Windows 11, Edge held the download back because it "isn't commonly downloaded". If you trust it, choose Keep in the … menu beside it, then Show more and Keep anyway. Downloaded with Chrome, SmartScreen showed "Windows protected your PC" with an unknown publisher when it was opened: More info, then Run anyway. The setup window can then take half a minute to appear, while Windows scans the file. A PC with Smart App Control on may block it.
 
 Needs 64-bit Windows 10 or 11 and the Microsoft Edge WebView2 Runtime, which is part of Windows 11. If it is missing, LocalHostage says so and offers your browser instead.
 
