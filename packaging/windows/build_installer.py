@@ -6,7 +6,7 @@ It writes dist\\LocalHostage-<version>-windows-x64-setup.exe and its .sha256. --
 put together. The WebView2 SDK and Inno Setup are pinned by checksum and stay in build\\windows\\cache.
 
 LOCALHOSTAGE_SIGN is the command that signs and timestamps one file, with $f for its path and " around paths with spaces.
-It signs the two programs, the uninstaller and the setup; files of others keep their signatures. Without it the name ends in -unsigned.exe:
+It signs the three programs, the uninstaller and the setup; files of others keep their signatures. Without it the name ends in -unsigned.exe:
 such a file is for testing and is not to be published.
 """
 from __future__ import annotations
@@ -40,8 +40,7 @@ def add_program() -> None:
     build.compile_cs(PROGRAM / "LocalHostage.exe", [build.HERE / "Bundle.cs", *sorted(app.glob("*.cs"))], "/target:winexe", f"/win32manifest:{app / 'LocalHostage.manifest'}", f"/resource:{build.HERE / 'LocalHostage.ico'},LocalHostage.ico", *references)
     shutil.copyfile(app / "LocalHostage.exe.config", PROGRAM / "LocalHostage.exe.config")
     build.compile_cs(PROGRAM / "LocalHostage-cli.exe", [build.HERE / "Bundle.cs", build.HERE / "LocalHostage.cs"])
-    ask = (build.HERE / "Save a flow.cmd").read_text(encoding="utf-8").replace("LocalHostage.exe", "LocalHostage-cli.exe")
-    (PROGRAM / "Save a flow.cmd").write_text(ask, encoding="utf-8", newline="\r\n")
+    build.compile_cs(PROGRAM / "LocalHostage-save-flow.exe", [build.HERE / "Bundle.cs", build.HERE / "SaveFlow.cs"])
 
 
 def sign(file: Path) -> None:
@@ -79,7 +78,7 @@ def main(keep_stage: bool) -> None:
     add_program()
     if found := build.problems(build.STAGE) + build.problems(PROGRAM):
         raise SystemExit("error: not packed:\n" + "\n".join(found[:20]))
-    ours = [PROGRAM / "LocalHostage.exe", PROGRAM / "LocalHostage-cli.exe"]
+    ours = [PROGRAM / f"{name}.exe" for name in ("LocalHostage", "LocalHostage-cli", "LocalHostage-save-flow")]
     if SIGN:
         for file in ours:
             sign(file)

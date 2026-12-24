@@ -2,6 +2,7 @@
 using System;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -10,6 +11,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCopyright("Shivansh Dubey, MIT license")]
 [assembly: AssemblyVersion("@VERSION@.0")]
 [assembly: AssemblyFileVersion("@VERSION@.0")]
+// csc does not add this. Without it .NET ignores DpiAwareness in the .config, and the window is blurry on a scaled display.
+[assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 static class Program
 {

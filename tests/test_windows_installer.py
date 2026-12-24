@@ -89,3 +89,9 @@ def test_the_window_shows_its_own_dashboard_only_and_runs_no_scripts() -> None:
     window = (FILES / "app" / "MainWindow.cs").read_text(encoding="utf-8")
     assert "IsScriptEnabled = false" in window and "AreHostObjectsAllowed = core.Settings.IsWebMessageEnabled = core.Settings.AreDevToolsEnabled = false" in window
     assert "if (IsOwn(e.Uri)) return;" in window and "address.StartsWith(dashboard, StringComparison.Ordinal)" in window
+
+
+def test_the_window_is_sharp_on_a_scaled_display() -> None:
+    program, config = ((FILES / "app" / name).read_text(encoding="utf-8") for name in ("Program.cs", "LocalHostage.exe.config"))
+    target = re.search(r'TargetFramework\("(.+?)"\)', program)
+    assert target and f'sku="{target[1]}"' in config and 'key="DpiAwareness" value="PerMonitorV2"' in config

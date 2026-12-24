@@ -49,7 +49,7 @@ Source: "{#Program}\*"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\LocalHostage"; Filename: "{app}\LocalHostage.exe"; Comment: "Compare your app on localhost with its deployed copy"
-Name: "{userprograms}\Save a flow (LocalHostage)"; Filename: "{app}\Save a flow.cmd"; IconFilename: "{app}\LocalHostage.exe"; Comment: "Save typing and clicking for LocalHostage to repeat"
+Name: "{userprograms}\Save a flow (LocalHostage)"; Filename: "{app}\LocalHostage-save-flow.exe"; Comment: "Save typing and clicking for LocalHostage to repeat"
 
 [Run]
 Filename: "{app}\LocalHostage.exe"; Description: "Open LocalHostage"; Flags: nowait postinstall skipifsilent

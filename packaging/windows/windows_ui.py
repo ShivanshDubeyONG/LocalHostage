@@ -68,6 +68,19 @@ def window_of(pid: int, title: str = "") -> int:
     return found[0] if found else 0
 
 
+def titled(words: str) -> str:
+    """The title of the first visible window, of any program, that starts with these words."""
+    found: list[str] = []
+
+    def add(window: int, _: int) -> bool:
+        if user32.IsWindowVisible(window) and text(window).startswith(words):
+            found.append(text(window))
+        return True
+
+    user32.EnumWindows(Each(add), 0)
+    return found[0] if found else ""
+
+
 def close(window: int) -> None:
     user32.PostMessageW(window, WM_CLOSE, 0, 0)
 
@@ -85,6 +98,12 @@ def press_enter(window: int) -> None:
 
 def minimize(window: int) -> None:
     user32.ShowWindow(window, SW_MINIMIZE)
+
+
+def is_sharp(window: int) -> bool:
+    """Whether the window draws at the scale of its screen itself. If not, Windows stretches it and the text is blurry."""
+    user32.GetWindowDpiAwarenessContext.restype = ctypes.c_void_p
+    return user32.GetAwarenessFromDpiAwarenessContext(ctypes.c_void_p(user32.GetWindowDpiAwarenessContext(window))) == 2
 
 
 def is_in_front(window: int) -> bool:

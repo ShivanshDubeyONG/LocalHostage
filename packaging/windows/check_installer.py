@@ -3,8 +3,8 @@
     venv\\Scripts\\python packaging\\windows\\check_installer.py dist\\LocalHostage-<version>-windows-x64-setup[-unsigned].exe
 
 It installs for the user who runs it, without administrator rights, and removes it again. Runs and flows go to a new, empty
-user folder, so the real ones are not touched. It stops if LocalHostage is already installed. For the last word, run the
-same file by hand on a Windows PC that has never seen LocalHostage.
+user folder, so the real ones are not touched. It opens one tab in your own browser. It stops if LocalHostage is already
+installed. For the last word, run the same file by hand on a Windows PC that has never seen LocalHostage.
 """
 from __future__ import annotations
 
@@ -159,6 +159,7 @@ def main(setup: Path) -> None:
         with sync_playwright() as p:
             started = time.monotonic()
             pid, window = open_app(**clean)
+            expect(ui.is_sharp(window), "the window draws at the scale of the screen itself")
             page = look_into(p)
             page.wait_for_selector("text=Run comparison", timeout=60_000)
             print(f"ok: New check {time.monotonic() - started:.1f} s after opening it")
@@ -169,9 +170,9 @@ def main(setup: Path) -> None:
             names = set(ui.programs(APP).values())
             expect({"localhostage.exe", "python.exe"} <= names and not (home / r"AppData\Local\ms-playwright").exists(), f"it runs on what was installed: {', '.join(sorted(names))}")
             close_app(window)
-            made = subprocess.run([APP / "LocalHostage-cli.exe", "save-flow", "--name", "trails", "--local", f"http://localhost:{local.server_port}", "--live", f"http://127.0.0.1:{live.server_port}",
-                                   "--path", "/search", "--result", "#r"], env={**os.environ, **clean}, cwd=home / "LocalHostage", stdin=subprocess.DEVNULL, capture_output=True, text=True)
-            expect(made.returncode == 0, "a flow is saved")
+            made = subprocess.run([APP / "LocalHostage-save-flow.exe", "--name", "trails", "--local", f"http://localhost:{local.server_port}", "--live", f"http://127.0.0.1:{live.server_port}",
+                                   "--path", "/search", "--result", "#r"], env={**os.environ, **clean}, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+            expect(made.returncode == 0 and (home / "LocalHostage" / "localhostage.yaml").is_file(), "Save a flow writes it where the dashboard looks")
             _, window = open_app(**clean)
             page = look_into(p)
             page.wait_for_selector("text=Run comparison", timeout=60_000)
@@ -207,8 +208,11 @@ def broken(clean: dict[str, str], root: Path) -> int:
     empty = root / "no webview"
     empty.mkdir()
     _, window = open_app(**clean, WEBVIEW2_BROWSER_EXECUTABLE_FOLDER=str(empty))
-    choices = says(window, "Microsoft Edge WebView2, which is not on this PC").values()
+    choices = {t: w for w, t in says(window, "Microsoft Edge WebView2, which is not on this PC").items()}
     expect({"Get WebView2 from Microsoft", "Try again", "Use my browser"} <= set(choices), "with a way to get it and a way around it")
+    ui.press(choices["Use my browser"])
+    says(window, "LocalHostage is open in your browser")
+    expect(ui.wait(lambda: ui.titled("New check - LocalHostage"), 20), f"Use my browser opens it there: {ui.titled('New check - LocalHostage')}")
     close_app(window)
     for path, words in ((next(APP.glob("browsers/*/*/chrome-headless-shell.exe")), "Install LocalHostage again"), (APP / "runtime" / "python.exe", "files are missing")):
         path.rename(path.with_suffix(".gone"))
