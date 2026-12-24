@@ -3,22 +3,71 @@
 [![tests](https://github.com/ShivanshDubeyONG/LocalHostage/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ShivanshDubeyONG/LocalHostage/actions/workflows/tests.yml)
 [![wheel smoke test](https://github.com/ShivanshDubeyONG/LocalHostage/actions/workflows/wheel-smoke.yml/badge.svg?branch=main)](https://github.com/ShivanshDubeyONG/LocalHostage/actions/workflows/wheel-smoke.yml)
 
-
 **[LIVE DEMO](https://localhostage.onrender.com/)**
 
+LocalHostage runs the same browser steps against your localhost app and your deployed app and reports where they differ, with the evidence: failed requests, browser errors, page statuses and screenshots.
 
+It is for a developer whose app works locally but not after a deploy, and who has both copies at hand: one running on localhost and one deployed at an address this PC can open. I built it for my own projects and tested it on them.
 
-LocalHostage runs the same browser flow against your localhost app and your deployed app and reports where the deployed one behaves differently, with the evidence: failing requests, response bodies, page statuses and screenshots.
+The demo plays back two recorded runs: a failure and the passing retest. In this README: **[What it caught](#what-it-caught)** · **[Try it on your app](#try-it-on-your-app)** · [Known limits](#known-limits--future-work)
 
-The usual case it targets: the app works on localhost, but after deploying the frontend calls the wrong API host, a bundle still contains a localhost URL, a page or request returns 500 or is blocked by CORS, or the live app ignores the user's input.
+## What it caught
 
-## Windows download
+Both are my own apps, deployed on Render and checked in December 2026.
 
-The easy way in is https://localhostage.onrender.com/: a recorded demo, and the portable Windows preview 0.1.0, a ZIP for Windows x64 with everything in it (Python, the browser, LocalHostage). Extract it, double-click `LocalHostage`, and the dashboard opens in your browser. Version 0.2.0 has its own window. It is submitted to the Microsoft Store and not public yet. See "Windows package" below.
+### Indexora: HTTP 200 on both sides, but no results on live
 
-## Install
+The check opens [Indexora](https://github.com/ShivanshDubeyONG/Indexora)'s benchmark page and waits for a row in the results table, 7 steps in all. On live, all 10 requests returned HTTP 200 and the row never came. A check of status codes alone would have called it healthy. LocalHostage recorded:
 
-For the command line on any system, or to work on it. Not on PyPI yet. Needs Python 3.11 or newer. I develop and run the full test suite on Windows 11; the installed wheel is also smoke-tested on Linux in CI (see "Tested install and CI" below).
+- Local finished all 7 steps. Live stopped at step 6, waiting for the results row.
+- A JavaScript error on live only, `Cannot read properties of undefined (reading 'toFixed')`, and the script file it came from.
+
+It took three runs to get there:
+
+| | Local copy | Result |
+|---|---|---|
+| 1. First trial, in GitHub Actions | the old code | **Incomplete.** Both sides stopped at step 6 with a page error, so there was no local/live difference to report. |
+| 2. On my PC, before the release | the fixed code | **Fail.** Local 7 of 7, live crashed. This is the run described above. |
+| 3. After the release, in GitHub Actions | the fixed code | **Pass.** Both sides 7 of 7, no page or console errors. |
+
+Runs [1](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/50766335167) and [3](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/50775908502) are public, and I started both by hand. I could not verify which commit was live in any of them. What I saw is that the live page's script changed to the one of the fixed build, and that the page now passes. The [Indexora case study](case-studies/indexora.md) has the details and what the runs do not show.
+
+### StayGrid: the homepage loaded, the hotel search did not
+
+StayGrid is my Django hotel-search app. Its homepage returned HTTP 200 on both sides. The hotel search worked locally and returned HTTP 500 on live. The report narrowed that down to one request: the search page itself failed on the server, before anything else loaded. It gives the address and the time to look for in the server log. The exception behind it is unknown, because I have not read that log. More in the [StayGrid case study](case-studies/staygrid.md).
+
+<img src="docs/images/staygrid-document-500-redacted.png" width="560" alt="Redacted copy of a real LocalHostage report: a high document_http_error finding, &quot;The page returned HTTP 500 on live but HTTP 200 on local&quot;, with evidence lines for live (document returned HTTP 500) and local (document returned HTTP 200). Hosts and search inputs are replaced with placeholders.">
+
+*From the real report of 20 December 2026. Hosts, search inputs and variant names are replaced with placeholders; the statuses and the finding are as reported.*
+
+The recorded demo and the demo gallery are something else: small test sites that I broke on purpose, to show what a report looks like. The automated tests and the checks of the Windows package are under [Tested install and CI](#tested-install-and-ci) and [Windows package](#windows-package).
+
+## Try it on your app
+
+You need 64-bit Windows, your app running on that PC, and a deployed copy it can open. LocalHostage cannot log in, so pick a page that works signed out. To look first, the [recorded demo](https://localhostage.onrender.com/) shows a failing run and the passing retest.
+
+1. [Download the Windows installer](https://github.com/ShivanshDubeyONG/LocalHostage/releases/download/v0.2.0/LocalHostage-0.2.0-windows-x64-setup-unsigned.exe) (0.2.0, unsigned preview, 147 MB) and run it. It installs for you only and asks for no administrator password.
+2. Open LocalHostage from the Start menu. It has its own window.
+3. Start your app as usual.
+4. Enter its localhost address, the address of the deployed copy and a route such as `/search`. Choose Run comparison.
+
+The preview is not code-signed. Windows can show "Windows protected your PC", where More info leads to Run anyway, and a PC with Smart App Control on may block it. I tried these steps with the published file on a freshly installed Windows 11 in a virtual machine. The older [portable ZIP 0.1.0](https://github.com/ShivanshDubeyONG/LocalHostage/releases/download/v0.1.0/LocalHostage-0.1.0-windows-x64.zip) (204 MB) needs no installation. It opens the dashboard in your browser and is not signed either. For other systems, [install the command line tool](#install-the-command-line-tool).
+
+This first check is a Quick Check. It opens one route on both sides and compares page status, redirects, failed requests and browser errors, with a screenshot of each. It does not type or click, and a pass says nothing about other pages or whether the content is right.
+
+## Use it again after each deploy
+
+The check worth keeping is one that uses the page. For a search: open the page, type a query, submit it, and check that a results row appears. A page that answers HTTP 200 with an empty list fails that check.
+
+1. Save it once with "Save a flow" ([guide with an example](https://localhostage.onrender.com/save-a-flow.html)), or with `localhostage save-flow`. It types and clicks for real on the live site, so leave out steps that buy, send or delete something.
+2. After a deploy, with your local copy running, run it from New check.
+3. If it fails, fix the app, deploy again and choose **Retest** on that run. It repeats the same steps on the same two addresses and lists what is fixed, still present, new or not verified.
+
+The same flow runs in CI with `localhostage check --ci`, in a job that starts the local copy itself. The two hosted Indexora runs did that. It is not a deploy hook: nothing in this repo starts by itself after a deploy. See [Post-deploy check in GitHub Actions](#post-deploy-check-in-github-actions).
+
+## Install the command line tool
+
+For other systems than Windows, for CI, or to work on it. Not on PyPI yet. Needs Python 3.11 or newer. I develop and run the full test suite on Windows 11; the installed wheel is also smoke-tested on Linux in CI (see "Tested install and CI" below).
 
 ```
 git clone https://github.com/ShivanshDubeyONG/LocalHostage
@@ -181,16 +230,12 @@ For longer flows than `save-flow` writes (several steps, variants with different
 
 To run the tests: `python -m pytest -q`. The tests marked `browser` need the Chromium download; to skip them: `python -m pytest -q -m "not browser"`.
 
-## A real run: StayGrid
+## The StayGrid run in detail
 
-StayGrid is my own Django app, deployed on Render. On 20 Dec 2026 I ran LocalHostage against it with a flow that does two hotel searches (two cities, as two variants): open the `/hotels/` search page, wait for the heading and the results count, and capture both. Locally both searches returned HTTP 200 and showed 11 and 6 results. On the deployed site both search pages returned HTTP 500.
+The screenshot under [What it caught](#what-it-caught) is one of the two findings of the "after" report below. On 20 Dec 2026 I ran LocalHostage against StayGrid with a flow that does two hotel searches (two cities, as two variants): open the `/hotels/` search page, wait for the heading and the results count, and capture both. Locally both searches returned HTTP 200 and showed 11 and 6 results. On the deployed site both search pages returned HTTP 500.
 
 - Before (commit `8addfc3`, `--timeout 60`): the report had two high `flow_step_failed` findings, "step 4 (wait_for .results-count strong) failed on live: Page.wait_for_selector: Timeout 60000ms exceeded", after each search waited the full 60 seconds. It also compared the live error page's heading, "Server Error (500)", with the local results heading as an info `output_differs_from_local` finding. The 500 itself was not a finding, and the run summary called the failed step "step 3" while the finding said "step 4".
 - After (commit `5cd1ed2`, same config and flow, same day): two high `document_http_error` findings, "The page returned HTTP 500 on live but HTTP 200 on local", each naming the search, step 1 (the `goto`), both URLs and both statuses. The live side stopped at that `goto` instead of waiting for a selector on the error page, and there was no timeout or output-difference finding. Both runs exited with code 1.
-
-![Redacted copy of a real LocalHostage report: a high document_http_error finding, "The page returned HTTP 500 on live but HTTP 200 on local", with evidence lines for live (document returned HTTP 500) and local (document returned HTTP 200). Hosts and search inputs are replaced with placeholders.](docs/images/staygrid-document-500-redacted.png)
-
-*Redacted real run: one of the two findings from the "after" report. Hosts, search inputs and variant names are replaced with placeholders; the statuses and the finding text are as reported.*
 
 What this does not show: I do not know why the deployed search returns 500. The deployed service's logs were not checked, so the root cause is unknown, and no fix to StayGrid was made or tested. It shows LocalHostage pointing at the failing page request, not finding the bug.
 
@@ -239,7 +284,7 @@ All three `report.json` files parsed, and the runs index and the three reports r
 
 CI repeats this check on every push to `main` and on pull requests: [`.github/workflows/wheel-smoke.yml`](.github/workflows/wheel-smoke.yml) runs on `windows-latest` and `ubuntu-latest` with Python 3.11. Each job builds the wheel, installs it into a fresh venv, installs Chromium (with its system packages on Linux) and runs [`.github/scripts/smoke_installed.py`](.github/scripts/smoke_installed.py) from outside the checkout. The script checks that `localhostage` is imported from site-packages and that its templates, CSS and demo files are installed, runs `--version`, `demo --broken none` (exit 0), `demo --broken wrong_host` (exit 1, `wrong_api_host`) and `retest` on that run (exit 1, still present), then parses the three `report.json` files and checks that each `report.html` and the runs index have their CSS inlined. It starts the installed `localhostage serve` and opens New check and the four tabs of a run. It then runs `check --ci` by name (found on `PATH` through the venv's scripts folder) from the same outside folder against local throwaway servers and checks the exit codes 0, 1, 2 and 2, the JSON on stdout and the summary file. Both jobs passed for commit `d6a9678`: [run 50669932308](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/50669932308). That run came before the `--ci` part was added. With it, both jobs passed for commit `12c1e86`: [run 50763106778](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/50763106778), where the installed `check --ci` gave exit 0, 1, 2 and 2 on Windows and Ubuntu. The dashboard tabs were added on 23 Dec 2026, and both jobs passed with them for commit `74e33ce`: [run 51395896289](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/51395896289).
 
-That job is a smoke test with the built-in demo apps only. The pytest suite has its own workflow, [`.github/workflows/tests.yml`](.github/workflows/tests.yml): a fast job on `ubuntu-latest` and `windows-latest` that first checks the `browser` marker selects a non-empty group on both sides, then runs every test not marked `browser` with no Chromium installed (so a browser test that is missing its marker fails there), and a full job on `ubuntu-latest` that installs Chromium and runs everything. Its first run on GitHub found a test that only passed on Windows (it took the first entry of the runs folder as the run, and Linux listed `index.html` first); after that fix both workflows passed for commit `188e67e`: [tests run 50686682801](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/50686682801) (fast jobs on Ubuntu and Windows, full suite with Chromium on Ubuntu) and [wheel smoke run 50686682811](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/50686682811). Locally on Windows 11 with Python 3.11.9 at commit `d0b83d9`: the full suite passed (522 tests, about 13 minutes), the 421 tests not marked `browser` passed with Playwright pointed at an empty browsers folder, and a wheel built from a `git archive` of that commit passed `smoke_installed.py` in a fresh venv. The latest commit with both workflows checked is `74e33ce`: [tests run 51395896168](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/51395896168), 1073 tests in the full suite on Ubuntu and 760 without a browser on Ubuntu and Windows. Not tested: macOS, and the tool itself on Python versions other than 3.11 (the showcase build below also ran on 3.14).
+That job is a smoke test with the built-in demo apps only. The pytest suite has its own workflow, [`.github/workflows/tests.yml`](.github/workflows/tests.yml): a fast job on `ubuntu-latest` and `windows-latest` that first checks the `browser` marker selects a non-empty group on both sides, then runs every test not marked `browser` with no Chromium installed (so a browser test that is missing its marker fails there), and a full job on `ubuntu-latest` that installs Chromium and runs everything. Its first run on GitHub found a test that only passed on Windows (it took the first entry of the runs folder as the run, and Linux listed `index.html` first); after that fix both workflows passed for commit `188e67e`: [tests run 50686682801](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/50686682801) (fast jobs on Ubuntu and Windows, full suite with Chromium on Ubuntu) and [wheel smoke run 50686682811](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/50686682811). Locally on Windows 11 with Python 3.11.9 at commit `d0b83d9`: the full suite passed (522 tests, about 13 minutes), the 421 tests not marked `browser` passed with Playwright pointed at an empty browsers folder, and a wheel built from a `git archive` of that commit passed `smoke_installed.py` in a fresh venv. On 24 Dec 2026 both workflows passed for commit `d2deac3`: [tests run 51653747070](https://github.com/ShivanshDubeyONG/LocalHostage/actions/runs/51653747070), 1209 tests in the full suite on Ubuntu and 868 without a browser on Ubuntu and Windows. Not tested: macOS, and the tool itself on Python versions other than 3.11 (the showcase build below also ran on 3.14).
 
 ## Commands
 
@@ -262,12 +307,12 @@ A `goto` step records the page's final HTTP status and URL, the time the respons
 | `localhostage scan [--config FILE] [--timeout SECONDS]` | Fetches the live page and its JS bundles and looks for localhost URLs they are configured to call (`localhost_in_bundle`; the word alone is not one, see the limits) and API hosts other than `expected_api_host` (`unexpected_api_host`). Default config: `localhostage.yaml`. |
 | `localhostage check --local URL --live URL [--path /ROUTE] [--out DIR] [--timeout SECONDS]` | Quick Check: opens one route on both sides, no config (see the top of this file). |
 | `localhostage check [--config FILE] [--out DIR] [--timeout SECONDS]` | Runs the flow on local and live in Chromium and runs all checks (page status and redirects that differ, static files failing on live, live-only page and console errors, wrong API host, requests from the live page to localhost, `undefined` in URLs, HTTP errors, failed requests, mixed content, CORS, slow responses, same output for different inputs, fallback signal, output differing from local). Writes `report.json` and `report.html` under `DIR/<timestamp>/`. |
-| `localhostage demo [--broken NAME] [--out DIR]` | Runs the check on built-in apps, no setup. See "Try it without setup". |
+| `localhostage demo [--broken NAME] [--out DIR]` | Runs the check on built-in apps, no setup. See "Demo gallery". |
 | `localhostage save-flow [--from-run RUN_DIR] [--name ...] [--result SELECTOR] [--expect TEXT] ...` | Saves one public interaction as `flows/NAME.flow.yaml` plus a config, asking on a terminal for anything missing. See "Save a check for the broken interaction". |
 | `localhostage init` | Writes `localhostage.yaml` and `flows/example.flow.yaml` into the current folder; refuses to overwrite. |
 | `localhostage retest [RUN_DIR] [--out DIR]` | Reruns a past run with the config, flow and timeout it used, and prints what is fixed, not verified (see the limits below), still present and new. With no `RUN_DIR` it uses the latest run in `runs`. The new run is written beside the old one unless `--out` is given. |
 | `localhostage history [--out DIR]` | Lists past runs with date, verdict and finding counts. |
-| `localhostage serve [--port PORT] [--out DIR]` | Starts the dashboard on http://127.0.0.1:8000/ (see "Dashboard" below). Binds to 127.0.0.1 only. Stop with Ctrl+C. The standalone pages still work straight from disk: `runs/index.html`, and each `report.html` from its run folder (its screenshots are the image files beside it). |
+| `localhostage serve [--port PORT] [--out DIR]` | Starts the dashboard on http://127.0.0.1:8000/ (see "Dashboard and reports"). Binds to 127.0.0.1 only. Stop with Ctrl+C. The standalone pages still work straight from disk: `runs/index.html`, and each `report.html` from its run folder (its screenshots are the image files beside it). |
 
 `--timeout` (`check` and `scan`) is the number of seconds to wait for a page, request or flow step. Default 10. It must be more than 0. On a slow or sleeping live server a short timeout turns into an `error:` (exit 2) or a failed-step finding, so raise it. `retest` uses the timeout the original run used (see below); `demo` always uses the default.
 
@@ -369,11 +414,11 @@ venv\Scripts\python packaging\windows\check.py dist\LocalHostage-0.2.0-windows-x
 - With other arguments `LocalHostage.exe` is the command line tool, for example `LocalHostage.exe check --local ... --live ... --path /search`.
 - It is not code-signed, so SmartScreen warns about it, and Smart App Control may block it. Windows x64 only. I tried the published 0.1.0 ZIP on a freshly installed Windows 11 in a virtual machine, not on Windows 10.
 
-To publish a new ZIP: raise `__version__`, build, check, publish the ZIP and its `.sha256` as a GitHub release, and only then change `DOWNLOAD` in `showcase/build.py`.
+To publish a new ZIP: raise `__version__`, build, check, publish the ZIP and its `.sha256` as a GitHub release, and only then change `DOWNLOAD` in `showcase/build.py`. For the installer it is `INSTALLER`, which has to say who signed it or `unsigned_preview=True`.
 
 ### 0.2.0: a window of its own
 
-This is the version in the source. I submitted the package to the Microsoft Store, where it counts as version 1.2.0.0. On 25 December 2026 it was in certification. The website offers the 0.1.0 ZIP until the listing is public and an install from it works. The installer below is for tests: it is not signed and not published.
+This is the version in the source. The installer is published as an unsigned preview: [release v0.2.0](https://github.com/ShivanshDubeyONG/LocalHostage/releases/tag/v0.2.0), built from commit `3cc727c`. The package for the Microsoft Store holds the same program. The Store does not list it yet.
 
 **Store package**
 
@@ -394,7 +439,7 @@ It installs the same files for the current user, without administrator rights, i
 
 - The window is a small C# program (`packaging/windows/app`) around Microsoft Edge WebView2, which comes with Windows 11 and most Windows 10 PCs. If it is missing, the window says so, links to Microsoft's download and offers to use your browser.
 - It starts the same dashboard as the command line, on 127.0.0.1 and the first free port from 8000. It shows that address only, runs no scripts, and opens other links in your default browser. Opening it again brings the open window to the front. Closing it ends what it started and nothing else.
-- `check_installer.py` installs it, clicks through a comparison, evidence, export, retest, a saved flow and a restart, breaks it three ways, installs over it and uninstalls it. It uses a new, empty user folder on the same PC, which is not the same as a clean Windows.
+- `check_installer.py` installs it, clicks through a comparison, evidence, export, retest, a saved flow and a restart, breaks it three ways, installs over it and uninstalls it. It uses a new, empty user folder on the same PC, which is not the same as a clean Windows. I also installed the published file by hand on a freshly installed Windows 11 in a virtual machine, as a user without administrator rights.
 - `LOCALHOSTAGE_SIGN` holds the command that signs a file (see the top of `build_installer.py`). Without it the file name ends in `-unsigned`. With it, the build stops unless Windows trusts every signature and finds a timestamp.
 
 ## Public showcase
