@@ -102,6 +102,19 @@ def test_the_first_screen_has_the_sentence_and_both_actions_and_nothing_lies_ove
     assert boxes[0] and boxes[1] and boxes[0]["height"] > boxes[1]["height"] - 1
 
 
+@pytest.mark.parametrize("width, columns", [(1440, 2), (1366, 2), (390, 1)])
+def test_the_guide_has_the_example_beside_each_step_or_under_it(browser: Browser, base: str, width: int, columns: int) -> None:
+    page, _ = open_page(browser, (width, 800))
+    page.goto(base + "save-a-flow.html")
+    assert page.get_by_role("link", name="Back to setup").bounding_box()["y"] < 200
+    for step in page.locator(".show-walk > li").all():
+        text, example = step.locator("> div").bounding_box(), step.locator("figure").bounding_box()
+        if columns == 2:
+            assert example["x"] >= text["x"] + text["width"] and abs(example["y"] - text["y"]) < 2
+        else:
+            assert example["y"] >= text["y"] + text["height"] and example["x"] + example["width"] <= width
+
+
 @pytest.mark.parametrize("size", [DESKTOP, PHONE], ids=["desktop", "phone"])
 def test_no_page_scrolls_sideways_and_every_screenshot_loads(browser: Browser, base: str, size: tuple[int, int]) -> None:
     page, wrong = open_page(browser, size)

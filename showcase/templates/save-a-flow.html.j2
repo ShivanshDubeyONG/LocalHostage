@@ -1,33 +1,73 @@
 {% extends "dash/base.html.j2" %}
 {% from "show.html.j2" import policy %}
+{% set when = "Use a saved flow when the bug only appears after you type, click, or wait for a result." %}
 {% block head %}{{ policy() }}{% endblock %}
 {% block title %}Save a flow{% endblock %}
-{% block description %}How to compare typing and clicking with LocalHostage, not only opening a page.{% endblock %}
+{% block description %}{{ when }}{% endblock %}
 {% block body_class %} page-show page-guide{% endblock %}
 {% block nav %}{% endblock %}
+{# The questions are the ones "Save a flow" asks, in its order. tests/test_showcase.py answers the real ones with these. #}
+{% macro answers(title, rows) -%}
+<figure class="show-example">
+  <figcaption><strong>{{ title }}</strong> <span class="show-tag">Example</span></figcaption>
+  <dl class="show-answers">{% for ask, answer in rows %}
+    <div><dt>{{ ask }}</dt><dd>{{ answer }}</dd></div>{% endfor %}
+  </dl>
+</figure>
+{%- endmacro %}
 {% block main %}
-<h1>Save a flow</h1>
-<p>Quick Check opens one route and does not touch the page. When the bug only shows after typing or a click, save those steps once and run them on both sides.</p>
+<header class="show-top">
+  <p><a class="show-back" href="/#use">Back to setup</a></p>
+  <h1>Save a flow</h1>
+  <p>{{ when }}</p>
+</header>
 
-<h2>Make one</h2>
-<ol class="show-steps">
-  <li>In the folder you extracted, double-click <strong>Save a flow</strong>.</li>
-  <li>Answer its questions. For a search page that could be:
-    <dl class="show-example">
-      {% for ask, answer in [("Name", "search"), ("Local base URL", "http://localhost:5173"), ("Live base URL", "https://your-app.example.com"), ("Page to open", "/search"), ("Input to type into", "#query"), ("Text to type", "pine"), ("Then", "click"), ("Button to click", "#go"), ("Element that shows the result", "#results"), ("Text it must contain", "Pine Ridge")] %}
-      <div><dt>{{ ask }}</dt><dd>{{ answer }}</dd></div>
-      {% endfor %}
-    </dl>
+<ol class="show-walk">
+  <li>
+    <div><h2>Open "Save a flow"</h2>
+      <p>It is in the folder you extracted, next to LocalHostage. Double-click it.</p>
+      <p>A window asks one question at a time. Press Enter after each answer.</p></div>
+    <figure class="show-example">
+      <figcaption><strong>The extracted folder</strong></figcaption>
+      <ul class="show-files"><li>app, browsers, runtime <span>Folders</span></li><li>LICENSE.txt, README.txt</li><li>LocalHostage.exe</li><li class="show-this">Save a flow.cmd <span>Open this one</span></li></ul>
+    </figure>
   </li>
-  <li>Reload the dashboard. The flow is on New Check under Saved flows. Choose Run.</li>
+  <li>
+    <div><h2>Say which page to open</h2>
+      <p>Give the check a short name in lowercase. Then enter the two addresses, and the page the bug is on.</p>
+      <p>The example is a search page. Use your own values.</p></div>
+    {{ answers("Open the page", [("Name for this check", "search"), ("Local base URL", "http://localhost:5173"), ("Live base URL", "https://your-app.example.com"), ("Page to open", "/search")]) }}
+  </li>
+  <li>
+    <div><h2>Say what to type and click</h2>
+      <p>Name the field and the text. For "Then", answer <code>click</code>, <code>enter</code> or <code>none</code>. If you leave the field empty, the other three questions are skipped.</p>
+      <h3>Find your own selectors</h3>
+      <p>A selector is the page's name for one element. In Chrome or Edge, right-click the field or button in your app and choose Inspect. If the marked line has <code>id="query"</code>, the selector is <code>#query</code>.</p>
+      <p>No <code>id</code>? Right-click the marked line, then choose Copy and Copy selector.</p></div>
+    {{ answers("Interact", [("Input to type into", "#query"), ("Text to type", "pine"), ("Then", "click"), ("Button to click", "#go")]) }}
+  </li>
+  <li>
+    <div><h2>Say what should appear</h2>
+      <p>Name the element that shows the result and some text it must contain. The flow waits for it on both sides.</p>
+      <p>Leave the text empty to wait for the element only.</p></div>
+    {{ answers("Check the result", [("Element that shows the result", "#results"), ("Text the result must contain", "Pine Ridge")]) }}
+  </li>
+  <li>
+    <div><h2>Run it</h2>
+      <p>Open New Check in the dashboard, or reload it. The flow is listed under Saved flows. Click Run.</p>
+      <p>It types and clicks for real on both sides. Use test data, and leave out steps that buy, send or delete something.</p></div>
+    <figure class="show-example">
+      <figcaption><strong>Saved flows</strong> <span class="show-tag">Example</span></figcaption>
+      <p class="show-flow"><span><b>search</b> <span>/search · your-app.example.com</span></span> <span class="show-run">Run</span></p>
+    </figure>
+  </li>
 </ol>
-<p><code>#query</code>, <code>#go</code> and <code>#results</code> are CSS selectors. To find yours, right-click the element in your app, choose Inspect and read its <code>id</code>.</p>
-<p>A flow types and clicks for real on both sides, so use test data and avoid steps that buy, send or delete something.</p>
 
-<h2>Use the flow of a project</h2>
-<p>If a project already has a <code>localhostage.yaml</code>, close LocalHostage and drag the project folder onto LocalHostage.exe. The flows of that project are listed under Saved flows.</p>
-
-<h2>Where they are kept</h2>
-<p>Saved flows are text files in <code>%USERPROFILE%\LocalHostage</code>, and runs are in its <code>runs</code> folder. Paste the path into the address bar of File Explorer to open it.</p>
-<p><a href="/#use">Back to the setup steps</a></p>
+<div class="show-more">
+  <section aria-labelledby="project"><h2 id="project">Use the flow of a project</h2>
+    <p>If a project already has a <code>localhostage.yaml</code>, close LocalHostage and drag the project folder onto LocalHostage.exe. The flows of that project are then listed under Saved flows.</p></section>
+  <section aria-labelledby="files"><h2 id="files">Where the files are</h2>
+    <p>Everything is in <code>%USERPROFILE%\LocalHostage</code>. Paste that into the address bar of File Explorer. Runs are in <code>runs</code>, and the steps of each flow are a text file in <code>flows</code>.</p>
+    <p>To click without typing anything, add a step such as <code>- click: "#go"</code> before the last one in that file.</p></section>
+</div>
 {% endblock %}

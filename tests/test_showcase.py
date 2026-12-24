@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from localhostage.dashboard.run_view import TABS
+from localhostage.save_flow import fill_missing, to_answers
 from showcase.build import DIST, DOWNLOAD, RECORDED, SOURCE, BuildError, Site, page_problems
 
 PAGES = ["index.html", "save-a-flow.html", *(f"{slug}/{tab}.html" for slug in ("crash", "fixed") for tab, _ in TABS)]
@@ -82,6 +83,22 @@ def test_the_setup_steps_have_an_example_and_lead_to_the_flow_page(site: Path) -
     use = read(site, "index.html").split('id="use"')[1]
     assert all(f"<dd>{value}</dd>" in use for value in ("http://localhost:5173", "https://your-app.example.com", "/search"))
     assert "Quick Check opens one route" in use and 'href="save-a-flow.html"' in use
+
+
+def test_the_guide_answers_the_questions_that_save_a_flow_really_asks(site: Path) -> None:
+    html = read(site, "save-a-flow.html")
+    shown = [(ask, answer) for ask, answer in re.findall(r"<dt>([^<]+)</dt><dd>([^<]+)</dd>", html)]
+    asked: list[str] = []
+
+    def reply(question: str) -> str:
+        asked.append(question)
+        return shown[len(asked) - 1][1]
+
+    answers = to_answers(fill_missing({}, True, reply))
+    assert len(asked) == len(shown) and all(q.startswith(ask) for q, (ask, _) in zip(asked, shown)), list(zip(asked, shown))
+    assert answers.submit == "click" and answers.expect == "Pine Ridge"
+    assert re.findall(r"<figcaption><strong>([^<]+)", html)[1:4] == ["Open the page", "Interact", "Check the result"]
+    assert 'href="index.html#use">Back to setup' in html and "Use a saved flow when the bug only appears after you type, click, or wait for a result." in html
 
 
 def test_the_public_styles_stay_out_of_the_recorded_runs(site: Path) -> None:
