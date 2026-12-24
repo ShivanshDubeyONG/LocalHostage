@@ -366,9 +366,19 @@ venv\Scripts\python packaging\windows\check.py dist\LocalHostage-0.1.0-windows-x
 
 To release a new version: raise `__version__`, build, check, publish the ZIP and its `.sha256` as a GitHub release, and only then change `DOWNLOAD` in `showcase/build.py`.
 
-### Installer with a window of its own
+### 0.2.0: a window of its own
 
-Built and tested, not published yet: it is not code-signed, so the website still offers the ZIP.
+In the source and tested, but not published: neither file is signed, so the website still offers the 0.1.0 ZIP. The plan is the Microsoft Store, which signs what it publishes and costs nothing. Both files below hold the same program.
+
+**Store package**
+
+```
+venv\Scripts\python packaging\windows\build_msix.py
+```
+
+Without options it writes a test package (`-dev.msix`) with a made-up identity. For the real one it takes the three identity values of Partner Center; they and the rest of the submission are in [`docs/store-submission.md`](docs/store-submission.md). `packaging/windows/store/install-dev.ps1` signs and installs the test package and refuses to run outside a virtual machine.
+
+**Installer**
 
 ```
 venv\Scripts\python packaging\windows\build_installer.py
@@ -381,7 +391,6 @@ It installs the same files for the current user, without administrator rights, i
 - It starts the same dashboard as the command line, on 127.0.0.1 and the first free port from 8000. It shows that address only, runs no scripts, and opens other links in your default browser. Opening it again brings the open window to the front. Closing it ends what it started and nothing else.
 - `check_installer.py` installs it, clicks through a comparison, evidence, export, retest, a saved flow and a restart, breaks it three ways, installs over it and uninstalls it. It uses a new, empty user folder on the same PC, which is not the same as a clean Windows.
 - `LOCALHOSTAGE_SIGN` holds the command that signs a file (see the top of `build_installer.py`). Without it the file name ends in `-unsigned`. With it, the build stops unless Windows trusts every signature and finds a timestamp.
-- After a signed setup is published as a GitHub release, name it in `INSTALLER` in `showcase/build.py`. The website then offers it first and the ZIP second.
 
 ## Public showcase
 
@@ -394,6 +403,8 @@ pip install . && python showcase/build.py
 This writes `showcase/dist`, which works on any static host and also opened from disk. For a Render Static Site the line above is the build command and `showcase/dist` is the publish directory. The build needs Python 3.11 or newer and no Chromium. I ran it on Windows with Python 3.11 and on Ubuntu with Python 3.14 and got the same files. It is live at https://localhostage.onrender.com/ and is rebuilt on every push to `main`.
 
 Both runs come from the fixture in `showcase/app`, whose live side is the made-up address `trail-finder.example`. `python showcase/record.py` records them again (this needs Chromium and port 5173 free). The build stops if a page names any other site, holds a path of a machine, or links to something that is not published.
+
+The three screenshots of "Your first check" are the published ZIP itself. `python showcase/first_check.py <the ZIP>` takes them again, on Windows. After a Store listing is public, its address goes in `STORE` in `showcase/build.py`.
 
 ## Development history
 

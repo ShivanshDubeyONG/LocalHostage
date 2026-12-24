@@ -11,11 +11,12 @@ Steps I follow before tagging a version. Nothing here is automated.
 7. `LICENSE` (MIT, Shivansh Dubey, 2026) is unchanged, and any third-party file added since the last release keeps its own notice and is listed in the release notes.
 8. Tag, push the tag, write release notes that say what is not built yet (README "Known limits").
 
-For the Windows installer, also:
+For the Microsoft Store: [`store-submission.md`](store-submission.md).
 
-- `build_installer.py` with `LOCALHOSTAGE_SIGN` set prints `Valid` and `timestamped` for the setup and both programs, and the publisher is the expected one.
+For the Windows installer, if it is ever published outside the Store:
+
+- `build_installer.py` with `LOCALHOSTAGE_SIGN` set prints `Valid` and `timestamped` for the setup and the three programs, and the publisher is the expected one.
 - `check_installer.py` passes on that exact file, and somebody installs it by hand on a Windows PC that never had LocalHostage, with Windows protections on. Write down what Windows asked.
-- Publish the setup, its `.sha256` and the ZIP first. Then set `INSTALLER` in `showcase/build.py` (version, size, checksum, publisher) and check that the button on the live site starts the download.
 
 ## Open decisions
 
