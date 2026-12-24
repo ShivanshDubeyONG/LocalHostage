@@ -376,7 +376,7 @@ In the source and tested, but not published: neither file is signed, so the webs
 venv\Scripts\python packaging\windows\build_msix.py
 ```
 
-Without options it writes a test package (`-dev.msix`) with a made-up identity. For the real one it takes the three identity values of Partner Center; they and the rest of the submission are in [`docs/store-submission.md`](docs/store-submission.md). `packaging/windows/store/install-dev.ps1` signs and installs the test package and refuses to run outside a virtual machine.
+Without options it writes a test package (`-dev.msix`) with a made-up identity. For the real one it takes the three identity values of Partner Center; they and the rest of the submission are in [`docs/store-submission.md`](docs/store-submission.md). `packaging/windows/store/install-dev.ps1` signs and installs the test package and refuses to run outside a virtual machine. The Store accepts one app per package, so it has no Start menu entry for "Save a flow": the window opens that from New check.
 
 **Installer**
 
