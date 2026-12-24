@@ -49,7 +49,7 @@ class Download:
 DOWNLOAD = Download("0.1.0", "204 MB", "17ef6fea25278b74bcca2d3aae68e84c2430c37adba92401c131f51a8305eb3c")
 
 # The Store takes the place of the ZIP once this names a listing, and the ZIP becomes the second choice. Set it only after somebody
-# installed and opened the app from the public listing: "https://apps.microsoft.com/detail/<Store ID>"
+# installed and opened the app from the public listing: "https://apps.microsoft.com/detail/<Store ID>". A private listing does not count.
 STORE = ""
 
 

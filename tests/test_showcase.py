@@ -58,7 +58,7 @@ def test_the_front_page_leads_with_the_download_and_then_the_demo(site: Path) ->
     actions = html.split('class="show-actions">')[1].split("</div>")[0]
     assert re.findall(r'class="([^"]+)" href="([^"]+)">([^<]+?) ?<', actions) == [
         ("show-button show-main", DOWNLOAD.url, "Download for Windows"), ("show-button", "crash/overview.html", "Try the demo")]
-    assert f"Windows preview {DOWNLOAD.version}, x64 ZIP, {DOWNLOAD.size}" in actions
+    assert f"Portable Windows preview · {DOWNLOAD.version}<" in actions and f"ZIP, {DOWNLOAD.size}. Opens in your browser." in actions
     assert html.index("show-actions") < html.index('id="demo"') < html.index('id="use"')
     assert DOWNLOAD.sha256 in html.split('id="use"')[1]
 
@@ -94,16 +94,18 @@ def test_with_a_store_listing_the_button_leads_there_and_the_zip_is_the_second_c
     actions = home.split('class="show-actions">')[1].split("</div>")[0]
     assert f'href="{store}">Get it from Microsoft Store' in actions and DOWNLOAD.url not in actions
     use = home.split('id="use"')[1]
-    assert "Start menu" in use and "Run anyway" not in use and "Extract all" not in use.split("<details>")[0]
-    assert DOWNLOAD.url in use.split("<details>")[1] and DOWNLOAD.sha256 in use
-    assert "under Saved flows" in guide and "Start menu" not in guide and "extracted" not in guide
+    assert "Start menu" in use and "Run anyway" not in use and "xtract all" not in use.split("</ol>")[0]
+    assert "Try the demo" in actions and "privacy.html" in use
+    assert f'{DOWNLOAD.url}">Portable Windows preview · {DOWNLOAD.version}</a>' in use.split("<details>")[0] and "opens the dashboard in your browser" in use
+    assert DOWNLOAD.sha256 in use.split("<details>")[1]
+    assert "under Saved flows" in guide and "Start menu" not in guide and "With the portable ZIP" in guide
 
 
 def test_the_first_check_is_three_steps_with_a_real_screenshot_each(site: Path) -> None:
     use = read(site, "index.html").split('id="use"')[1].split("</section>")[0]
     assert re.findall(r"<h3>([^<]+)</h3>", use) == ["Open LocalHostage", "Enter the two URLs", "Read the result"]
     assert re.findall(r'<img src="([^"]+)"', use) == ["first-check/open.jpg", "first-check/enter.jpg", "first-check/read.jpg"]
-    assert "extract all of it" in use and "opens in your browser" in use and "Example data" in use
+    assert "extract all of it" in use and "opens the dashboard in your browser" in use and "Example data" in use
     assert "This check opens one route" in use and 'href="save-a-flow.html"' in use
 
 

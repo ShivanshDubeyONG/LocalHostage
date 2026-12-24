@@ -97,7 +97,8 @@
 .show-example dd { margin: 0.1rem 0 0; font: 400 1.0625rem/1.45 var(--mono); overflow-wrap: anywhere; }
 .show-aside { margin-top: var(--s4); font-size: 1rem; }
 .show-package { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s2) clamp(2rem, 5vw, 4.5rem); align-items: start; margin-top: var(--s6); padding-top: var(--s4); border-top: var(--line); color: var(--ink-2); }
-.show-package > p { max-width: 62ch; }
+.show-package > p, .show-package > div > p { max-width: 62ch; }
+.show-package p + p { margin-top: var(--s2); }
 .show-package summary { width: fit-content; min-height: 1.6rem; padding-right: var(--s3); border-radius: var(--radius); font-weight: 600; }
 .show-package dl { margin: var(--s2) 0; }
 .show-package dl div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: var(--s3); padding: 0.2rem 0; }

@@ -102,6 +102,16 @@ def test_the_first_screen_has_the_sentence_and_both_actions_and_nothing_lies_ove
     assert boxes[0] and boxes[1] and boxes[0]["height"] > boxes[1]["height"] - 1
 
 
+@pytest.mark.parametrize("width, height", [(1366, 650), (390, 844), (320, 640)])
+def test_with_a_store_listing_the_first_screen_has_its_button_and_the_demo(browser: Browser, tmp_path: Path, width: int, height: int) -> None:
+    Site(RECORDED, tmp_path / "dist", "https://apps.microsoft.com/detail/9NEXAMPLE000").build()
+    page, _ = open_page(browser, (width, height))
+    page.goto((tmp_path / "dist/index.html").as_uri())
+    for action in ("Get it from Microsoft Store", "Try the demo"):
+        box = page.get_by_role("link", name=action).first.bounding_box()
+        assert box and box["y"] + box["height"] <= height and 0 <= box["x"] and box["x"] + box["width"] <= width
+
+
 @pytest.mark.parametrize("width, columns", [(1440, 2), (1366, 2), (390, 1)])
 def test_the_guide_has_the_example_beside_each_step_or_under_it(browser: Browser, base: str, width: int, columns: int) -> None:
     page, _ = open_page(browser, (width, 800))

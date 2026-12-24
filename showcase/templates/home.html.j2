@@ -3,6 +3,7 @@
 {% from "_stage.html.j2" import local_side, live_side %}
 {% set heading = "See why your app works locally but breaks after deploy" %}
 {% set does = "LocalHostage runs the same steps on localhost and on your live site, and shows where they differ." %}
+{% set preview = "Portable Windows preview · " ~ download.version %}
 {% block head %}{{ policy() }}{% endblock %}
 {% block title %}Local against live{% endblock %}
 {% block description %}{{ does }}{% endblock %}
@@ -17,7 +18,7 @@
     {% if store %}
     <a class="show-button show-main" href="{{ store }}">Get it from Microsoft Store <small>Windows 10 and 11, x64</small></a>
     {% else %}
-    <a class="show-button show-main" href="{{ download.url }}">Download for Windows <small>Windows preview {{ download.version }}, x64 ZIP, {{ download.size }}</small></a>
+    <a class="show-button show-main" href="{{ download.url }}">Download for Windows <small>{{ preview }}</small> <small>ZIP, {{ download.size }}. Opens in your browser.</small></a>
     {% endif %}
     <a class="show-button" href="/runs/{{ crash }}/overview">Try the demo</a>
   </div>
@@ -56,9 +57,9 @@
         {% if store %}
         <p><a href="{{ store }}">Get it from Microsoft Store</a>, then choose LocalHostage in the Start menu. It opens in its own window.</p>
         {% else %}
-        <p><a href="{{ download.url }}">Download the ZIP</a> and extract all of it. Then double-click LocalHostage in the extracted folder.</p>
+        <p><a href="{{ download.url }}">Download the ZIP</a> for 64-bit Windows and extract all of it. Then double-click LocalHostage in the extracted folder.</p>
         <p>This preview is not code-signed, so Windows can show "Windows protected your PC". Choose More info, then Run anyway.</p>
-        <p>The dashboard opens in your browser, which can take a minute or two the first time. Keep the small window beside it open. Closing that window stops LocalHostage.</p>
+        <p>This version opens the dashboard in your browser, which can take a minute or two the first time. Keep the small window beside it open. Closing that window stops LocalHostage.</p>
         {% endif %}</div>
       <figure class="show-screen"><img src="/first-check/open.jpg" width="1320" height="900" alt="The LocalHostage dashboard on New check, with empty fields for Local URL, Live URL and Route."></figure>
     </li>
@@ -77,12 +78,12 @@
   <p class="show-aside">This check opens one route. If the bug needs typing or a click, <a href="/save-a-flow">save a flow</a>.</p>
   <div class="show-package">
     {% if store %}
-    <p>Runs and saved flows stay on your PC, also when you uninstall LocalHostage. <a href="/privacy">Privacy</a></p>
+    <div><p>Runs and saved flows stay on your PC, also when you uninstall LocalHostage. <a href="/privacy">Privacy</a></p>
+    <p>Without the Store: <a href="{{ download.url }}">{{ preview }}</a>, a ZIP of {{ download.size }}. Extract all of it and double-click LocalHostage. It is not code-signed and opens the dashboard in your browser.</p></div>
     {% else %}
     <p>A PC with Smart App Control on may block this preview. Runs stay on your PC. <a href="/privacy">Privacy</a></p>
     {% endif %}
-    <details><summary>{% if store %}Portable ZIP{% else %}Package details and checksum{% endif %}</summary>
-      {% if store %}<p>Without the Store: <a href="{{ download.url }}">Windows preview {{ download.version }}</a>, x64 ZIP, {{ download.size }}. Extract all of it and double-click LocalHostage. It is not code-signed and opens in your browser.</p>{% endif %}
+    <details><summary>{% if store %}Checksum of the ZIP{% else %}Package details and checksum{% endif %}</summary>
       <dl>
         <div><dt>File</dt><dd>{{ download.file }}</dd></div>
         <div><dt>SHA-256</dt><dd>{{ download.sha256 }}</dd></div>
