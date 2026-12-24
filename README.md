@@ -366,6 +366,23 @@ venv\Scripts\python packaging\windows\check.py dist\LocalHostage-0.1.0-windows-x
 
 To release a new version: raise `__version__`, build, check, publish the ZIP and its `.sha256` as a GitHub release, and only then change `DOWNLOAD` in `showcase/build.py`.
 
+### Installer with a window of its own
+
+Built and tested, not published yet: it is not code-signed, so the website still offers the ZIP.
+
+```
+venv\Scripts\python packaging\windows\build_installer.py
+venv\Scripts\python packaging\windows\check_installer.py dist\LocalHostage-0.2.0-windows-x64-setup-unsigned.exe
+```
+
+It installs the same files for the current user, without administrator rights, in `%LOCALAPPDATA%\Programs\LocalHostage`, and adds "LocalHostage" and "Save a flow (LocalHostage)" to the Start menu. LocalHostage then opens in a window instead of a browser tab. Runs and saved flows stay where they are (`%USERPROFILE%\LocalHostage`) when it is updated or uninstalled.
+
+- The window is a small C# program (`packaging/windows/app`) around Microsoft Edge WebView2, which comes with Windows 11 and most Windows 10 PCs. If it is missing, the window says so, links to Microsoft's download and offers to use your browser.
+- It starts the same dashboard as the command line, on 127.0.0.1 and the first free port from 8000. It shows that address only, runs no scripts, and opens other links in your default browser. Opening it again brings the open window to the front. Closing it ends what it started and nothing else.
+- `check_installer.py` installs it, clicks through a comparison, evidence, export, retest, a saved flow and a restart, breaks it three ways, installs over it and uninstalls it. It uses a new, empty user folder on the same PC, which is not the same as a clean Windows.
+- `LOCALHOSTAGE_SIGN` holds the command that signs a file (see the top of `build_installer.py`). Without it the file name ends in `-unsigned`. With it, the build stops unless Windows trusts every signature and finds a timestamp.
+- After a signed setup is published as a GitHub release, name it in `INSTALLER` in `showcase/build.py`. The website then offers it first and the ZIP second.
+
 ## Public showcase
 
 `showcase/` builds a small static site that plays back two recorded runs in the real result pages: a crash that only happens on live while both sides answer HTTP 200, and the passing retest after the fix. It is separate from the dashboard: no server, no forms, no scripts, and it cannot start a run.

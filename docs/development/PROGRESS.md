@@ -757,3 +757,10 @@ Tests: test_showcase, test_showcase_record, test_smoke_script, test_showcase_bro
 Verified by: both pages looked at from 320 to 1920 px and with a wide heading font; demo, retest, setup, guide and back link clicked at 1440, 1366x650 and 390 px on a served build; the download starts the published ZIP.
 Problems: "Save a flow" skips the click question when no field is typed into. The guide says so and shows the edit; the tool was left alone.
 Next-risk: the guide quotes the questions of save_flow.py; the test fails when one of them is reworded.
+
+## Windows installer with a window of its own, 0.2.0 (author's brief, not a PLAN.md task) — PARTIAL
+Changed: new packaging/windows/app (C# window around WebView2), Bundle.cs, LocalHostage.iss, build_installer.py, check_installer.py, windows_ui.py and src window_backend.py; packaged.py knows installed from portable; showcase/build.py has an installer variant that is switched off; README, release-checklist.md; new test_windows_installer, test_window_backend.
+Tests: whole suite, 78 files, six at a time: 1187 passed, 1 failed (test_use_targets_fills_the_form_and_waits took over 30 s). That file again, on its own: 15 passed. git diff --check: clean.
+Verified by: check_installer.py on the setup with sha256 cc20b08a...: install, Start menu entry, comparison, evidence, export, retest, second start, saved flow, restart, three broken installs, install over it, uninstall. By hand: the wizard, the GitHub link in the default browser, a killed backend. check.py on the 0.2.0 ZIP: ALL OK. The signing step with a throwaway key: refused, as it should be.
+Problems: not signed, there is no certificate. A copy marked as downloaded gets "Windows protected your PC" (tried, not clicked through). No clean PC or VM, only an empty user folder on this one. Nothing published, the website still offers the 0.1.0 ZIP.
+Next-risk: 12 files of others in the bundle are unsigned, Chrome Headless Shell among them; that rules out the Store's EXE route and Smart App Control may block them even when our own files are signed.
