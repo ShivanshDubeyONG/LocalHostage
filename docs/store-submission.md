@@ -1,6 +1,8 @@
 # Microsoft Store submission
 
-The free way to a Windows app without a certificate of my own: the Store signs the package. Requirements checked against learn.microsoft.com on 24 December 2026. Nothing has been submitted yet, that is my own step.
+The free way to a Windows app without a certificate of my own: the Store signs the package. Requirements checked against learn.microsoft.com on 24 December 2026.
+
+Status on 25 December 2026: 0.2.0 is submitted as package version 1.2.0.0 and in certification, according to Partner Center. The public Store does not list it. Sections 1 to 3 are what the submission was made from, sections 4 and 5 are what comes next.
 
 ## 1. Account and name
 
@@ -26,6 +28,7 @@ Checked on 24 December 2026, sha256 `37da693db7486f9af9ab691840c4d1959285e506a98
 
 - The file itself, not signed: the three values, one app, x64, version, block map, no names or paths of my PC in any file. Windows App Certification Kit 10.0.28000.3231: overall "warning", 22 of 24 tests pass. "High-DPI support" warns because the window sets its DPI awareness in `LocalHostage.exe.config`, where the kit does not look. "Blocked executables" is optional and names every program that can start another one, which this app has to do.
 - A copy of it, signed with a throwaway certificate, in a freshly installed Windows 11 (build 26100, x64) in a virtual machine, as a user without administrator rights: install, open from Start, a failing comparison, the passing retest, "Save a flow" and its run, a restart of Windows, "Use my browser" without WebView2, uninstall. Runs and flows were still there afterwards.
+- Source: the programs and the Python files are those of commit `c07573f`. I compared them on 25 December: the Python files are the same, and the three programs compiled again differ only in the build time and the build ID. The package also holds five old files that nothing loads (`run_lanes.py`, `run_trace.py` and three templates), left over in `build/lib` from earlier builds. Delete `build/lib` before the next build.
 - Not tried: a second physical PC, Windows 10, and the package as the Store signs it.
 
 Build it shortly before the upload: the Store wants a bundled Chromium that is at most two major versions behind.
@@ -116,7 +119,30 @@ Notes for certification
 No sign-in is needed. Open LocalHostage from Start, choose Demo gallery and run any demo: it compares two small example pages that the app serves on the same PC. For a check of your own, enter two web addresses under New check. "Save a flow" on that page opens a console window that asks for the steps to repeat. The app includes Python, Node.js and Chrome Headless Shell, which it uses for its own checks only. It installs no driver, service or browser extension. The window uses the Microsoft Edge WebView2 Runtime.
 ```
 
-## 4. After the public listing is live
+## 4. When it is approved for the private audience
 
-1. Install it from the listing on a PC without LocalHostage. Open it from Start, run a check, retest, restart, uninstall.
-2. Put the address of the listing in `STORE` in `showcase/build.py`. The button on the website then leads to the Store and the ZIP becomes the second choice.
+The website, the README and GitHub stay as they are. The test, on Windows 11:
+
+1. Close LocalHostage 0.1.0 if it is running, by closing its console window.
+2. Sign in to the Microsoft Store app with the personal Microsoft account that is in the private group.
+3. In Partner Center open Product management, Product identity, and use the link "URL if your app is only visible to certain people (requires authentication)". The normal link does not work for a private listing. Choose Get or Install.
+4. In PowerShell, `Get-AppxPackage ShivanshDubey.LocalHostage | Format-List Version, SignatureKind, Status` should say 1.2.0.0, Store and Ok.
+5. Open LocalHostage from the Start menu. It should open in its own window, with no browser tab, no console window and no "Windows protected your PC".
+6. Choose Try a demo and run any of them. The result should open in the same window. Open its evidence.
+7. On New check, look under Saved flows and choose Save a flow, or Save another if a flow is listed there. A console window should ask for a name. Close it.
+8. Close LocalHostage and open it from Start again. The run should be listed under Demo runs in the Demo gallery.
+
+If all of it works, make a new submission that only changes the audience to Public. It can go through certification again.
+
+## 5. When the public listing is live
+
+1. Install it from `https://apps.microsoft.com/detail/<Store ID>` with an account that is not in the private group. Repeat steps 4 to 8, run a check of a real app and retest it.
+2. Put that address in `STORE` in `showcase/build.py`. The main button then leads to the Store. "Try the demo" stays beside it and the 0.1.0 ZIP is offered under "Your first check". Change the tests that expect the ZIP first in `tests/test_showcase.py` and `tests/test_showcase_browser.py`, and "Windows download" and "0.2.0" in the README.
+3. Compare the file that was uploaded with the sha256 in section 2. If it is that file, the tag belongs on `c07573f`. If not, find its commit first.
+4. Put the address in place of `STORE_LINK` in `docs/release-notes-0.2.0.md`, then publish the notes without files. The 0.1.0 release and its ZIP stay.
+
+```
+git tag v0.2.0 c07573f
+git push origin v0.2.0
+gh release create v0.2.0 --verify-tag --title "LocalHostage 0.2.0 for Windows" --notes-file docs/release-notes-0.2.0.md
+```

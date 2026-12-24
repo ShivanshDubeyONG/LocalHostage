@@ -9,7 +9,7 @@ The usual case it targets: the app works on localhost, but after deploying the f
 
 ## Windows download
 
-The easy way in is https://localhostage.onrender.com/: a recorded demo, and a portable ZIP for Windows x64 with everything in it (Python, the browser, LocalHostage). Extract it, double-click `LocalHostage`, and the dashboard opens. See "Windows package" below.
+The easy way in is https://localhostage.onrender.com/: a recorded demo, and the portable Windows preview 0.1.0, a ZIP for Windows x64 with everything in it (Python, the browser, LocalHostage). Extract it, double-click `LocalHostage`, and the dashboard opens in your browser. Version 0.2.0 has its own window. It is submitted to the Microsoft Store and not public yet. See "Windows package" below.
 
 ## Install
 
@@ -351,7 +351,7 @@ What was verified: `.github/scripts/smoke_installed.py` builds on fixtures only.
 
 ```
 venv\Scripts\python packaging\windows\build.py
-venv\Scripts\python packaging\windows\check.py dist\LocalHostage-0.1.0-windows-x64.zip
+venv\Scripts\python packaging\windows\check.py dist\LocalHostage-0.2.0-windows-x64.zip
 ```
 
 `build.py` writes `dist\LocalHostage-<version>-windows-x64.zip` and a `.sha256` file. It needs Windows x64 and pip, nothing to install: it puts together Python from python.org and the packages in `packaging/windows/requirements.txt` (all pinned by checksum), the browser that the pinned Playwright downloads for itself, and `LocalHostage.exe`, a small launcher compiled with the C# compiler that comes with Windows. Run it from a clean checkout.
@@ -362,13 +362,13 @@ venv\Scripts\python packaging\windows\check.py dist\LocalHostage-0.1.0-windows-x
 - Runs are in `%USERPROFILE%\LocalHostage\runs`. The window and the History page show the path.
 - Saved flows are read from `%USERPROFILE%\LocalHostage`, where "Save a flow" writes them. For the flows of a project, drag its folder onto `LocalHostage.exe`.
 - With other arguments `LocalHostage.exe` is the command line tool, for example `LocalHostage.exe check --local ... --live ... --path /search`.
-- It is not code-signed, so SmartScreen warns about it, and Smart App Control may block it. Windows x64 only. Checked on Windows 11 in a stripped environment on my own PC, not on a freshly installed one.
+- It is not code-signed, so SmartScreen warns about it, and Smart App Control may block it. Windows x64 only. I tried the published 0.1.0 ZIP on a freshly installed Windows 11 in a virtual machine, not on Windows 10.
 
-To release a new version: raise `__version__`, build, check, publish the ZIP and its `.sha256` as a GitHub release, and only then change `DOWNLOAD` in `showcase/build.py`.
+To publish a new ZIP: raise `__version__`, build, check, publish the ZIP and its `.sha256` as a GitHub release, and only then change `DOWNLOAD` in `showcase/build.py`.
 
 ### 0.2.0: a window of its own
 
-In the source and tested, but not published: neither file is signed, so the website still offers the 0.1.0 ZIP. The plan is the Microsoft Store, which signs what it publishes and costs nothing. Both files below hold the same program.
+This is the version in the source. I submitted the package to the Microsoft Store, where it counts as version 1.2.0.0. On 25 December 2026 it was in certification. The website offers the 0.1.0 ZIP until the listing is public and an install from it works. The installer below is for tests: it is not signed and not published.
 
 **Store package**
 

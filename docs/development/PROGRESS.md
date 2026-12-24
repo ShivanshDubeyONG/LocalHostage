@@ -779,3 +779,10 @@ Tests: whole suite, 79 files, six at a time: 1206 passed. git diff --check: clea
 Verified by: the file to upload (sha256 37da693d...): manifest, block map and contents read back, Windows App Certification Kit 22 of 24. A copy of it signed inside a throwaway Windows 11 VM: install, Start, Fail, Pass, saved flow, restart, no WebView2, uninstall. The VM is deleted.
 Problems: with two apps in the package it would have been refused, the kit and Microsoft's manifest page both say so; the package tested before had two. The kit still warns about DPI (set in the config file, not the manifest) and lists programs that can start others (optional). Not submitted, not tried as the Store signs it, no second PC, no Windows 10. The installer in dist/ is older than these changes.
 Next-risk: the website guide says "at the end of New check"; if Saved flows moves, that text and STORE in showcase/build.py go together.
+
+## Release cleanup while the Store certifies 0.2.0 (author's brief, not a PLAN.md task) — PARTIAL
+Changed: showcase (button says "Portable Windows preview · 0.1.0" and that it opens in the browser; the prepared Store version shows the ZIP openly under "Your first check"); README; docs/store-submission.md (status, source of the package, private and public install test, release steps); new docs/release-notes-0.2.0.md, not published.
+Tests: test_showcase, test_showcase_record, test_windows_package: 57 passed. test_showcase_browser: 27 passed. git diff --check: clean. The whole suite was not run here, src/ is unchanged.
+Verified by: both versions of the front page looked at in Chromium at 1366 and 390 px. The package to upload (sha256 37da693d...) compared with git: its Python files are those of c07573f, its three programs compiled again differ in build time and ID only.
+Problems: the Store status is what Partner Center told the author, I cannot see it; the public Store does not list the app. No Store button, no v0.2.0 tag or release yet. The package holds five unused old files from build/lib.
+Next-risk: delete build/lib before the next package build, and confirm that the uploaded file is the one with this sha256 before tagging.
