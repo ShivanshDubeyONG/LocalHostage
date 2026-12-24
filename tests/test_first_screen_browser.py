@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.test_dashboard_browser import env  # noqa: F401  (a fixture)
+from tests.test_dashboard_browser import COMPARED, env  # noqa: F401  (env is a fixture)
 from tests.test_dashboard_history import write
 from tests.test_new_check_browser import overflow, words
 
@@ -77,7 +77,7 @@ def test_bare_hosts_run_and_the_run_shows_the_full_targets(env: dict) -> None:  
     page.fill("#live", env["live"].removeprefix("http://"))
     page.click(".run-button")
     page.wait_for_url(re.compile(r"/jobs/|/overview$"))
-    page.wait_for_url("**/overview", timeout=30_000)
+    page.wait_for_url("**/overview", timeout=COMPARED)
     assert page.locator(".run-host .mono").all_inner_texts() == [env[side].removeprefix("http://") for side in ("local", "live")]
     page.click(".run-evidence summary")
     assert page.locator(".what-ran .url").all_inner_texts() == [env["local"], env["live"]]
@@ -125,7 +125,7 @@ def test_use_targets_fills_the_form_and_waits(env: dict, tmp_path: Path) -> None
     assert "Nothing has started yet" in page.inner_text(".run-note") and env["server"].jobs.jobs == {}
     assert page.locator(".page-enters").count() == 0
     page.click(".run-button")
-    page.wait_for_url("**/overview", timeout=30_000)
+    page.wait_for_url("**/overview", timeout=COMPARED)
     assert page.inner_text(".result h2") == "Live returned HTTP 500"
 
 
@@ -147,7 +147,7 @@ def test_a_live_side_that_never_answers_is_named_in_the_list(env: dict) -> None:
             page.fill("#live", f"127.0.0.1:{slow.server_port}")
             page.fill("#timeout", "1")
             page.click(".run-button")
-            page.wait_for_url("**/overview", timeout=30_000)
+            page.wait_for_url("**/overview", timeout=COMPARED)
         assert page.inner_text(".result h2") == "Live did not open: timed out"
         page.goto(f"{env['dash']}/")
         assert page.locator(".runs .row-result").all_inner_texts() == ["Live did not open"], "the same check twice is one row here"

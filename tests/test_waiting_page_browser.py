@@ -9,7 +9,7 @@ import pytest
 from playwright.sync_api import Page
 
 from localhostage.dashboard.progress import Progress
-from tests.test_dashboard_browser import env  # noqa: F401  (env is a fixture)
+from tests.test_dashboard_browser import COMPARED, env  # noqa: F401  (env is a fixture)
 from tests.test_new_check_browser import overflow, split
 
 pytestmark = pytest.mark.browser
@@ -78,7 +78,7 @@ def test_a_run_that_stopped_says_where_why_and_that_it_is_no_result(env: dict, w
     again = page.locator("button:has-text('Run it again')").bounding_box()
     assert again["y"] + again["height"] <= height and overflow(page) <= 0
     page.click("button:has-text('Run it again')")
-    page.wait_for_url("**/overview", timeout=30_000)
+    page.wait_for_url("**/overview", timeout=COMPARED)
     assert page.inner_text(".result h2") == "No differences found on /", "the same check ran"
 
 

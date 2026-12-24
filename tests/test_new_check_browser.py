@@ -8,7 +8,7 @@ import pytest
 from playwright.sync_api import Page
 
 from tests.qa import qa_dir
-from tests.test_dashboard_browser import env, run_form  # noqa: F401  (env is a fixture)
+from tests.test_dashboard_browser import COMPARED, env, run_form  # noqa: F401  (env is a fixture)
 
 pytestmark = pytest.mark.browser
 
@@ -213,6 +213,6 @@ def test_run_with_enter_goes_through_the_waiting_page_to_the_result(env: dict) -
     page.focus("#path")
     started = time.monotonic()
     page.keyboard.press("Enter")
-    page.wait_for_url("**/overview", timeout=60_000)
+    page.wait_for_url("**/overview", timeout=COMPARED)
     assert any("/jobs/" in u for u in seen), f"never showed the waiting page: {seen}, {time.monotonic() - started:.1f}s"
     assert env["errors"] == []

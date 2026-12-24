@@ -14,6 +14,8 @@ from playwright.sync_api import Page, sync_playwright
 
 from localhostage.dashboard.server import DashboardServer
 
+COMPARED = 120_000  # ms. A comparison takes seconds, but four times as long when six test processes run at once
+
 pytestmark = pytest.mark.browser
 
 REPO = Path(__file__).resolve().parent.parent
@@ -70,7 +72,7 @@ def run_form(page: Page, dash: str, local: str, live: str, path: str = "/search"
     page.fill("#path", path)
     page.fill("#timeout", "5")
     page.click("text=Run comparison")
-    page.wait_for_url("**/overview", timeout=60_000)
+    page.wait_for_url("**/overview", timeout=COMPARED)
 
 
 def test_quick_check_from_the_form_then_follow_the_finding_and_retest(env: dict) -> None:
@@ -91,7 +93,7 @@ def test_quick_check_from_the_form_then_follow_the_finding_and_retest(env: dict)
     env["live_state"]["/search"] = 200  # the fix is deployed
     page.click("nav.tabs >> text=Retest")
     page.click("button:has-text('Retest')")
-    page.wait_for_url("**/overview", timeout=60_000)
+    page.wait_for_url("**/overview", timeout=COMPARED)
     assert page.inner_text(".result h2") == "No differences found on /search"
     assert page.inner_text(".lead-scope") == "1 route checked · 0 interactions"
     page.click("nav.tabs >> text=Retest")
@@ -133,7 +135,7 @@ def test_keyboard_order_reaches_the_form_and_submits_with_enter(env: dict) -> No
     page.focus("#live")
     page.keyboard.type(env["live"])
     page.keyboard.press("Enter")
-    page.wait_for_url("**/overview", timeout=60_000)
+    page.wait_for_url("**/overview", timeout=COMPARED)
     assert page.inner_text(".result h2") == "No differences found on /"  # "/" is 200 on both
     assert page.inner_text(".lead-facts") == "Local 200 · Live 200"
 
@@ -172,7 +174,7 @@ def test_incomplete_saved_flow_is_marked_not_a_pass(env: dict, tmp_path: Path) -
     page.click(".row-more summary")
     page.fill("#timeout-0", "2")
     page.click("button:has-text('Run Fixture flow with a wrong selector')")
-    page.wait_for_url("**/overview", timeout=60_000)
+    page.wait_for_url("**/overview", timeout=COMPARED)
     assert page.inner_text(".verdict-line .verdict").lower() == "incomplete"
     assert "Not a pass" in page.inner_text(".not-pass") and page.inner_text(".result h2") == "Both sides stopped at step 2: wait_for #no-such-element"
     assert "run-state-incomplete" in page.get_attribute(".run-head", "class")
