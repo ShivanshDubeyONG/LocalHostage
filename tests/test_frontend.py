@@ -130,7 +130,7 @@ def contrast(a: str, b: str) -> float:
 
 
 def test_palette_meets_wcag_aa() -> None:
-    """One light paper theme (design-reference.md); the dark theme was dropped in P10-T3."""
+    """One light paper theme, no dark one."""
     css = (STATIC / "base.css").read_text(encoding="utf-8")
     assert "prefers-color-scheme" not in css
     t = _tokens(css.split(":root {")[1])

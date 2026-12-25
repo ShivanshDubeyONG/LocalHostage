@@ -472,9 +472,7 @@ Both runs come from the fixture in `showcase/app`, whose live side is the made-u
 
 The three screenshots of "Your first check" are the published ZIP itself. `python showcase/first_check.py <the ZIP>` takes them again, on Windows. After a Store listing is public, its address goes in `STORE` in `showcase/build.py`.
 
-## Development history
-
-LocalHostage was first built task by task by a scripted loop (`run_loop.py`). The spec, the task list, the per-task reports and the loop's setup notes are in [`docs/development/`](docs/development/). They are kept as a record, not as current documentation.
+## Releases
 
 Before a release I go through [`docs/release-checklist.md`](docs/release-checklist.md).
 

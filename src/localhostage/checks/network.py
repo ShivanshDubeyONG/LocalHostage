@@ -14,7 +14,7 @@ API_TYPES = {"fetch", "xhr"}
 BAD_SEGMENTS = {"undefined", "null", "[object Object]"}
 MAX_EVIDENCE = 5
 
-# Chromium wording, seen with Playwright 1.66.1 (see docs/development/PROGRESS.md, P4-T2):
+# Chromium wording, seen with Playwright 1.66.1:
 # "Access to fetch at '<url>' from origin '<origin>' has been blocked by CORS policy: ..."
 CORS_RE = re.compile(r"Access to \S+ at '([^']+)' from origin '[^']*' has been blocked by CORS policy")
 
