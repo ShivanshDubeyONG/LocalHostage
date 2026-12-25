@@ -1,0 +1,7 @@
+# What GitHub counts in the language bar: the tool itself, not its packaging or the small demo apps.
+*.j2 linguist-language=HTML
+*.js -linguist-detectable
+*.cs -linguist-detectable
+*.iss -linguist-detectable
+*.ps1 -linguist-detectable
+*.cmd -linguist-detectable
